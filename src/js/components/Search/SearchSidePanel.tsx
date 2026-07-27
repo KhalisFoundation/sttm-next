@@ -12,7 +12,7 @@ import SearchForm from './SearchForm';
 import SearchBarGroup from './SearchBarGroup';
 import { useShabadContext } from '@/hooks';
 import { ROUTES } from '@/routes';
-import { clickEvent, ACTIONS, trackFlowStep } from '@/util/analytics';
+import { trackFlowStep } from '@/util/analytics';
 import {
   DEFAULT_SEARCH_SOURCE,
   DEFAULT_SEARCH_TYPE,
@@ -336,7 +336,7 @@ const AISidePanelResults: React.FC<{
             ang={verse.pageNo || ''}
             writer={verse.writer?.english || ''}
             isActive={String(verse.shabadId) === currentShabadId && String(verse.verseId) === currentHighlight}
-            onClick={() => { clickEvent({ action: ACTIONS.SIDE_PANEL_AI_RESULT_CLICKED, label: `shabad:${verse.shabadId}` }); router.push(`${ROUTES.SHABAD}?id=${verse.shabadId}&highlight=${verse.verseId}&q=${encodeURIComponent(query)}&type=${SEARCH_TYPES.ASK_A_QUESTION}&source=${source}`); }}
+            onClick={() => { trackFlowStep('ask', 3, 'ask_result_clicked', { shabad_id: verse.shabadId, entry: 'side_panel' }); router.push(`${ROUTES.SHABAD}?id=${verse.shabadId}&highlight=${verse.verseId}&q=${encodeURIComponent(query)}&type=${SEARCH_TYPES.ASK_A_QUESTION}&source=${source}`); }}
             style={{ cursor: 'pointer' }}
           />
         ))}

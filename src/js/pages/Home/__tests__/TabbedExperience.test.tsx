@@ -178,6 +178,7 @@ jest.mock('@/util/analytics', () => ({
   pageView: jest.fn(),
   clickEvent: jest.fn(),
   errorEvent: jest.fn(),
+  trackFlowStep: jest.fn(),
   ACTIONS: {
     ASK_TAB_SELECTED: 'ask_tab_selected',
     ASK_SUBMITTED: 'ask_submitted',

@@ -186,7 +186,7 @@ const SearchBarGroup: React.FC<SearchBarGroupProps> = ({
 
   const handleTranscriptionResult = (result: { ascii: string; unicode: string }) => {
     setVoiceError(null);
-    clickEvent({ action: ACTIONS.VOICE_INPUT_SUCCEEDED, label: result.unicode });
+    clickEvent({ action: ACTIONS.VOICE_INPUT_SUCCEEDED, label: `length:${result.unicode.length}` });
     const searchType = SEARCH_TYPES.FIRST_LETTERS_ANYWHERE;
     if (type !== searchType) {
       handleSearchTypeChange({

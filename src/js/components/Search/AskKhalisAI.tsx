@@ -4,7 +4,7 @@ import { SearchBar, useSpeechRecognition } from '@sikhi-ui/core';
 import type { SearchBarProps } from '@sikhi-ui/core';
 import { getWriterList, getRaagList } from '@/util';
 import { SEARCH_TYPES, SOURCES, SOURCE_WRITER_FILTER, GURBANIBOT_THRESHOLD } from '@/constants';
-import { clickEvent, errorEvent, ACTIONS } from '@/util/analytics';
+import { clickEvent, errorEvent, ACTIONS, trackFlowStep } from '@/util/analytics';
 import { ROUTES } from '@/routes';
 
 interface Writer {
@@ -99,7 +99,13 @@ export const AskKhalisAI = ({
     const activeQuery = queryOverride ?? query;
     if (!activeQuery.trim() || isSearching) return;
     setIsSearching(true);
-    clickEvent({ action: ACTIONS.ASK_SUBMITTED, label: `query_length:${activeQuery.length},source:${source},writer:${writer},raag:${raag}` });
+    // Ask Khalis AI funnel step 1. Never send the raw query (PII).
+    trackFlowStep('ask', 1, 'ask_submitted', {
+      query_length: activeQuery.length,
+      source,
+      writer,
+      raag,
+    });
 
     try {
       const processedQuery = [...activeQuery.matchAll(/[a-zA-Z0-9 ]/g)].join('');
@@ -121,16 +127,18 @@ export const AskKhalisAI = ({
 
       if (filtered.length > 0) {
         const first = filtered[0].Payload;
+        // Ask funnel step 2: results returned.
+        trackFlowStep('ask', 2, 'ask_results_shown', { result_count: filtered.length });
         // Navigate to shabad page with first result, pass query for side panel
         router.push(
           `${ROUTES.SHABAD}?id=${first.ShabadID}&highlight=${first.VerseID}&q=${encodeURIComponent(activeQuery)}&type=${SEARCH_TYPES.ASK_A_QUESTION}&source=${source}`
         );
       } else {
         // No results — stay and show message
-        errorEvent({ action: ACTIONS.ASK_REQUEST_FAILED, label: 'no_results' });
+        trackFlowStep('ask', 2, 'ask_no_results', { reason: 'no_results' });
       }
     } catch (err: any) {
-      errorEvent({ action: ACTIONS.ASK_REQUEST_FAILED, label: err?.message || 'fetch_failed' });
+      trackFlowStep('ask', 2, 'ask_request_failed', { reason: err?.message || 'fetch_failed' });
     } finally {
       setIsSearching(false);
     }
@@ -139,7 +147,7 @@ export const AskKhalisAI = ({
   const speech = useSpeechRecognition({
     lang: 'en-US',
     onResult: (transcript) => {
-      clickEvent({ action: ACTIONS.ASK_VOICE_INPUT_SUCCEEDED, label: transcript });
+      clickEvent({ action: ACTIONS.ASK_VOICE_INPUT_SUCCEEDED, label: `length:${transcript.length}` });
       setQuery(transcript);
       // Auto-submit after giving React a tick to commit the query state
       setTimeout(() => handleSearch(transcript), 100);

@@ -3,7 +3,7 @@ import { OtpInput, PrimaryButton, Box, Icon, useIsMobile } from '@sikhi-ui/core'
 import { TEXTS, LOCAL_STORAGE_KEY_FOR_SYNC_CODE } from '../../constants';
 import Viewer from './Viewer';
 import { saveToLocalStorage, getStringFromLocalStorage } from '@/util';
-import { clickEvent, errorEvent, ACTIONS } from '@/util/analytics';
+import { clickEvent, ACTIONS, trackFlowStep } from '@/util/analytics';
 import { useDispatch, useSelector } from 'react-redux';
 import { setFullScreenMode } from '../../features/actions';
 import {
@@ -66,7 +66,7 @@ const SyncForm: React.FC<SyncFormProps> = ({ onSubmit, error, getCode }) => {
               variant="link"
               size="sm"
               className="sync-form__reconnect-btn"
-              onClick={() => { clickEvent({ action: ACTIONS.SYNC_RECONNECT_CLICKED, label: getCode() }); onSubmit(getCode()); }}
+              onClick={() => { clickEvent({ action: ACTIONS.SYNC_RECONNECT_CLICKED }); onSubmit(getCode()); }}
             >
               Reconnect to {getCode()}
             </PrimaryButton>
@@ -207,18 +207,20 @@ const Sync: React.FC = () => {
   const getPrevCode = () => getStringFromLocalStorage(LOCAL_STORAGE_KEY_FOR_SYNC_CODE) || '';
 
   const handleSubmit = (code: string) => {
-    clickEvent({ action: ACTIONS.SYNC_CONNECT_ATTEMPT, label: code });
+    // Sync funnel step 1. Don't send the raw sync code.
+    trackFlowStep('sync', 1, 'sync_connect_attempt');
     fetch(`${process.env.SYNC_API_URL}sync/join/${code}`)
       .then(r => r.json())
       .then(({ data: respData, error: respError }) => {
         if (respError || respData === undefined) {
-          errorEvent({ action: ACTIONS.SYNC_CONNECT_FAILED, label: code });
+          trackFlowStep('sync', 2, 'sync_connect_failed', { reason: 'code' });
           safeSet(setError, respError);
           safeSet(setData, respData);
           safeSet(setConnected, false);
         } else {
           const { namespaceString: ns } = respData;
-          clickEvent({ action: ACTIONS.SYNC_CONNECTED, label: ns });
+          // Sync funnel step 2: connected.
+          trackFlowStep('sync', 2, 'sync_connected');
           safeSet(setConnected, true);
           safeSet(setNamespaceString, ns);
 
@@ -248,7 +250,7 @@ const Sync: React.FC = () => {
         }
       })
       .catch((err: unknown) => {
-        errorEvent({ action: ACTIONS.SYNC_CONNECT_FAILED, label: code });
+        trackFlowStep('sync', 2, 'sync_connect_failed', { reason: 'network' });
         safeSet(setError, err);
         safeSet(setData, {});
         safeSet(setConnected, false);
