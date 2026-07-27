@@ -36,6 +36,12 @@ const nextConfig = {
     SHABAD_REVIEW_API: process.env.SHABAD_REVIEW_API || 'https://sodh-api.banidb.com',
     SODH_API: process.env.SODH_API || 'https://sodh-api.banidb.com',
     PRODUCTION: process.env.NODE_ENV === 'production' ? 'true' : 'false',
+    // Google Analytics (GA4) + Google Ads. GA4 id is empty by default so local
+    // dev doesn't pollute the property; set it per-environment. GA_DEBUG=true
+    // logs every event to the console instead of (or alongside) sending.
+    GA_MEASUREMENT_ID: process.env.GA_MEASUREMENT_ID || '',
+    GA_ADS_ID: process.env.GA_ADS_ID || 'AW-958770124',
+    GA_DEBUG: process.env.GA_DEBUG || 'false',
   },
 
   // Transpile legacy modules if needed

@@ -1,7 +1,9 @@
+import { trackEvent, normalizeName, parseLegacyLabel } from './track';
+
 interface IEventArguments {
-  category?: string,
-  action: string,
-  label: string
+  category?: string;
+  action: string | number;
+  label?: string | number;
 }
 
 export const CATEGORIES = {
@@ -9,21 +11,15 @@ export const CATEGORIES = {
   ERROR: 'error',
 };
 
-// Basic event
-export const event = ({ category = '-', action = '-', label = '-' }: IEventArguments) =>
-  requestAnimationFrame(() =>
-    ga('send', {
-      hitType: 'event',
-      eventCategory: category,
-      eventAction: action,
-      eventLabel: label,
-    })
-  );
+// Back-compat shims over the GA4 wrapper. The legacy UA model was
+// (category, action, label); we map action -> GA4 event name and explode the
+// packed label into structured params. Existing call sites work unchanged.
 
-//Sets category as click
+export const event = ({ category = CATEGORIES.CLICK, action, label }: IEventArguments) =>
+  trackEvent(normalizeName(action), { ...parseLegacyLabel(label), event_category: category });
+
 export const clickEvent = ({ action, label }: IEventArguments) =>
-  event({ category: CATEGORIES.CLICK, action, label });
+  trackEvent(normalizeName(action), parseLegacyLabel(label));
 
-//Sets category as error
 export const errorEvent = ({ action, label }: IEventArguments) =>
-  event({ category: CATEGORIES.ERROR, action, label });
+  trackEvent(normalizeName(action), { ...parseLegacyLabel(label), event_category: CATEGORIES.ERROR });

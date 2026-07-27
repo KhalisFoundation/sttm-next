@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import type { Metadata } from 'next';
 import Script from 'next/script';
 import { Providers } from './providers';
+import RouteAnalytics from '../src/js/components/RouteAnalytics';
 import { INITIAL_THEME_SCRIPT } from '../common/constants';
 import '@sikhi-ui/core/styles.css';
 import '../src/scss/style.scss';
@@ -82,26 +83,17 @@ export default function RootLayout({
       <body>
         <Providers>{children}</Providers>
 
-        {/* Google Analytics - only in production */}
-        <Script id="ga-init" strategy="afterInteractive">
-          {`
-            var ga;
-            if (document.location.hostname === 'www.sikhitothemax.org') {
-              (function (i, s, o, g, r, a, m) {
-                i['GoogleAnalyticsObject'] = r; i[r] = i[r] || function () {
-                  (i[r].q = i[r].q || []).push(arguments)
-                }, i[r].l = 1 * new Date(); a = s.createElement(o),
-                  m = s.getElementsByTagName(o)[0]; a.async = 1; a.src = g; m.parentNode.insertBefore(a, m)
-              })(window, document, 'script', 'https://www.google-analytics.com/analytics.js', 'ga');
-            } else {
-              ga = function () { console.log('ga:', Array.prototype.slice.call(arguments)); };
-            }
-            ga('create', 'UA-47386101-5', 'auto');
-          `}
-        </Script>
+        {/* Fires a GA4 page_view on every client-side navigation. */}
+        <Suspense fallback={null}>
+          <RouteAnalytics />
+        </Suspense>
 
+        {/* Google Analytics (GA4) + Google Ads, loaded once via gtag.js. GA4 is
+            configured only when GA_MEASUREMENT_ID is set (so local/dev doesn't
+            record); events funnel through @/util/analytics. Pageviews are sent
+            manually by RouteAnalytics, hence send_page_view: false. */}
         <Script
-          src="https://www.googletagmanager.com/gtag/js?id=AW-958770124"
+          src={`https://www.googletagmanager.com/gtag/js?id=${process.env.GA_ADS_ID}`}
           strategy="afterInteractive"
         />
         <Script id="gtag-init" strategy="afterInteractive">
@@ -109,7 +101,10 @@ export default function RootLayout({
             window.dataLayer = window.dataLayer || [];
             function gtag(){dataLayer.push(arguments);}
             gtag('js', new Date());
-            gtag('config', 'AW-958770124');
+            gtag('config', '${process.env.GA_ADS_ID}');
+            ${process.env.GA_MEASUREMENT_ID
+              ? `gtag('config', '${process.env.GA_MEASUREMENT_ID}', { send_page_view: false });`
+              : ''}
           `}
         </Script>
 

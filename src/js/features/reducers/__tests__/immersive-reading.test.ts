@@ -1,14 +1,15 @@
 import reducer from '../index';
 import { TOGGLE_IMMERSIVE_READING } from '@/features/actions';
 import { LOCAL_STORAGE_KEY_FOR_IMMERSIVE_READING } from '@/constants';
+import { normalizeName } from '@/util/analytics';
 
-// `saveToLocalStorage` and the analytics `event` both defer through
-// requestAnimationFrame; run it synchronously and stub the analytics global so
-// the persistence/side-effects are observable within the test.
-const ga = jest.fn();
+// `saveToLocalStorage` defers through requestAnimationFrame; run it synchronously
+// so persistence is observable. Analytics now flows through gtag (GA4), so stub
+// window.gtag to observe the reported event.
+const gtag = jest.fn();
 
 beforeAll(() => {
-  (global as unknown as { ga: jest.Mock }).ga = ga;
+  window.gtag = gtag;
   jest
     .spyOn(window, 'requestAnimationFrame')
     .mockImplementation((cb: FrameRequestCallback) => {
@@ -18,7 +19,7 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
-  ga.mockClear();
+  gtag.mockClear();
   localStorage.clear();
 });
 
@@ -60,9 +61,10 @@ describe('reducer: TOGGLE_IMMERSIVE_READING', () => {
 
   it('reports the toggle to analytics', () => {
     toggle({ immersiveReading: false });
-    expect(ga).toHaveBeenCalledWith(
-      'send',
-      expect.objectContaining({ eventAction: TOGGLE_IMMERSIVE_READING, eventLabel: 1 })
+    expect(gtag).toHaveBeenCalledWith(
+      'event',
+      normalizeName(TOGGLE_IMMERSIVE_READING),
+      expect.objectContaining({ label: 1 })
     );
   });
 });
