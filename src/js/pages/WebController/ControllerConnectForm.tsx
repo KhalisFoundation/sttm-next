@@ -3,7 +3,7 @@ import cx from 'classnames';
 import { OtpInput, PrimaryButton, Box, Icon, useIsMobile } from '@sikhi-ui/core';
 
 import { TEXTS } from '../../constants';
-import { clickEvent, ACTIONS } from '../../util/analytics';
+import { clickEvent, ACTIONS, trackFlowStep } from '../../util/analytics';
 import { SyncConnectLayout } from '@/components/SyncConnectLayout';
 
 export interface ControllerConnectFormProps {
@@ -40,13 +40,15 @@ const ControllerConnectForm: React.FC<ControllerConnectFormProps> = ({
     e.preventDefault();
     if (step === 1) {
       if (!isCodeValid) return;
-      clickEvent({ action: ACTIONS.CONTROLLER_CODE_SUBMITTED, label: '' });
+      // Controller funnel step 1.
+      trackFlowStep('controller', 1, 'controller_code_submitted');
       setStep(2);
       return;
     }
     if (!isPinValid) return;
     const formattedCode = `${code.slice(0, 3)}-${code.slice(3)}`;
-    clickEvent({ action: ACTIONS.CONTROLLER_CONNECT_ATTEMPT, label: formattedCode });
+    // Controller funnel step 2. Don't send the raw pairing code.
+    trackFlowStep('controller', 2, 'controller_connect_attempt');
     onSubmit(formattedCode, pin, e);
   };
 

@@ -44,6 +44,7 @@ jest.mock('@/components/SyncConnectLayout', () => ({
 
 jest.mock('../../../util/analytics', () => ({
   clickEvent: jest.fn(),
+  trackFlowStep: jest.fn(),
   ACTIONS: {
     CONTROLLER_CODE_SUBMITTED: 'CONTROLLER_CODE_SUBMITTED',
     CONTROLLER_CONNECT_ATTEMPT: 'CONTROLLER_CONNECT_ATTEMPT',

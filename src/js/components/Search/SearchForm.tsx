@@ -28,6 +28,7 @@ import {
   ACTIONS,
   getWriterList,
   getRaagList,
+  trackFlowStep,
 } from '@/util';
 import { ROUTES } from '@/routes';
 
@@ -600,10 +601,15 @@ export default class SearchForm extends React.PureComponent {
   };
 
   handleSubmit = () => {
-    /* Possible Validations, Analytics */
-    clickEvent({
-      action: ACTIONS.SEARCH_QUERY,
-      label: this.state.query,
+    // Search funnel step 1. Never send the raw query (PII) — only its length
+    // plus the filters, so we can analyse search behaviour without user text.
+    const { query, type, source, writer, raag } = this.state;
+    trackFlowStep('search', 1, 'search_submitted', {
+      search_type: type,
+      source,
+      writer,
+      raag,
+      query_length: query.length,
     });
   };
 

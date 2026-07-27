@@ -239,6 +239,9 @@ jest.mock('../../../constants', () => ({
 
 jest.mock('@/util/analytics', () => ({
   clickEvent: jest.fn(),
+  errorEvent: jest.fn(),
+  pageView: jest.fn(),
+  trackFlowStep: jest.fn(),
   ACTIONS: {
     CONTROLLER_VERSE_NAV: 'controller_verse_nav',
     CONTROLLER_SETTINGS_UPDATED: 'controller_settings_updated',

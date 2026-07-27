@@ -3,7 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 
 import { TEXTS } from '../../constants';
 import { ROUTES } from '@/routes';
-import { pageView, clickEvent, errorEvent, ACTIONS } from '../../util/analytics';
+import { pageView, trackFlowStep } from '../../util/analytics';
 import {
   setControllerNamespace,
   resetController,
@@ -188,7 +188,7 @@ export function useControllerSocket({
       .then((r) => r.json())
       .then(({ data, error: err }: JoinResponse) => {
         if (err || data === undefined) {
-          errorEvent({ action: ACTIONS.CONTROLLER_CONNECT_FAILED, label: 'code' });
+          trackFlowStep('controller', 3, 'controller_connect_failed', { reason: 'code' });
           setError(err);
           setCodeError(true);
           setPinError(false);
@@ -214,6 +214,8 @@ export function useControllerSocket({
         });
 
         newSocket.on('close', () => {
+          // Controller funnel step 4: the session ended.
+          trackFlowStep('controller', 4, 'controller_disconnected');
           setConnected(false);
           setError(false);
           setNamespaceString('');
@@ -224,7 +226,8 @@ export function useControllerSocket({
         newSocket.on('data', (d) => {
           if (d.type === 'response-control') {
             if (d.success) {
-              clickEvent({ action: ACTIONS.CONTROLLER_CONNECTED, label: ns });
+              // Controller funnel step 3: connected.
+              trackFlowStep('controller', 3, 'controller_connected');
               setConnected(true);
               setNamespaceString(ns);
               setControllerPin(parseInt(pin, 10));
@@ -234,7 +237,7 @@ export function useControllerSocket({
               setDesktopSettings(d.settings || null);
               setLoading(false);
             } else {
-              errorEvent({ action: ACTIONS.CONTROLLER_CONNECT_FAILED, label: 'pin' });
+              trackFlowStep('controller', 3, 'controller_connect_failed', { reason: 'pin' });
               setConnected(false);
               setError(true);
               setPinError(true);
@@ -288,7 +291,7 @@ export function useControllerSocket({
         });
       })
       .catch((err: unknown) => {
-        errorEvent({ action: ACTIONS.CONTROLLER_CONNECT_FAILED, label: 'network' });
+        trackFlowStep('controller', 3, 'controller_connect_failed', { reason: 'network' });
         setError(err);
         setPinError(false);
         setCodeError(false);

@@ -87,3 +87,43 @@ export function trackPageView(path: string): void {
   if (typeof window !== 'undefined') params.page_location = window.location.href;
   trackEvent('page_view', params);
 }
+
+// --- Workflow / funnel envelope ---------------------------------------------
+// A "flow" is a multi-step journey (search, controller, …). Every step carries
+// `flow` + `flow_step` + a `flow_id` so GA4 can stitch and funnel one journey.
+// A flow_id is minted at step 1 and reused by later steps (surviving client
+// navigations via sessionStorage), so distinct journeys stay separable.
+
+const flowIds: Record<string, string> = {};
+
+function mintId(): string {
+  const rand = Math.random().toString(36).slice(2, 8);
+  return `${Date.now().toString(36)}-${rand}`;
+}
+
+function flowId(flow: string, startsFlow: boolean): string {
+  const key = `sttm_flow_${flow}`;
+  if (startsFlow) {
+    flowIds[flow] = mintId();
+    try { sessionStorage.setItem(key, flowIds[flow]); } catch { /* storage unavailable */ }
+    return flowIds[flow];
+  }
+  if (!flowIds[flow]) {
+    try { flowIds[flow] = sessionStorage.getItem(key) || mintId(); } catch { flowIds[flow] = mintId(); }
+  }
+  return flowIds[flow];
+}
+
+/**
+ * Track one step of a workflow. `step === 1` begins a new journey (mints a fresh
+ * flow_id); later steps reuse it. e.g.
+ *   trackFlowStep('search', 1, 'search_submitted', { search_type, source })
+ */
+export function trackFlowStep(
+  flow: string,
+  step: number,
+  name: string,
+  params: AnalyticsParams = {},
+): void {
+  trackEvent(name, { ...params, flow, flow_step: step, flow_id: flowId(flow, step === 1) });
+}

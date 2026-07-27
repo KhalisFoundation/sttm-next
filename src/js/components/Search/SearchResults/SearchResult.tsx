@@ -24,7 +24,7 @@ import {
   getWriter,
   getWriterId,
 } from '@/util/api/shabad';
-import { getQueryParams, toAngURL } from '@/util';
+import { getQueryParams, toAngURL, trackFlowStep } from '@/util';
 import { useSelector } from 'react-redux';
 import { IUser } from '@/types/user';
 import { ROUTES } from '@/routes';
@@ -35,6 +35,8 @@ interface IShabadResultProps {
   type: number;
   source: string;
   autoDetectGurmukhi?: boolean;
+  /** 1-based rank in the results list (search funnel). */
+  position?: number;
 }
 
 const SearchResult: React.FC<IShabadResultProps> = ({
@@ -43,6 +45,7 @@ const SearchResult: React.FC<IShabadResultProps> = ({
   type,
   source,
   autoDetectGurmukhi,
+  position,
 }) => {
   const transliterationLanguages = useSelector((state: any) => state.transliterationLanguages) || [];
   const translationLanguages = useSelector((state: any) => state.translationLanguages) || [];
@@ -89,6 +92,17 @@ const SearchResult: React.FC<IShabadResultProps> = ({
     if (formattedShabad) remove.mutate(formattedShabad.shabadId);
   };
 
+  // Search funnel step 3. Only on the search results page — this card is reused
+  // on the Favourites page, which isn't part of the search flow.
+  const handleResultClick = () => {
+    if (pathname !== ROUTES.SEARCH) return;
+    trackFlowStep('search', 3, 'search_result_clicked', {
+      position,
+      shabad_id: formattedShabad?.shabadId,
+      search_type: type,
+    });
+  };
+
   const cardTransliterations = transliterationLanguages
     .map((lang: string) => {
       try {
@@ -116,6 +130,7 @@ const SearchResult: React.FC<IShabadResultProps> = ({
       <Link
         href={toShabadURL({ shabad, q, type, source, autoDetectGurmukhi })}
         className="search-result__link"
+        onClick={handleResultClick}
       >
         <ShabadCard
           text={{ unicode: getUnicodeVerse(shabad), gurmukhi: getGurmukhiVerse(shabad) }}

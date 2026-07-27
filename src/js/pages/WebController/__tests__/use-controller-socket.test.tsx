@@ -15,6 +15,7 @@ jest.mock('../../../util/analytics', () => ({
   pageView: jest.fn(),
   clickEvent: jest.fn(),
   errorEvent: jest.fn(),
+  trackFlowStep: jest.fn(),
   ACTIONS: {
     CONTROLLER_CONNECT_FAILED: 'CONTROLLER_CONNECT_FAILED',
     CONTROLLER_CONNECTED: 'CONTROLLER_CONNECTED',

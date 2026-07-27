@@ -4,6 +4,7 @@ import {
   parseLegacyLabel,
   trackEvent,
   trackPageView,
+  trackFlowStep,
 } from '../track';
 import { clickEvent, errorEvent } from '../events';
 import { pageView } from '../page-view';
@@ -97,6 +98,41 @@ describe('analytics/track', () => {
         'page_view',
         expect.objectContaining({ page_path: '/shabad?id=1' }),
       );
+    });
+  });
+
+  describe('trackFlowStep', () => {
+    beforeEach(() => {
+      window.gtag = jest.fn();
+      try { sessionStorage.clear(); } catch { /* noop */ }
+    });
+    afterEach(() => {
+      delete window.gtag;
+    });
+
+    it('attaches flow, flow_step and a flow_id', () => {
+      trackFlowStep('search', 1, 'search_submitted', { search_type: 1 });
+      const call = (window.gtag as jest.Mock).mock.calls[0];
+      expect(call[1]).toBe('search_submitted');
+      expect(call[2]).toEqual(
+        expect.objectContaining({ flow: 'search', flow_step: 1, search_type: 1 }),
+      );
+      expect(typeof call[2].flow_id).toBe('string');
+    });
+
+    it('reuses the same flow_id across steps of one journey', () => {
+      trackFlowStep('search', 1, 'search_submitted');
+      trackFlowStep('search', 3, 'search_result_clicked');
+      const calls = (window.gtag as jest.Mock).mock.calls;
+      expect(calls[0][2].flow_id).toBe(calls[1][2].flow_id);
+    });
+
+    it('mints a new flow_id when a new journey starts (step 1)', () => {
+      trackFlowStep('search', 1, 'search_submitted');
+      const first = (window.gtag as jest.Mock).mock.calls[0][2].flow_id;
+      trackFlowStep('search', 1, 'search_submitted');
+      const second = (window.gtag as jest.Mock).mock.calls[1][2].flow_id;
+      expect(second).not.toBe(first);
     });
   });
 

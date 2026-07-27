@@ -12,7 +12,7 @@ import SearchForm from './SearchForm';
 import SearchBarGroup from './SearchBarGroup';
 import { useShabadContext } from '@/hooks';
 import { ROUTES } from '@/routes';
-import { clickEvent, ACTIONS } from '@/util/analytics';
+import { clickEvent, ACTIONS, trackFlowStep } from '@/util/analytics';
 import {
   DEFAULT_SEARCH_SOURCE,
   DEFAULT_SEARCH_TYPE,
@@ -175,7 +175,7 @@ const SidePanelSearchContent: React.FC<{
             ang={s.ang || ''}
             writer={s.writerName || ''}
             isActive={String(s.shabadId) === currentShabadId && String(s.verseId) === currentHighlight}
-            onClick={() => { clickEvent({ action: ACTIONS.SIDE_PANEL_RESULT_CLICKED, label: `shabad:${s.shabadId}` }); router.push(s.url); }}
+            onClick={() => { trackFlowStep('search', 3, 'search_result_clicked', { shabad_id: s.shabadId, entry: 'side_panel' }); router.push(s.url); }}
             style={{ cursor: 'pointer' }}
             displayOptions={{
               unicode,

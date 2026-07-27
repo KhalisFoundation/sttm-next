@@ -5,10 +5,9 @@ import { Pagination } from '@sikhi-ui/core';
 import { toShabadURL, toSearchURL } from '../../util';
 import { TYPES, SOURCES, PLACEHOLDERS, TEXTS } from '../../constants';
 import {
-  ACTIONS,
   pageView,
-  errorEvent,
   clickEvent,
+  trackFlowStep,
 } from '../../util/analytics';
 import GenericError, { SachKaur } from '../../components/GenericError';
 import SearchResults from '../../components/Search/SearchResults/SearchResults';
@@ -35,6 +34,21 @@ const Layout: React.FC<LayoutProps> = ({ pages, offset, q, type, source, results
 
   useEffect(() => {
     pageView(toSearchURL({ q, type, source, offset, autoDetectGurmukhi }));
+    // Search funnel step 2: did this query return results?
+    const count = parseInt(String(resultsCount), 10);
+    if (count === 0) {
+      trackFlowStep('search', 2, 'no_results_found', {
+        search_type: type,
+        source,
+        query_length: q.length,
+      });
+    } else {
+      trackFlowStep('search', 2, 'search_results_shown', {
+        result_count: count,
+        search_type: type,
+        source,
+      });
+    }
   }, []);
 
   const handlePageClick = (pageNumber: number) => {
@@ -56,11 +70,8 @@ const Layout: React.FC<LayoutProps> = ({ pages, offset, q, type, source, results
 
   if (parseInt(String(resultsCount), 10) === 0) {
     const className = PLACEHOLDERS[type][1] === true ? '' : 'gurbani-font';
-
-    errorEvent({
-      action: ACTIONS.NO_RESULTS_FOUND,
-      label: `q:${q},source:${source},type:${type}`,
-    });
+    // Analytics for the no-results case fires once in the effect above
+    // (no_results_found, search funnel step 2).
 
     return (
       <GenericError
