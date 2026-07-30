@@ -72,9 +72,9 @@ export default function NextShabad() {
     window.location.replace(ROUTES.RANDOM);
   }
 
-  // Show spinner while resolving random shabad
+  // Resolving the random shabad — render nothing; it redirects immediately.
   if (resolving) {
-    return <div id="app-root"><div className="spinner" /></div>;
+    return null;
   }
 
   return (

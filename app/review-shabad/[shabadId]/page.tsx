@@ -7,11 +7,7 @@ const NextShabadReview = dynamic(
   () => import('@/components/ShabadReview/NextShabadReview'),
   {
     ssr: false,
-    loading: () => (
-      <div id="app-root">
-        <div className="spinner" />
-      </div>
-    ),
+    loading: () => null,
   },
 );
 

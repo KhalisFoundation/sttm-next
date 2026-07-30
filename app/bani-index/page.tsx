@@ -7,11 +7,7 @@ const NextBaniIndex = dynamic(
   () => import('@/pages/BaniIndex/NextBaniIndex'),
   {
     ssr: false,
-    loading: () => (
-      <div id="app-root">
-        <div className="spinner" />
-      </div>
-    ),
+    loading: () => null,
   }
 );
 

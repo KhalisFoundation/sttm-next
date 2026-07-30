@@ -7,11 +7,7 @@ const NextWebController = dynamic(
   () => import('@/pages/WebController/NextWebController'),
   {
     ssr: false,
-    loading: () => (
-      <div id="app-root">
-        <div className="spinner" />
-      </div>
-    ),
+    loading: () => null,
   }
 );
 

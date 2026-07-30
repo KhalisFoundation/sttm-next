@@ -7,11 +7,7 @@ const NextBhaiNandLalVaaranIndex = dynamic(
   () => import('@/pages/BhaiNandLalVaaranIndex/NextBhaiNandLalVaaranIndex'),
   {
     ssr: false,
-    loading: () => (
-      <div id="app-root">
-        <div className="spinner" />
-      </div>
-    ),
+    loading: () => null,
   }
 );
 

@@ -7,11 +7,7 @@ const NextRehatMaryadha = dynamic(
   () => import('@/pages/RehatMaryadha/NextRehatMaryadha'),
   {
     ssr: false,
-    loading: () => (
-      <div id="app-root">
-        <div className="spinner" />
-      </div>
-    ),
+    loading: () => null,
   }
 );
 

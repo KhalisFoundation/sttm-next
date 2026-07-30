@@ -3,6 +3,7 @@ import { useSundarGutka } from '@/pages/SundarGutka/use-sundar-gutka';
 import { sanitizeBaani } from '@/pages/SundarGutka/utils';
 import { clickEvent, ACTIONS } from '@/util/analytics';
 import GurmukhiSearchInput from './gurmukhi-search-input';
+import ControllerListSkeleton from './ControllerListSkeleton';
 
 interface BaniListProps {
   socket: { emit: (event: string, payload: unknown) => void } | null;
@@ -55,7 +56,7 @@ export const BaniList: React.FC<BaniListProps> = ({
       )}
 
       {isLoading ? (
-        <div className="spinner" />
+        <ControllerListSkeleton count={8} />
       ) : (
         <ul className="bani-list__items">
           {filtered?.map((bani) => (

@@ -7,11 +7,7 @@ const NextAmritKeertanShabads = dynamic(
   () => import('@/pages/AmritKeertanShabads/NextAmritKeertanShabads'),
   {
     ssr: false,
-    loading: () => (
-      <div id="app-root">
-        <div className="spinner" />
-      </div>
-    ),
+    loading: () => null,
   }
 );
 

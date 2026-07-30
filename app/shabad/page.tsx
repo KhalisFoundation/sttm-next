@@ -7,11 +7,7 @@ const NextShabad = dynamic(
   () => import('@/pages/Shabad/NextShabad'),
   {
     ssr: false,
-    loading: () => (
-      <div id="app-root">
-        <div className="spinner" />
-      </div>
-    ),
+    loading: () => null,
   }
 );
 

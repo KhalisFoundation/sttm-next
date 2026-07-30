@@ -33,12 +33,13 @@ describe('CeremonyPicker', () => {
     clickEvent.mockClear();
   });
 
-  it('renders a spinner while loading', () => {
+  it('renders a skeleton while loading', () => {
     useCeremonies.mockReturnValue({ ceremonies: null, isLoading: true });
     const { container } = render(
       <CeremonyPicker socket={null} controllerPin={1234} />
     );
-    expect(container.querySelector('.spinner')).toBeInTheDocument();
+    expect(container.querySelector('.bani-list__item--skeleton')).toBeInTheDocument();
+    expect(container.querySelector('.spinner')).not.toBeInTheDocument();
   });
 
   it('renders only the visible IDs (1, 3, 5)', () => {

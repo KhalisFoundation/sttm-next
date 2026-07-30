@@ -7,11 +7,7 @@ const NextPublicPothi = dynamic(
   () => import('@/pages/PublicPothi/NextPublicPothi'),
   {
     ssr: false,
-    loading: () => (
-      <div id="app-root">
-        <div className="spinner" />
-      </div>
-    ),
+    loading: () => null,
   },
 );
 

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Badge } from '@sikhi-ui/core';
 import { clickEvent, ACTIONS } from '@/util/analytics';
 import { useCeremonies, type Ceremony } from './use-ceremonies';
+import ControllerListSkeleton from './ControllerListSkeleton';
 
 const VISIBLE_IDS: number[] = [1, 3, 5];
 
@@ -25,7 +26,13 @@ export const CeremonyPicker: React.FC<CeremonyPickerProps> = ({
   const { ceremonies, isLoading } = useCeremonies();
   const [raagmalaOn, setRaagmalaOn] = useState(true);
 
-  if (isLoading) return <div className="spinner" />;
+  if (isLoading) {
+    return (
+      <div className="bani-list">
+        <ControllerListSkeleton count={VISIBLE_IDS.length} rowHeight={36} />
+      </div>
+    );
+  }
 
   const visible: Ceremony[] = (ceremonies ?? []).filter((c) =>
     VISIBLE_IDS.includes(c.ID)

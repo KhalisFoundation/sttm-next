@@ -7,11 +7,7 @@ const NextNotFound = dynamic(
   () => import('@/pages/NotFound/NextNotFound'),
   {
     ssr: false,
-    loading: () => (
-      <div id="app-root">
-        <div className="spinner" />
-      </div>
-    ),
+    loading: () => null,
   }
 );
 

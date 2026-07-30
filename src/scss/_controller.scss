@@ -97,6 +97,16 @@
       background-color: color-mix(in srgb, var(--sui-semantic-accent-default) 4%, transparent);
     }
 
+    // Loading placeholder rows: no interactivity.
+    &--skeleton {
+      cursor: default;
+      pointer-events: none;
+
+      &:hover {
+        background-color: transparent;
+      }
+    }
+
     &.active-slide {
       background-color: var(--sui-semantic-accent-default);
       color: var(--sui-semantic-background-page, #fff);

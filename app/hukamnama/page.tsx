@@ -7,11 +7,7 @@ const NextHukamnama = dynamic(
   () => import('@/pages/Hukamnama/NextHukamnama'),
   {
     ssr: false,
-    loading: () => (
-      <div id="app-root">
-        <div className="spinner" />
-      </div>
-    ),
+    loading: () => null,
   }
 );
 

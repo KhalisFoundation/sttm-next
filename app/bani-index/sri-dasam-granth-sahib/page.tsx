@@ -7,11 +7,7 @@ const NextGranthIndex = dynamic(
   () => import('@/pages/GranthIndex/NextGranthIndex'),
   {
     ssr: false,
-    loading: () => (
-      <div id="app-root">
-        <div className="spinner" />
-      </div>
-    ),
+    loading: () => null,
   }
 );
 

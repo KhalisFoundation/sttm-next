@@ -7,11 +7,7 @@ const NextFavouriteShabads = dynamic(
   () => import('@/pages/FavouriteShabads/NextFavouriteShabads'),
   {
     ssr: false,
-    loading: () => (
-      <div id="app-root">
-        <div className="spinner" />
-      </div>
-    ),
+    loading: () => null,
   }
 );
 

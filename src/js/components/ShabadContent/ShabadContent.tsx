@@ -9,6 +9,7 @@ import Baani from '@/components/Baani';
 import RelatedShabads from '@/components/RelatedShabads';
 import { ShabadNavArrowLeft, ShabadNavArrowRight } from '@/components/ShabadNavArrows';
 import { MultiPageBaani } from './MultiPageBaani';
+import ShabadSkeleton from '@/pages/Shabad/ShabadSkeleton';
 import { useShabadContext } from '@/hooks';
 
 import {
@@ -344,10 +345,10 @@ const ShabadContent: React.FC<ShabadContentProps> = ({
                 />
               )}
             </div>
-            {/* Hide the standalone spinner once the load-next button is on
+            {/* Hide the standalone skeleton once the load-next button is on
                 screen — the button takes over the loading indicator. */}
             {isLoadingContent && !(isMultiPage && pages && pages.length > 0) && (
-              <div className="spinner" />
+              <ShabadSkeleton label="Loading Gurbani" shabadCount={1} />
             )}
 
             {isShowFooterNav && <FootNav info={info} type={type} nav={nav} />}

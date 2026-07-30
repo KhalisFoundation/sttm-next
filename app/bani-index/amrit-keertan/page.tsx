@@ -7,11 +7,7 @@ const NextAmritKeertanIndex = dynamic(
   () => import('@/pages/AmritKeertanIndex/NextAmritKeertanIndex'),
   {
     ssr: false,
-    loading: () => (
-      <div id="app-root">
-        <div className="spinner" />
-      </div>
-    ),
+    loading: () => null,
   }
 );
 

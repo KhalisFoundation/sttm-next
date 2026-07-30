@@ -7,11 +7,7 @@ const NextSundarGutka = dynamic(
   () => import('@/pages/SundarGutka/NextSundarGutka'),
   {
     ssr: false,
-    loading: () => (
-      <div id="app-root">
-        <div className="spinner" />
-      </div>
-    ),
+    loading: () => null,
   }
 );
 

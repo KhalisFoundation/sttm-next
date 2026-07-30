@@ -7,11 +7,7 @@ const NextAng = dynamic(
   () => import('@/pages/Ang/NextAng'),
   {
     ssr: false,
-    loading: () => (
-      <div id="app-root">
-        <div className="spinner" />
-      </div>
-    ),
+    loading: () => null,
   }
 );
 

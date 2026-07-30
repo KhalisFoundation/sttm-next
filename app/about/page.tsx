@@ -5,11 +5,7 @@ import dynamic from 'next/dynamic';
 
 const NextAbout = dynamic(() => import('@/pages/About/NextAbout'), {
   ssr: false,
-  loading: () => (
-    <div id="app-root">
-      <div className="spinner" />
-    </div>
-  ),
+  loading: () => null,
 });
 
 export default function AboutRoute() {

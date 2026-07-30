@@ -49,10 +49,11 @@ describe('BaniList', () => {
     clickEvent.mockClear();
   });
 
-  it('renders a spinner while loading', () => {
+  it('renders a skeleton while loading', () => {
     useSundarGutka.mockReturnValue({ baanies: null, isLoading: true });
     const { container } = render(<BaniList socket={null} controllerPin={1234} />);
-    expect(container.querySelector('.spinner')).toBeInTheDocument();
+    expect(container.querySelector('.bani-list__item--skeleton')).toBeInTheDocument();
+    expect(container.querySelector('.spinner')).not.toBeInTheDocument();
   });
 
   it('renders all banis once loaded', () => {

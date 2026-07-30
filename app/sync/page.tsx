@@ -5,11 +5,7 @@ import dynamic from 'next/dynamic';
 
 const NextSync = dynamic(() => import('@/pages/Sync/NextSync'), {
   ssr: false,
-  loading: () => (
-    <div id="app-root">
-      <div className="spinner" />
-    </div>
-  ),
+  loading: () => null,
 });
 
 export default function SyncRoute() {
