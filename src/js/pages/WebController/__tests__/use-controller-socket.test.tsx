@@ -15,10 +15,9 @@ jest.mock('../../../util/analytics', () => ({
   pageView: jest.fn(),
   clickEvent: jest.fn(),
   errorEvent: jest.fn(),
-  ACTIONS: {
-    CONTROLLER_CONNECT_FAILED: 'CONTROLLER_CONNECT_FAILED',
-    CONTROLLER_CONNECTED: 'CONTROLLER_CONNECTED',
-  },
+  trackEvent: jest.fn(),
+  useFlow: () => ({ flowId: 'test-flow', start: jest.fn(), track: jest.fn(), end: jest.fn() }),
+  ACTIONS: jest.requireActual('../../../util/analytics').ACTIONS,
 }));
 
 jest.mock('../../../constants', () => ({

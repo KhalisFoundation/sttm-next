@@ -3,7 +3,7 @@ import { OtpInput, PrimaryButton, Box, Icon, useIsMobile } from '@sikhi-ui/core'
 import { TEXTS, LOCAL_STORAGE_KEY_FOR_SYNC_CODE } from '../../constants';
 import Viewer from './Viewer';
 import { saveToLocalStorage, getStringFromLocalStorage } from '@/util';
-import { clickEvent, errorEvent, ACTIONS } from '@/util/analytics';
+import { clickEvent, trackEvent, useFlow, ACTIONS } from '@/util/analytics';
 import { useDispatch, useSelector } from 'react-redux';
 import { setFullScreenMode } from '../../features/actions';
 import {
@@ -66,7 +66,7 @@ const SyncForm: React.FC<SyncFormProps> = ({ onSubmit, error, getCode }) => {
               variant="link"
               size="sm"
               className="sync-form__reconnect-btn"
-              onClick={() => { clickEvent({ action: ACTIONS.SYNC_RECONNECT_CLICKED, label: getCode() }); onSubmit(getCode()); }}
+              onClick={() => { trackEvent(ACTIONS.SYNC_RECONNECT_CLICKED, {}); onSubmit(getCode()); }}
             >
               Reconnect to {getCode()}
             </PrimaryButton>
@@ -113,6 +113,11 @@ const Sync: React.FC = () => {
   const [namespaceString, setNamespaceString] = useState('');
   const [error, setError] = useState<unknown>(null);
   const [data, setData] = useState<Record<string, unknown>>({});
+
+  // Connect funnel: attempt -> connected/failed share a flow_id so the join
+  // funnel + connect latency (duration_ms) is reconstructable. The pairing code
+  // and namespace are session ids — never sent (see the privacy policy).
+  const flow = useFlow('sync_connect');
 
   const mountedRef = useRef(false);
   const socketRef = useRef<unknown>(null);
@@ -203,18 +208,19 @@ const Sync: React.FC = () => {
   const getPrevCode = () => getStringFromLocalStorage(LOCAL_STORAGE_KEY_FOR_SYNC_CODE) || '';
 
   const handleSubmit = (code: string) => {
-    clickEvent({ action: ACTIONS.SYNC_CONNECT_ATTEMPT, label: code });
+    flow.start();
+    flow.track(ACTIONS.SYNC_CONNECT_ATTEMPT, {});
     fetch(`${process.env.SYNC_API_URL}sync/join/${code}`)
       .then(r => r.json())
       .then(({ data: respData, error: respError }) => {
         if (respError || respData === undefined) {
-          errorEvent({ action: ACTIONS.SYNC_CONNECT_FAILED, label: code });
+          flow.end(ACTIONS.SYNC_CONNECT_FAILED, { reason: 'rejected' });
           safeSet(setError, respError);
           safeSet(setData, respData);
           safeSet(setConnected, false);
         } else {
           const { namespaceString: ns } = respData;
-          clickEvent({ action: ACTIONS.SYNC_CONNECTED, label: ns });
+          flow.end(ACTIONS.SYNC_CONNECTED, {});
           safeSet(setConnected, true);
           safeSet(setNamespaceString, ns);
 
@@ -244,7 +250,7 @@ const Sync: React.FC = () => {
         }
       })
       .catch((err: unknown) => {
-        errorEvent({ action: ACTIONS.SYNC_CONNECT_FAILED, label: code });
+        flow.end(ACTIONS.SYNC_CONNECT_FAILED, { reason: 'network' });
         safeSet(setError, err);
         safeSet(setData, {});
         safeSet(setConnected, false);

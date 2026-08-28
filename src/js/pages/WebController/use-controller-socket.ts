@@ -3,7 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 
 import { TEXTS } from '../../constants';
 import { ROUTES } from '@/routes';
-import { pageView, clickEvent, errorEvent, ACTIONS } from '../../util/analytics';
+import { pageView, useFlow, ACTIONS } from '../../util/analytics';
 import {
   setControllerNamespace,
   resetController,
@@ -111,6 +111,11 @@ export function useControllerSocket({
   const [loading, setLoading] = useState(false);
   const [desktopSettings, setDesktopSettings] = useState<Record<string, unknown> | null>({});
 
+  // Connect funnel: attempt -> connected/failed share a flow_id (+ duration_ms
+  // on the terminal event). The pairing code and namespace are session ids —
+  // never sent; failures carry a typed reason (code|pin|network) instead.
+  const flow = useFlow('controller_connect');
+
   const socketRef = useRef<ControllerSocket | null>(null);
   const rawSocketRef = useRef<ControllerSocket | null>(null);
   const connectedRef = useRef(false);
@@ -184,11 +189,13 @@ export function useControllerSocket({
 
   const connect = (code: string, pin: string) => {
     setLoading(true);
+    flow.start();
+    flow.track(ACTIONS.CONTROLLER_CONNECT_ATTEMPT, {});
     fetch(`${process.env.SYNC_API_URL}sync/join/${code}`)
       .then((r) => r.json())
       .then(({ data, error: err }: JoinResponse) => {
         if (err || data === undefined) {
-          errorEvent({ action: ACTIONS.CONTROLLER_CONNECT_FAILED, label: 'code' });
+          flow.end(ACTIONS.CONTROLLER_CONNECT_FAILED, { reason: 'code' });
           setError(err);
           setCodeError(true);
           setPinError(false);
@@ -224,7 +231,7 @@ export function useControllerSocket({
         newSocket.on('data', (d) => {
           if (d.type === 'response-control') {
             if (d.success) {
-              clickEvent({ action: ACTIONS.CONTROLLER_CONNECTED, label: ns });
+              flow.end(ACTIONS.CONTROLLER_CONNECTED, {});
               setConnected(true);
               setNamespaceString(ns);
               setControllerPin(parseInt(pin, 10));
@@ -234,7 +241,7 @@ export function useControllerSocket({
               setDesktopSettings(d.settings || null);
               setLoading(false);
             } else {
-              errorEvent({ action: ACTIONS.CONTROLLER_CONNECT_FAILED, label: 'pin' });
+              flow.end(ACTIONS.CONTROLLER_CONNECT_FAILED, { reason: 'pin' });
               setConnected(false);
               setError(true);
               setPinError(true);
@@ -288,7 +295,7 @@ export function useControllerSocket({
         });
       })
       .catch((err: unknown) => {
-        errorEvent({ action: ACTIONS.CONTROLLER_CONNECT_FAILED, label: 'network' });
+        flow.end(ACTIONS.CONTROLLER_CONNECT_FAILED, { reason: 'network' });
         setError(err);
         setPinError(false);
         setCodeError(false);

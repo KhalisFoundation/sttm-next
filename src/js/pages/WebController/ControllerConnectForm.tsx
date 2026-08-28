@@ -46,7 +46,9 @@ const ControllerConnectForm: React.FC<ControllerConnectFormProps> = ({
     }
     if (!isPinValid) return;
     const formattedCode = `${code.slice(0, 3)}-${code.slice(3)}`;
-    clickEvent({ action: ACTIONS.CONTROLLER_CONNECT_ATTEMPT, label: formattedCode });
+    // The connect_attempt event (with its flow_id) now fires from the connect
+    // lifecycle in use-controller-socket; firing it here too would double-count
+    // and leak the pairing code as a label.
     onSubmit(formattedCode, pin, e);
   };
 
