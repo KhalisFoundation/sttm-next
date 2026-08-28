@@ -6,7 +6,7 @@ import { FatehLinkBar, PrimaryButton, Icon, Accordion, AccordionItem } from '@si
 
 import PageLoader from '../PageLoader';
 
-import { pageView } from '@/util/analytics';
+import { pageView, trackEvent, ACTIONS } from '@/util/analytics';
 import { getTrailingParameter } from '@/util/url';
 import { ROUTES } from '@/routes';
 import RehatMaryadhaSkeleton from './RehatMaryadhaSkeleton';
@@ -76,7 +76,16 @@ const RehatMaryadha = () => {
                   <h1 className="maryada-hero__title">Sikh Rehat Maryadha</h1>
                   <div className="maryada-hero__lang">
                     <span className="maryada-hero__lang-label">Available in</span>
-                    <FatehLinkBar links={languageLinks} activeId={activeLangId} />
+                    <FatehLinkBar
+                      links={languageLinks}
+                      activeId={activeLangId}
+                      onChange={(id) =>
+                        trackEvent(ACTIONS.REHAT_LANGUAGE_CHANGED, {
+                          language: id,
+                          rehat_id: id === 'pb' ? 2 : 1,
+                        })
+                      }
+                    />
                   </div>
                 </div>
               </section>
@@ -98,15 +107,16 @@ const RehatMaryadha = () => {
                     <PrimaryButton
                       variant="muted"
                       size="sm"
-                      onClick={() =>
+                      onClick={() => {
+                        trackEvent(ACTIONS.REHAT_EXPAND_ALL, {});
                         setOpenIds(
                           new Set(
                             (data as ChaptersResponse).chapters.map(
                               (c) => c.chapterID,
                             ),
                           ),
-                        )
-                      }
+                        );
+                      }}
                       leftIcon={<Icon name="chevron-down-solid" className="sui-icon--sm" />}
                     >
                       Expand all
@@ -114,7 +124,10 @@ const RehatMaryadha = () => {
                     <PrimaryButton
                       variant="muted"
                       size="sm"
-                      onClick={() => setOpenIds(new Set())}
+                      onClick={() => {
+                        trackEvent(ACTIONS.REHAT_COLLAPSE_ALL, {});
+                        setOpenIds(new Set());
+                      }}
                       leftIcon={<Icon name="chevron-up" className="sui-icon--sm" />}
                     >
                       Collapse all
@@ -126,7 +139,13 @@ const RehatMaryadha = () => {
                     <AccordionItem
                       key={chapter.chapterID}
                       open={openIds.has(chapter.chapterID)}
-                      onToggle={() => toggleChapter(chapter.chapterID)}
+                      onToggle={() => {
+                        trackEvent(ACTIONS.REHAT_CHAPTER_TOGGLED, {
+                          chapter_id: chapter.chapterID,
+                          state: openIds.has(chapter.chapterID) ? 'close' : 'open',
+                        });
+                        toggleChapter(chapter.chapterID);
+                      }}
                       headerLabel={chapter.chapterName}
                       title={
                         <span className="maryada-chapter-title">

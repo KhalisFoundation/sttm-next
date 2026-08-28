@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 import { DataTable, Badge, Icon, useIsMobile } from '@sikhi-ui/core';
 import type { DataTableColumn, DataTableRow } from '@sikhi-ui/core';
 import { pageView, toAngURL } from '@/util';
+import { trackEvent, ACTIONS } from '@/util/analytics';
 import { granthIndices } from '../BaniIndex/constants/raag-indices';
 import type { GranthIndex as GranthIndexType, GranthSection } from '../BaniIndex/constants/raag-indices';
 import { scrollToHash } from '../BaniIndex/util';
@@ -62,7 +63,10 @@ function buildRows(
         spacerContent: (
           <button
             className="granth-index__collapsed-section"
-            onClick={() => toggleSection(section.title)}
+            onClick={() => {
+              trackEvent(ACTIONS.INDEX_SECTION_TOGGLED, { index: 'granth', section: section.title, state: 'open' });
+              toggleSection(section.title);
+            }}
           >
             <Icon name="arrow-right-waves-solid" className="sui-icon--sm" />
             {section.title}
@@ -91,7 +95,10 @@ function makeColumns(source: string, isMobile: boolean): DataTableColumn<DataTab
           <Link
             href={toAngURL({ ang: from, source: src, highlight: row.highlight as number })}
             className="granth-index__bani-link"
-            onClick={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              trackEvent(ACTIONS.INDEX_ITEM_CLICKED, { index: 'granth', item_type: 'bani', item_id: from });
+            }}
           >
             {name}
           </Link>
@@ -108,11 +115,11 @@ function makeColumns(source: string, isMobile: boolean): DataTableColumn<DataTab
         const src = (row.source as string) || source;
         return (
           <span className="granth-index__ang-range">
-            <Link href={toAngURL({ ang: from, source: src, highlight: row.highlight as number })} onClick={(e) => e.stopPropagation()}>
+            <Link href={toAngURL({ ang: from, source: src, highlight: row.highlight as number })} onClick={(e) => { e.stopPropagation(); trackEvent(ACTIONS.INDEX_ITEM_CLICKED, { index: 'granth', item_type: 'ang', item_id: from }); }}>
               <Badge variant="secondary" size="xs" shape="rounded" className={`granth-index__ang-range__badge ${row.isSection ? 'granth-index__ang-range__badge--accent' : ''}`}>{from}</Badge>
             </Link>
             <Icon name="right-arrow" className="sui-icon--xs" />
-            <Link href={toAngURL({ ang: to, source: src })} onClick={(e) => e.stopPropagation()}>
+            <Link href={toAngURL({ ang: to, source: src })} onClick={(e) => { e.stopPropagation(); trackEvent(ACTIONS.INDEX_ITEM_CLICKED, { index: 'granth', item_type: 'ang', item_id: to }); }}>
               <Badge variant="secondary" size="xs" shape="rounded" className={`granth-index__ang-range__badge ${row.isSection ? 'granth-index__ang-range__badge--accent' : ''}`}>{to}</Badge>
             </Link>
           </span>
@@ -192,6 +199,7 @@ export default function GranthIndex() {
         stickyHeader
         onRowClick={(row) => {
           if (row.isSection && row.sectionTitle) {
+            trackEvent(ACTIONS.INDEX_SECTION_TOGGLED, { index: 'granth', section: row.sectionTitle as string, state: 'close' });
             toggleSection(row.sectionTitle as string);
           }
         }}

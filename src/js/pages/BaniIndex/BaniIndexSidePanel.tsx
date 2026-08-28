@@ -2,6 +2,8 @@ import React from 'react';
 import Link from 'next/link';
 import { LabeledImage } from '@sikhi-ui/core';
 
+import { trackEvent, ACTIONS } from '@/util/analytics';
+
 import { baniLinks } from './index';
 
 // Narrow side-panel version of the Bani Index (the same static granth links
@@ -24,6 +26,7 @@ export const BaniIndexSidePanel: React.FC = () => {
           title={link.title}
           shape="rounded-lg"
           size={96}
+          onClick={() => trackEvent(ACTIONS.INDEX_ITEM_CLICKED, { index: 'bani', item_type: 'granth', item_id: link.id, source: 'side_panel' })}
         />
       ))}
     </div>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { DataTable, Icon, Skeleton } from '@sikhi-ui/core';
 import type { DataTableColumn, DataTableRow } from '@sikhi-ui/core';
@@ -6,6 +6,7 @@ import PageLoader from '@/pages/PageLoader';
 import BreadCrumb from '@/components/Breadcrumb';
 import { TEXTS } from '@/constants';
 import { ROUTES } from '@/routes';
+import { pageView, trackEvent, ACTIONS } from '@/util/analytics';
 import AmritKeertanIndexSkeleton from './AmritKeertanIndexSkeleton';
 import { IAmritKeertanHeader } from './types';
 
@@ -29,7 +30,11 @@ const columns: DataTableColumn<DataTableRow>[] = [
       }
       if (row.shabadLink) {
         return (
-          <Link href={row.shabadLink as string} style={{ textDecoration: 'none', color: 'inherit' }}>
+          <Link
+            href={row.shabadLink as string}
+            style={{ textDecoration: 'none', color: 'inherit' }}
+            onClick={() => trackEvent(ACTIONS.INDEX_ITEM_CLICKED, { index: 'amrit_keertan', item_type: 'shabad', item_id: row.shabadId as number })}
+          >
             {row.name as string}
           </Link>
         );
@@ -128,6 +133,7 @@ const AmritKeertanTable: React.FC<{ headers: IAmritKeertanHeader[] }> = ({ heade
             name: shabad.GurmukhiUni,
             writers: shabad.WriterID ? [{ id: shabad.WriterID, name: shabad.WriterEnglish || '' }] : undefined,
             shabadLink: `${ROUTES.AMRIT_KEERTAN}/shabads/${shabad.ShabadID}`,
+            shabadId: shabad.ShabadID,
           });
         });
       }
@@ -140,7 +146,10 @@ const AmritKeertanTable: React.FC<{ headers: IAmritKeertanHeader[] }> = ({ heade
         spacerContent: (
           <button
             className="granth-index__collapsed-section"
-            onClick={() => toggleChapter(header.HeaderID)}
+            onClick={() => {
+              trackEvent(ACTIONS.INDEX_SECTION_TOGGLED, { index: 'amrit_keertan', section: header.HeaderID, state: 'open' });
+              toggleChapter(header.HeaderID);
+            }}
           >
             <Icon name="arrow-right-waves-solid" className="sui-icon--sm" />
             {header.GurmukhiUni}
@@ -157,6 +166,7 @@ const AmritKeertanTable: React.FC<{ headers: IAmritKeertanHeader[] }> = ({ heade
       stickyHeader
       onRowClick={(row) => {
         if (row.isSection && row.headerId) {
+          trackEvent(ACTIONS.INDEX_SECTION_TOGGLED, { index: 'amrit_keertan', section: row.headerId as number, state: 'close' });
           toggleChapter(row.headerId as number);
         }
       }}
@@ -166,6 +176,11 @@ const AmritKeertanTable: React.FC<{ headers: IAmritKeertanHeader[] }> = ({ heade
 
 const AmritKeertanIndex: React.FC = () => {
   const url = process.env.AMRIT_KEERTAN_API_URL ?? '';
+
+  useEffect(() => {
+    pageView(ROUTES.AMRIT_KEERTAN);
+  }, []);
+
   return (
     <PageLoader url={url}>
       {({ data, loading: isLoading }: { data: { headers: IAmritKeertanHeader[] }, loading: boolean }) => (
