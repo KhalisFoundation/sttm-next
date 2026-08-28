@@ -23,6 +23,7 @@ import {
 } from '@/util/public-pothi-api';
 import { useGetUser } from '@/hooks/use-get-user';
 import { showToast } from '@/util';
+import { trackEvent, ACTIONS } from '@/util/analytics';
 import { IUser } from '@/types/user';
 
 import Meta from '@/components/Meta';
@@ -211,6 +212,7 @@ const PublicPothiFolder: React.FC<Props> = ({ ownerId, folderId }) => {
   // Step 1: open the rename dialog (pre-filled with the shared name) so the
   // user can tweak the title before it lands in their collection.
   const handleOpenSave = () => {
+    trackEvent(ACTIONS.PUBLIC_POTHI_SAVE_CLICKED, { signed_in: isSignedIn });
     if (!isSignedIn) {
       showToast('Sign in first to save this Pothi to your collection.');
       // Defer to existing login surface — keep this contained to the
@@ -246,12 +248,14 @@ const PublicPothiFolder: React.FC<Props> = ({ ownerId, folderId }) => {
       };
       dispatch(addClonedPothiFolder(cloned));
       setSaveOpen(false);
+      trackEvent(ACTIONS.PUBLIC_POTHI_SAVED, {});
       showToast('Saved to your Pothis.');
       // Small settle delay before navigating — gives the just-saved data a
       // beat to be ready and the toast a moment to register.
       await new Promise((resolve) => setTimeout(resolve, 600));
       router.push(`${ROUTES.MY_POTHI}/${created.id}`);
     } catch (err) {
+      trackEvent(ACTIONS.PUBLIC_POTHI_SAVE_FAILED, {});
       showToast(
         err instanceof Error
           ? err.message

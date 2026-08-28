@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useCookies } from 'react-cookie';
 import { isMobile, isAndroid, isIOS } from 'react-device-detect';
-import { clickEvent, ACTIONS } from '../util/analytics';
+import { clickEvent, trackEvent, ACTIONS } from '../util/analytics';
 
 interface SmartBannerProps {
   title: string;
@@ -97,6 +97,11 @@ const SmartBanner: React.FC<SmartBannerProps> = ({
 
   const handleClose = () => {
     setShowBanner(false);
+
+    // Track smart banner dismissal
+    trackEvent(ACTIONS.SMART_BANNER_DISMISSED, {
+      platform: isAndroid ? 'android' : 'ios',
+    });
 
     const cookieOptions: any = {
       path: hidePath || '/',

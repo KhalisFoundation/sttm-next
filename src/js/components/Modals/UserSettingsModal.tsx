@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Dialog, PrimaryButton, PrimaryInput, Icon, CloseButton } from '@sikhi-ui/core';
 
 import { showToast } from '@/util';
+import { trackEvent, ACTIONS } from '@/util/analytics';
 import { IUser } from '@/types/user';
 
 const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -110,10 +111,12 @@ export const UserSettingsModal: React.FC<UserSettingsModalProps> = ({
     e.target.value = '';
     if (!file) return;
     if (!ACCEPTED_TYPES.includes(file.type)) {
+      trackEvent(ACTIONS.USER_SETTINGS_PHOTO_CHANGED, { success: false });
       showToast('Please choose a JPG, PNG or WebP image.');
       return;
     }
     if (file.size > MAX_AVATAR_SIZE) {
+      trackEvent(ACTIONS.USER_SETTINGS_PHOTO_CHANGED, { success: false });
       showToast('Image must be under 1MB.');
       return;
     }
@@ -123,10 +126,17 @@ export const UserSettingsModal: React.FC<UserSettingsModalProps> = ({
         .then(({ blob, preview }) => {
           setAvatarBlob(blob);
           setAvatarPreview(preview);
+          trackEvent(ACTIONS.USER_SETTINGS_PHOTO_CHANGED, { success: true });
         })
-        .catch(() => showToast('Could not read that image.'));
+        .catch(() => {
+          trackEvent(ACTIONS.USER_SETTINGS_PHOTO_CHANGED, { success: false });
+          showToast('Could not read that image.');
+        });
     };
-    reader.onerror = () => showToast('Could not read that image.');
+    reader.onerror = () => {
+      trackEvent(ACTIONS.USER_SETTINGS_PHOTO_CHANGED, { success: false });
+      showToast('Could not read that image.');
+    };
     reader.readAsDataURL(file);
   };
 
@@ -141,8 +151,10 @@ export const UserSettingsModal: React.FC<UserSettingsModalProps> = ({
     setSaving(true);
     try {
       await onSave({ displayName: nameDraft.trim(), avatarBlob });
+      trackEvent(ACTIONS.USER_SETTINGS_SAVED, {});
       onClose();
     } catch {
+      trackEvent(ACTIONS.USER_SETTINGS_SAVE_FAILED, {});
       showToast('Could not save your profile. Please try again.');
       setSaving(false);
     }
