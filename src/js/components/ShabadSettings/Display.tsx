@@ -18,6 +18,7 @@ import {
   setTransliterationFontSize,
 } from '@/features/actions';
 import { FONT_OPTIONS, VISRAAM } from '@/constants';
+import { trackEvent, ACTIONS } from '@/util/analytics';
 
 interface DisplayProps {
   className?: string;
@@ -54,6 +55,26 @@ export const Display: React.FC<DisplayProps> = ({ className }) => {
   const translationFontSize = useSelector((state: { translationFontSize: number }) => state.translationFontSize);
   const transliterationFontSize = useSelector((state: { transliterationFontSize: number }) => state.transliterationFontSize);
 
+  // Typed settings analytics (Q5) — fired from the panel, so we get
+  // { setting, value } instead of the reducer's raw action-type + 0|1 blob.
+  const trackSetting = (setting: string, value: string | number | boolean) =>
+    trackEvent(ACTIONS.SETTINGS_CHANGED, { setting, value });
+
+  // Toggles have two entry points (row click + the Toggle's onChange); route
+  // both through one handler so a change is dispatched and tracked exactly once.
+  const handleLarivaar = () => {
+    dispatch(toggleLarivaarOption());
+    trackSetting('larivaar', !larivaar);
+  };
+  const handleLarivaarAssist = () => {
+    dispatch(toggleLarivaarAssistOption());
+    trackSetting('larivaar_assist', !larivaarAssist);
+  };
+  const handleVisraams = () => {
+    dispatch(toggleVisraams());
+    trackSetting('visraam', !visraams);
+  };
+
   return (
     <div className={['display-settings', className].filter(Boolean).join(' ')}>
       <section className="display-settings__section">
@@ -62,12 +83,12 @@ export const Display: React.FC<DisplayProps> = ({ className }) => {
           <div className="display-settings__block display-settings__block--larivaar">
             <div
               className="display-settings__block-row display-settings__block-row--clickable"
-              onClick={() => dispatch(toggleLarivaarOption())}
+              onClick={handleLarivaar}
             >
               <div className="display-settings__block-header">
                 <span className="display-settings__block-label">Larivaar</span>
                 <span onClick={(e) => e.stopPropagation()}>
-                  <Toggle checked={larivaar} size="md" onChange={() => dispatch(toggleLarivaarOption())} />
+                  <Toggle checked={larivaar} size="md" onChange={handleLarivaar} />
                 </span>
               </div>
               <div className="display-settings__larivaar-samples">
@@ -88,7 +109,7 @@ export const Display: React.FC<DisplayProps> = ({ className }) => {
                     'display-settings__assist-card',
                     larivaarAssist && 'display-settings__assist-card--selected',
                   ].filter(Boolean).join(' ')}
-                  onClick={() => dispatch(toggleLarivaarAssistOption())}
+                  onClick={handleLarivaarAssist}
                 >
                   <span className="display-settings__assist-card-status" aria-hidden="true">
                     {larivaarAssist && <Icon name="check" size={10} stroke="3" />}
@@ -106,11 +127,11 @@ export const Display: React.FC<DisplayProps> = ({ className }) => {
           <div className="display-settings__block display-settings__block--stacked">
             <div
               className="display-settings__block-row display-settings__block-row--clickable display-settings__block-row--inline"
-              onClick={() => dispatch(toggleVisraams())}
+              onClick={handleVisraams}
             >
               <span className="display-settings__block-label">Vishraam</span>
               <span onClick={(e) => e.stopPropagation()}>
-                <Toggle checked={visraams} size="md" onChange={() => dispatch(toggleVisraams())} />
+                <Toggle checked={visraams} size="md" onChange={handleVisraams} />
               </span>
             </div>
             {/* Vishraam Style only applies when Vishraam is on. Same card as
@@ -124,7 +145,10 @@ export const Display: React.FC<DisplayProps> = ({ className }) => {
                     <Checkbox
                       key={opt.value}
                       checked={visraamStyle === opt.value}
-                      onChange={() => dispatch(setVisraamStyle(opt.value))}
+                      onChange={() => {
+                        dispatch(setVisraamStyle(opt.value));
+                        trackSetting('visraam_style', opt.value);
+                      }}
                       aria-label={opt.label}
                       label={
                         <span
@@ -157,7 +181,10 @@ export const Display: React.FC<DisplayProps> = ({ className }) => {
             shape="rounded"
             options={fontOptions}
             value={fontFamily}
-            onChange={(e) => dispatch(changeFont(e.target.value))}
+            onChange={(e) => {
+              dispatch(changeFont(e.target.value));
+              trackSetting('font_family', e.target.value);
+            }}
           />
         </div>
 
@@ -168,7 +195,10 @@ export const Display: React.FC<DisplayProps> = ({ className }) => {
             min={1.2}
             max={2}
             step={0.2}
-            onChange={(value) => dispatch(setLineHeight(value))}
+            onChange={(value) => {
+              dispatch(setLineHeight(value));
+              trackSetting('line_gap', value);
+            }}
             aria-label="Line gap"
           />
         </div>
@@ -186,6 +216,7 @@ export const Display: React.FC<DisplayProps> = ({ className }) => {
               onClick={() => {
                 dispatch(setCenterAlignOption(false));
                 dispatch(setRightAlignOption(false));
+                trackSetting('align', 'left');
               }}
             >
               <Icon name="text-align-left" />
@@ -197,7 +228,10 @@ export const Display: React.FC<DisplayProps> = ({ className }) => {
               size="sm"
               aria-pressed={align === 'center'}
               aria-label="Center align"
-              onClick={() => dispatch(setCenterAlignOption(true))}
+              onClick={() => {
+                dispatch(setCenterAlignOption(true));
+                trackSetting('align', 'center');
+              }}
             >
               <Icon name="text-align-center" />
             </PrimaryButton>
@@ -208,7 +242,10 @@ export const Display: React.FC<DisplayProps> = ({ className }) => {
               size="sm"
               aria-pressed={align === 'right'}
               aria-label="Right align"
-              onClick={() => dispatch(setRightAlignOption(true))}
+              onClick={() => {
+                dispatch(setRightAlignOption(true));
+                trackSetting('align', 'right');
+              }}
             >
               <Icon name="text-align-right" />
             </PrimaryButton>
@@ -216,10 +253,10 @@ export const Display: React.FC<DisplayProps> = ({ className }) => {
         </div>
 
         {[
-          { label: 'Gurbani Text Size', value: fontSize, min: 16, max: 48, set: setFontSize },
-          { label: 'Translation Size', value: translationFontSize, min: 12, max: 36, set: setTranslationFontSize },
-          { label: 'Transliteration Size', value: transliterationFontSize, min: 12, max: 36, set: setTransliterationFontSize },
-        ].map(({ label, value, min, max, set }) => (
+          { label: 'Gurbani Text Size', setting: 'gurbani_font_size', value: fontSize, min: 16, max: 48, set: setFontSize },
+          { label: 'Translation Size', setting: 'translation_font_size', value: translationFontSize, min: 12, max: 36, set: setTranslationFontSize },
+          { label: 'Transliteration Size', setting: 'transliteration_font_size', value: transliterationFontSize, min: 12, max: 36, set: setTransliterationFontSize },
+        ].map(({ label, setting, value, min, max, set }) => (
           <div key={label} className="display-settings__row">
             <span className="display-settings__label">{label}</span>
             <div className="display-settings__stepper">
@@ -230,7 +267,11 @@ export const Display: React.FC<DisplayProps> = ({ className }) => {
                 size="sm"
                 aria-label={`Decrease ${label}`}
                 disabled={value <= min}
-                onClick={() => dispatch(set(Math.max(min, value - SIZE_STEP)))}
+                onClick={() => {
+                  const next = Math.max(min, value - SIZE_STEP);
+                  dispatch(set(next));
+                  trackSetting(setting, next);
+                }}
               >
                 <Icon name="minus" />
               </PrimaryButton>
@@ -241,7 +282,11 @@ export const Display: React.FC<DisplayProps> = ({ className }) => {
                 size="sm"
                 aria-label={`Increase ${label}`}
                 disabled={value >= max}
-                onClick={() => dispatch(set(Math.min(max, value + SIZE_STEP)))}
+                onClick={() => {
+                  const next = Math.min(max, value + SIZE_STEP);
+                  dispatch(set(next));
+                  trackSetting(setting, next);
+                }}
               >
                 <Icon name="plus" />
               </PrimaryButton>
