@@ -13,7 +13,7 @@ import {
 } from '@/features/pothi/pothiSlice';
 import type { Folder, FolderItem } from '@/features/folders/foldersSlice';
 import { IUser } from '@/types/user';
-import { clickEvent, errorEvent, ACTIONS } from '@/util/analytics';
+import { trackEvent, ACTIONS } from '@/util/analytics';
 
 const DEBOUNCE_MS = 500;
 
@@ -241,10 +241,7 @@ export function useSyncPothi() {
           dispatch(hydratePothi(merged));
           const localOnly = merged.folders.length - serverState.folders.length;
           if (localOnly > 0) {
-            clickEvent({
-              action: ACTIONS.FOLDERS_SYNC_MERGED_LOCAL_ONLY,
-              label: `pothi,count:${localOnly}`,
-            });
+            trackEvent(ACTIONS.FOLDERS_SYNC_MERGED_LOCAL_ONLY, { source: 'pothi', count: localOnly });
           }
           if (
             !isSamePothiState(merged, serverState) &&
@@ -263,13 +260,11 @@ export function useSyncPothi() {
         if (ownerId) {
           dispatch(setPothiOwnerId(ownerId));
         }
-        clickEvent({ action: ACTIONS.FOLDERS_SYNC_SUCCEEDED, label: 'pothi,type:initial' });
+        trackEvent(ACTIONS.POTHI_SYNC_SUCCEEDED, { type: 'initial' });
       } catch (err) {
         console.error('Failed to sync pothi:', err);
-        errorEvent({
-          action: ACTIONS.FOLDERS_SYNC_FAILED,
-          label: `pothi,type:initial,error:${(err as Error).message}`,
-        });
+        // Was FOLDERS_SYNC_FAILED with the raw err.message (free text) in the label.
+        trackEvent(ACTIONS.POTHI_SYNC_FAILED, { type: 'initial', reason: (err as Error)?.name ?? 'error' });
       } finally {
         if (!cancelled) {
           initialSyncDone.current = true;
@@ -297,10 +292,7 @@ export function useSyncPothi() {
 
     const snapshot: PothiState = pothi ?? { folders: [], stagedBani: null };
     if (!isValidPothiState(snapshot)) {
-      errorEvent({
-        action: ACTIONS.FOLDERS_SYNC_FAILED,
-        label: 'pothi,type:save,error:invalid_payload',
-      });
+      trackEvent(ACTIONS.POTHI_SYNC_FAILED, { type: 'save', reason: 'invalid_payload' });
       return;
     }
 
@@ -314,14 +306,11 @@ export function useSyncPothi() {
         })),
       )
         .then(() => {
-          clickEvent({ action: ACTIONS.FOLDERS_SYNC_SUCCEEDED, label: 'pothi,type:save' });
+          trackEvent(ACTIONS.POTHI_SYNC_SUCCEEDED, { type: 'save' });
         })
         .catch((err) => {
           console.error('Failed to save pothi:', err);
-          errorEvent({
-            action: ACTIONS.FOLDERS_SYNC_FAILED,
-            label: `pothi,type:save,error:${(err as Error).message}`,
-          });
+          trackEvent(ACTIONS.POTHI_SYNC_FAILED, { type: 'save', reason: (err as Error)?.name ?? 'error' });
         });
     }, DEBOUNCE_MS);
 
