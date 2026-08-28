@@ -199,6 +199,13 @@ export const ACTIONS = {
   // Add-to-Pothi flow terminal
   POTHI_ADD_COMPLETED: 'pothi_add_completed',
   POTHI_CREATED: 'pothi_created',
+  POTHI_RENAMED: 'pothi_renamed',
+  POTHI_REMOVED: 'pothi_removed',
+  POTHI_SYNC_SUCCEEDED: 'pothi_sync_succeeded',
+  POTHI_SYNC_FAILED: 'pothi_sync_failed',
+
+  // Home search/ask tab switch (symmetry with ask_tab_selected)
+  HOME_TAB_SELECTED: 'home_tab_selected',
 
   // Sundar Gutka folder CRUD (root: use-folders.ts)
   FOLDER_CREATED: 'folder_created',

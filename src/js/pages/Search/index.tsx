@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { buildApiUrl } from '@sttm/banidb';
 import { SEARCH_TYPES, TEXTS, GURBANIBOT_THRESHOLD } from '../../constants';
-import { errorEvent, ACTIONS } from '../../util/analytics';
+import { trackEvent, ACTIONS } from '../../util/analytics';
 import PageLoader from '../PageLoader';
 import GenericError, { SachKaur } from '../../components/GenericError';
 import Layout, { Stub } from './Layout';
@@ -79,7 +79,8 @@ const Search: React.FC<SearchProps> = ({
       })
       .catch((err) => {
         console.error('err.message', err.message);
-        errorEvent({ action: ACTIONS.ASK_REQUEST_FAILED, label: err.message });
+        // Don't ship err.message (free text) — send a typed reason only.
+        trackEvent(ACTIONS.ASK_REQUEST_FAILED, { reason: err?.name ?? 'error' });
       });
   }, [q, type, source, writer, raag, offset]);
 

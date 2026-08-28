@@ -102,10 +102,11 @@ const Shabad = (props: Props) => {
       status === 'answered' || status === 'no_match' || status === 'refused' || status === 'error';
     if (isTerminal && aiOutcomeFiredRef.current !== id) {
       aiOutcomeFiredRef.current = id;
+      // The turn id groups a question's events into one flow.
       if (status === 'answered') {
-        trackEvent(ACTIONS.AI_ANSWER_RECEIVED, { has_shabad: !!selectedShabadId });
+        trackEvent(ACTIONS.AI_ANSWER_RECEIVED, { flow_id: id, has_shabad: !!selectedShabadId });
       } else {
-        trackEvent(ACTIONS.AI_ANSWER_UNRESOLVED, { status });
+        trackEvent(ACTIONS.AI_ANSWER_UNRESOLVED, { flow_id: id, status });
       }
     }
   }, [currentTurn?.id, currentTurn?.status]);

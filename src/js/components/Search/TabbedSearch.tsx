@@ -7,7 +7,7 @@ import { AskKhalisAI } from './AskKhalisAI';
 import SearchForm from './SearchForm';
 import SearchBarGroup from './SearchBarGroup';
 import { setSearchTabIndex } from '@/features/search/searchSlice';
-import { clickEvent, ACTIONS } from '@/util/analytics';
+import { clickEvent, trackEvent, ACTIONS } from '@/util/analytics';
 
 interface TabbedSearchProps {
   /** Pre-fill the search query */
@@ -115,7 +115,8 @@ const TabbedSearch: React.FC<TabbedSearchProps> = ({
       className={className || 'search-bar-container'}
       index={activeTab}
       onChange={(i: number) => {
-        if (i === 1) clickEvent({ action: ACTIONS.ASK_TAB_SELECTED, label: `from_tab:${searchTabIndex}` });
+        trackEvent(ACTIONS.HOME_TAB_SELECTED, { tab: i === 1 ? 'ask' : 'search' });
+        if (i === 1) trackEvent(ACTIONS.ASK_TAB_SELECTED, { from_tab: searchTabIndex });
         dispatch(setSearchTabIndex(i));
       }}
     >

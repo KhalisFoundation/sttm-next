@@ -10,7 +10,7 @@ import { HomepageBackgroundEffect } from '@/components/HomepageBackgroundFab';
 import type { HomepageBackgroundState } from '@/features/homepageBackground/homepageBackgroundSlice';
 import { SEARCH_TYPES } from '../../constants';
 import { toSearchURL } from '../../util';
-import { pageView, clickEvent, ACTIONS } from '../../util/analytics';
+import { pageView, clickEvent, trackEvent, ACTIONS } from '../../util/analytics';
 import { setSearchTabIndex } from '@/features/search/searchSlice';
 import { FatehTabs, FatehTabList, FatehTab, FatehTabPanel, DoodleLogo, Icon } from '@sikhi-ui/core';
 import { AskKhalisAI } from '@/components/Search/AskKhalisAI';
@@ -203,7 +203,9 @@ const Home: React.FC<HomeProps> = ({ history }) => {
                 className='search-bar-container'
                 index={searchTabIndex}
                 onChange={(i: number) => {
-                  if (i === 1) clickEvent({ action: ACTIONS.ASK_TAB_SELECTED, label: `from_tab:${searchTabIndex}` });
+                  // Fire for both tabs (the Search->back switch used to be silent).
+                  trackEvent(ACTIONS.HOME_TAB_SELECTED, { tab: i === 1 ? 'ask' : 'search' });
+                  if (i === 1) trackEvent(ACTIONS.ASK_TAB_SELECTED, { from_tab: searchTabIndex });
                   dispatch(setSearchTabIndex(i));
                   // Keep the URL in sync so the mode is shareable/bookmarkable.
                   router.replace(i === 1 ? '/?mode=khalis-ai' : '/', { scroll: false });

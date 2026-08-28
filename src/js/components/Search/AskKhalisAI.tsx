@@ -7,7 +7,7 @@ import type { SearchBarProps } from '@sikhi-ui/core';
 // fetch, the `filters` object, and the SearchBar props are all commented below.
 // import { getWriterList, getRaagList } from '@/util';
 import { SEARCH_TYPES } from '@/constants';
-import { clickEvent, errorEvent, ACTIONS } from '@/util/analytics';
+import { clickEvent, errorEvent, trackEvent, ACTIONS } from '@/util/analytics';
 import { ROUTES } from '@/routes';
 
 // interface Writer {
@@ -112,7 +112,7 @@ export const AskKhalisAI = ({
   const handleSearch = async (queryOverride?: string) => {
     const activeQuery = queryOverride ?? query;
     if (!activeQuery.trim() || isSearching) return;
-    clickEvent({ action: ACTIONS.ASK_SUBMITTED, label: `query_length:${activeQuery.length},source:${source}` });
+    trackEvent(ACTIONS.ASK_SUBMITTED, { query_length: activeQuery.length, source });
 
     // Follow-up in an existing chat: hand off in place (no navigation) and clear
     // the composer so it's ready for the next question.
