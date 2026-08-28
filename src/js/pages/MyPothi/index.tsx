@@ -29,6 +29,7 @@ import {
   setPothiFolderPublic,
 } from '@/features/pothi/pothiSlice';
 import { showToast, copyToClipboard } from '@/util';
+import { trackEvent, ACTIONS } from '@/util/analytics';
 import type { PothiFolder, PothiItem } from '@/features/pothi/pothiSlice';
 import {
   removeFolder as removeSgFolder,
@@ -149,6 +150,7 @@ const MyPothi: React.FC = () => {
     } else {
       dispatch(removePothiFolder(id));
     }
+    trackEvent(ACTIONS.POTHI_REMOVED, { source });
   };
 
   const confirmRename = (e: React.FormEvent) => {
@@ -164,6 +166,7 @@ const MyPothi: React.FC = () => {
     } else {
       dispatch(renamePothiFolder({ folderId: pendingRenameId, name: trimmed }));
     }
+    trackEvent(ACTIONS.POTHI_RENAMED, { source: pendingRenameFolder.source });
     setPendingRenameId(null);
   };
 
@@ -259,6 +262,7 @@ const MyPothi: React.FC = () => {
     const trimmed = newName.trim();
     if (!trimmed) return;
     dispatch(addPothiFolder(trimmed));
+    trackEvent(ACTIONS.POTHI_CREATED, {});
     setNewName('');
     setCreateOpen(false);
   };

@@ -19,6 +19,7 @@ import {
 import { IMultipleShabadsProps } from '@/types/multiple-shabads';
 import { RemoveShabadButton } from '../RemoveShabadButton';
 import { useEscapeKeyEventHandler } from '@/hooks';
+import { trackEvent, ACTIONS } from '@/util/analytics';
 
 // Helpers — make the union easier to render without sprinkling
 // `type === 'bani'` checks across the JSX.
@@ -51,6 +52,14 @@ const MultipleShabadsDisplay: React.FC = () => {
 
   useEscapeKeyEventHandler(() => dispatch(setMultiViewPanel(false)));
 
+  // Multi-View flow: opened (panel becomes visible with its current items).
+  useEffect(() => {
+    if (showMultiViewPanel) {
+      trackEvent(ACTIONS.MULTIVIEW_OPENED, { item_count: multipleShabads.length });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showMultiViewPanel]);
+
   const handleClose = () => dispatch(setMultiViewPanel(false));
 
   const handleUndo = () => {
@@ -61,6 +70,7 @@ const MultipleShabadsDisplay: React.FC = () => {
   };
 
   const handleClear = () => {
+    trackEvent(ACTIONS.MULTIVIEW_CLEARED, { item_count: multipleShabads.length });
     dispatch(clearMultipleShabads());
     setHistory([]);
   };
@@ -76,6 +86,7 @@ const MultipleShabadsDisplay: React.FC = () => {
       'shabadId' in shabad ? shabad.shabadId : undefined,
       shabad.id,
     ]);
+    trackEvent(ACTIONS.MULTIVIEW_DISPLAYED, { item_count: shabadData.length });
     router.push(toMultipleShabadsURL({ shabadData }));
     // Close the panel once it's redirected — its job is done.
     dispatch(setMultiViewPanel(false));
