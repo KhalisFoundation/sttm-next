@@ -6,7 +6,7 @@ import { FolderGridSkeleton } from './FolderGridSkeleton';
 import { RenderShabads } from '@/components/RenderShabads';
 import { FolderGrid } from './FolderGrid';
 import { useSundarGutka } from './use-sundar-gutka';
-import { pageView } from '@/util/analytics';
+import { pageView, trackEvent, ACTIONS } from '@/util/analytics';
 import { ROUTES } from '@/routes';
 import { baaniNameToIdMapper } from './utils';
 import { useSyncFolders } from '@/hooks/use-sync-folders';
@@ -38,6 +38,18 @@ const SundarGutka: React.FC = () => {
       prevPathname.current = pathname;
     }
   }, [pathname, isSundarGutkaHome]);
+
+  // Single capture point for "a Sundar Gutka bani was opened" — fires once per
+  // bani regardless of entry path (folder tile, side panel, or deep link), once
+  // the mapper has resolved the name/id against the loaded banis list.
+  const firedBaniRef = useRef<string | number | null>(null);
+  useEffect(() => {
+    if (isSundarGutkaHome || !baanies || !baaniId) return;
+    if (firedBaniRef.current !== baaniId) {
+      firedBaniRef.current = baaniId;
+      trackEvent(ACTIONS.SG_BANI_OPENED, { bani_id: baaniId });
+    }
+  }, [baaniId, baanies, isSundarGutkaHome]);
 
   return (
     <>
