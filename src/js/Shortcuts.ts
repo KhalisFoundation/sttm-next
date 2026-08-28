@@ -1,6 +1,22 @@
 import type { KeyMap } from 'react-hotkeys';
 import store from './features/store';
 import { selectItemInArray, toggleFullScreenMode as toggleFSMode } from './util';
+import { trackEvent, ACTIONS } from './util/analytics';
+
+// Decorate a handler map so every keyboard shortcut reports a single
+// keyboard_shortcut_used event (the handler name is the enum, no PII) before
+// running its original behaviour. One wrapper covers every shortcut.
+type ShortcutHandler = (e?: KeyboardEvent) => void;
+const withTracking = <T extends Record<string, ShortcutHandler>>(handlers: T): T =>
+  Object.fromEntries(
+    Object.entries(handlers).map(([name, fn]) => [
+      name,
+      (e?: KeyboardEvent) => {
+        trackEvent(ACTIONS.KEYBOARD_SHORTCUT_USED, { shortcut: name });
+        return fn(e);
+      },
+    ]),
+  ) as T;
 
 // Array form = the key sequences that trigger each action (the typed
 // KeySequence form react-hotkeys' bundled .d.ts accepts). The former per-entry
@@ -179,9 +195,12 @@ const ViewerShortcutHanders = {
   },
 };
 // export default Shortcuts;
+const TrackedViewerShortcutHanders = withTracking(ViewerShortcutHanders);
+const TrackedGlobalHandlers = withTracking(GlobalHandlers);
+
 export {
-  ViewerShortcutHanders,
+  TrackedViewerShortcutHanders as ViewerShortcutHanders,
   ViewerShortcuts,
-  GlobalHandlers,
+  TrackedGlobalHandlers as GlobalHandlers,
   GlobalShortcuts,
 };
