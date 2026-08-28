@@ -4,6 +4,7 @@ import { useAppSelector } from '@/features/store/hooks'
 import LRU from 'lru';
 import { buildApiUrl, SOURCES } from '@sttm/banidb';
 import { SET_LOADING_ANG, SET_PREFETCH_ANG } from '@/features/actions';
+import { trackEvent, ACTIONS } from '@/util/analytics';
 import cacheAngsData from '../cache-angs-data';
 
 interface IUseFetchAngData {
@@ -48,6 +49,7 @@ export const useFetchAngData = ({ ang, source, isSehajPaathMode }: IUseFetchAngD
         const response = await fetch(url);
         if (response.status !== 200) {
           setErrorFetchingAngData("Error fetching ang");
+          trackEvent(ACTIONS.ANG_FETCH_FAILED, { ang: angToFetch, source, status: response.status });
         }
         const angData = await response.json();
         cacheAngsData.set(angToFetch, angData);
@@ -65,7 +67,13 @@ export const useFetchAngData = ({ ang, source, isSehajPaathMode }: IUseFetchAngD
       }, 0) // kind of hack to make sure our DOM gets populated with data by now.
     }
 
-    fetchAngData(url);
+    // A network throw here was previously swallowed (unhandled rejection) —
+    // surface it so ang-load failures are measurable.
+    fetchAngData(url).catch(() => {
+      setErrorFetchingAngData("Error fetching ang");
+      dispatch({ type: SET_LOADING_ANG, payload: false });
+      trackEvent(ACTIONS.ANG_FETCH_FAILED, { ang: angToFetch, source, reason: 'network' });
+    });
 
   }, [url]);
 

@@ -9,6 +9,7 @@ import {
   pageView,
   errorEvent,
   clickEvent,
+  trackEvent,
 } from '../../util/analytics';
 import GenericError, { SachKaur } from '../../components/GenericError';
 import SearchResults from '../../components/Search/SearchResults/SearchResults';
@@ -25,16 +26,26 @@ interface LayoutProps {
   type: number;
   source: string;
   resultsCount: number | string;
+  totalResults: number | string;
   shabads: Array<{ shabadId: string | number; verseId: string | number; [key: string]: unknown }>;
   autoDetectGurmukhi?: boolean;
   [key: string]: unknown;
 }
 
-const Layout: React.FC<LayoutProps> = ({ pages, offset, q, type, source, resultsCount, shabads, autoDetectGurmukhi, ...props }) => {
+const Layout: React.FC<LayoutProps> = ({ pages, offset, q, type, source, resultsCount, totalResults, shabads, autoDetectGurmukhi, ...props }) => {
   const router = useRouter();
 
   useEffect(() => {
     pageView(toSearchURL({ query: q, type, source, offset, autoDetectGurmukhi }));
+    // Q1: the search funnel-closer. result_count===0 is the zero-result signal
+    // (no query text — see the privacy policy, only the length dimension ships).
+    trackEvent(ACTIONS.SEARCH_RESULTS_SHOWN, {
+      result_count: Number(totalResults) || 0,
+      search_type: type,
+      source,
+      page: offset,
+      query_length: q ? q.length : 0,
+    });
   }, []);
 
   const handlePageClick = (pageNumber: number) => {

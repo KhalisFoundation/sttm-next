@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from 'react-query';
 import { LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN } from '@/constants';
 import { showToast } from '@/util';
-import { clickEvent, ACTIONS } from '@/util/analytics';
+import { clickEvent, trackEvent, ACTIONS } from '@/util/analytics';
 import { khalisUserStore } from '@/util/api/khalis-user-store';
 import type { components } from '@/util/api/khalis-user-store';
 
@@ -70,8 +70,12 @@ function useCreateFavouriteShabad() {
         });
         showToast('Added to your favourites.', 2500, 'success');
       },
-      onError: (err: any, _variables, recover) => {
+      onError: (err: any, variables, recover) => {
         if (typeof recover === 'function') (recover as () => void)();
+        trackEvent(ACTIONS.FAVOURITE_ADD_FAILED, {
+          item_type: variables.baniId != null ? 'bani' : 'shabad',
+          status: err?.statusCode,
+        });
         const message =
           err?.statusCode === 409
             ? 'This shabad is already in your favourites.'
@@ -110,6 +114,7 @@ function useRemoveFavouriteShabad() {
       },
       onError: (err: any, _variables, recover) => {
         if (typeof recover === 'function') (recover as () => void)();
+        trackEvent(ACTIONS.FAVOURITE_REMOVE_FAILED, { item_type: 'shabad', status: err?.statusCode });
         const message =
           err?.statusCode === 404
             ? 'That shabad is no longer in your favourites.'
@@ -148,6 +153,7 @@ function useRemoveFavouriteBani() {
       },
       onError: (err: any, _variables, recover) => {
         if (typeof recover === 'function') (recover as () => void)();
+        trackEvent(ACTIONS.FAVOURITE_REMOVE_FAILED, { item_type: 'bani', status: err?.statusCode });
         const message =
           err?.statusCode === 404
             ? 'That bani is no longer in your favourites.'

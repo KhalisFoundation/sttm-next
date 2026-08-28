@@ -168,4 +168,64 @@ export const ACTIONS = {
   AUDIO_SKIP: 'audio_skip',
   AUDIO_SEEKED: 'audio_seeked',
   AUDIO_KEYBOARD_SHORTCUT: 'audio_keyboard_shortcut',
+
+  // Reliability / errors — fired on paths that were previously swallowed (Q2).
+  // All carry typed params (reason/status/item_type), never a raw blob label.
+  ANG_FETCH_FAILED: 'ang_fetch_failed',
+  BANIS_FETCH_FAILED: 'banis_fetch_failed',
+  FAVOURITE_ADD_FAILED: 'favourite_add_failed',
+  FAVOURITE_REMOVE_FAILED: 'favourite_remove_failed',
+  AI_ANSWER_UNRESOLVED: 'ai_answer_unresolved',
+
+  // Terminal success events — the funnel-closers (Q1, Q3).
+  SEARCH_RESULTS_SHOWN: 'search_results_shown',
+  AI_ANSWER_RECEIVED: 'ai_answer_received',
+
+  // Print — fix: print was mislabeled as SHARE (label:'print').
+  PRINT: 'print',
+
+  // Shabad actions (open-ang / report a problem)
+  OPEN_ANG_CLICKED: 'open_ang_clicked',
+  REPORT_PROBLEM_CLICKED: 'report_problem_clicked',
+
+  // Multi-View
+  MULTIVIEW_OPENED: 'multiview_opened',
+  MULTIVIEW_ITEM_ADDED: 'multiview_item_added',
+  MULTIVIEW_ITEM_REMOVED: 'multiview_item_removed',
+  MULTIVIEW_DISPLAYED: 'multiview_displayed',
+  MULTIVIEW_CLEARED: 'multiview_cleared',
+  MULTIVIEW_CLOSED: 'multiview_closed',
+
+  // Add-to-Pothi flow terminal
+  POTHI_ADD_COMPLETED: 'pothi_add_completed',
+  POTHI_CREATED: 'pothi_created',
+
+  // Sundar Gutka folder CRUD (root: use-folders.ts)
+  FOLDER_CREATED: 'folder_created',
+  FOLDER_RENAMED: 'folder_renamed',
+  FOLDER_DELETED: 'folder_deleted',
+  FOLDER_BANI_ADDED: 'folder_bani_added',
+  FOLDER_BANI_REMOVED: 'folder_bani_removed',
+  SG_BANI_OPENED: 'sg_bani_opened',
+
+  // Index pages (Granth / Bani / Amrit Keertan)
+  INDEX_ITEM_CLICKED: 'index_item_clicked',
+  INDEX_SECTION_TOGGLED: 'index_section_toggled',
+
+  // Rehat Maryada
+  REHAT_LANGUAGE_CHANGED: 'rehat_language_changed',
+  REHAT_CHAPTER_TOGGLED: 'rehat_chapter_toggled',
+  REHAT_EXPAND_ALL: 'rehat_expand_all',
+  REHAT_COLLAPSE_ALL: 'rehat_collapse_all',
+
+  // Chrome / account / misc
+  DONATE_CLICKED: 'donate_clicked',
+  KEYBOARD_SHORTCUT_USED: 'keyboard_shortcut_used',
+  SMART_BANNER_DISMISSED: 'smart_banner_dismissed',
+  USER_SETTINGS_SAVED: 'user_settings_saved',
+  USER_SETTINGS_SAVE_FAILED: 'user_settings_save_failed',
+  USER_SETTINGS_PHOTO_CHANGED: 'user_settings_photo_changed',
+  PUBLIC_POTHI_SAVE_CLICKED: 'public_pothi_save_clicked',
+  PUBLIC_POTHI_SAVED: 'public_pothi_saved',
+  PUBLIC_POTHI_SAVE_FAILED: 'public_pothi_save_failed',
 };

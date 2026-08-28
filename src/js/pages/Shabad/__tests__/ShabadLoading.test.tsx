@@ -79,6 +79,8 @@ jest.mock('../../../components/ShabadContent/ListOfShabads', () =>
 
 jest.mock('../../../util/analytics', () => ({
   pageView: jest.fn(),
+  trackEvent: jest.fn(),
+  ACTIONS: jest.requireActual('../../../util/analytics').ACTIONS,
 }));
 
 jest.mock('../../../util', () => ({

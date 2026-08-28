@@ -4,7 +4,7 @@ import { useSelector } from 'react-redux';
 import { useRouter, useSearchParams } from 'next/navigation';
 
 import PageLoader from '../PageLoader';
-import { pageView } from '../../util/analytics';
+import { pageView, trackEvent, ACTIONS } from '../../util/analytics';
 import ShabadContent from '../../components/ShabadContent';
 import Banner from '../../components/Banner/Banner';
 import ListOfShabads from '../../components/ShabadContent/ListOfShabads';
@@ -90,6 +90,25 @@ const Shabad = (props: Props) => {
       lastResolvedShabadIdRef.current = currentTurn.selectedShabadId;
     }
   }, [currentTurn?.selectedShabadId]);
+
+  // Q3 (AI outcomes): record each turn's terminal result once (keyed on turn id
+  // so we fire once per turn, not on every streaming re-render). 'answered' is
+  // the success funnel-closer; no_match/refused/error are the unresolved side.
+  const aiOutcomeFiredRef = useRef<string>('');
+  useEffect(() => {
+    if (!currentTurn) return;
+    const { id, status, selectedShabadId } = currentTurn;
+    const isTerminal =
+      status === 'answered' || status === 'no_match' || status === 'refused' || status === 'error';
+    if (isTerminal && aiOutcomeFiredRef.current !== id) {
+      aiOutcomeFiredRef.current = id;
+      if (status === 'answered') {
+        trackEvent(ACTIONS.AI_ANSWER_RECEIVED, { has_shabad: !!selectedShabadId });
+      } else {
+        trackEvent(ACTIONS.AI_ANSWER_UNRESOLVED, { status });
+      }
+    }
+  }, [currentTurn?.id, currentTurn?.status]);
 
   // Keep the URL authoritative: when the latest AI turn selects a different
   // shabad, navigate through Next.js so useSearchParams updates props.id.

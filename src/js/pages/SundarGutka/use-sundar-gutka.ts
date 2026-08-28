@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { trackEvent, ACTIONS } from '@/util/analytics';
 
 export interface SundarGutkaBaani {
   ID: number;
@@ -23,7 +24,12 @@ export function getSundarGutkaBaanies(): Promise<SundarGutkaBaani[]> {
       cachedBaanies = data;
       return data;
     })
-    .catch(() => [])
+    .catch((err) => {
+      // Previously swallowed to []. Keep the empty-list fallback, but record it
+      // so a broken Sundar Gutka banis feed is visible.
+      trackEvent(ACTIONS.BANIS_FETCH_FAILED, { reason: err instanceof Error ? err.name : 'network' });
+      return [];
+    })
     .finally(() => {
       inFlightFetch = null;
     });
