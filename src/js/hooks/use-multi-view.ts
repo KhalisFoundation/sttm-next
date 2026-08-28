@@ -9,6 +9,7 @@ import {
   isBaniExistMultiview,
 } from '@/util/shabad';
 import { showToast } from '@/util';
+import { trackEvent, ACTIONS } from '@/util/analytics';
 import { TEXTS } from '@/constants';
 import {
   IMultipleShabadsProps,
@@ -45,6 +46,7 @@ export function useMultiView() {
       if (!showMultiViewPanel) {
         dispatch(setMultiViewPanel(true));
       }
+      trackEvent(ACTIONS.MULTIVIEW_ITEM_ADDED, { item_type: 'shabad', item_id: verseId });
       showToast(TEXTS.SHABAD_ADDED_MESSAGE);
     } else {
       showToast(TEXTS.SHABAD_ALREADY_ADDED_MESSAGE);
@@ -53,6 +55,7 @@ export function useMultiView() {
 
   const removeShabadFromMultiView = (id: number) => {
     dispatch(removeMultipleShabads({ type: 'shabad', id }));
+    trackEvent(ACTIONS.MULTIVIEW_ITEM_REMOVED, { item_type: 'shabad', item_id: id });
     showToast(TEXTS.SHABAD_REMOVED_MESSAGE);
   };
 
@@ -70,6 +73,7 @@ export function useMultiView() {
       if (!showMultiViewPanel) {
         dispatch(setMultiViewPanel(true));
       }
+      trackEvent(ACTIONS.MULTIVIEW_ITEM_ADDED, { item_type: 'bani', item_id: baaniId });
       showToast(TEXTS.BANI_ADDED_TO_POTHIVIEW_MESSAGE);
     } else {
       showToast(TEXTS.BANI_ALREADY_IN_POTHIVIEW_MESSAGE);
@@ -78,6 +82,7 @@ export function useMultiView() {
 
   const removeBaniFromMultiView = (baaniId: number) => {
     dispatch(removeMultipleShabads({ type: 'bani', id: baaniId }));
+    trackEvent(ACTIONS.MULTIVIEW_ITEM_REMOVED, { item_type: 'bani', item_id: baaniId });
     showToast(TEXTS.BANI_REMOVED_FROM_POTHIVIEW_MESSAGE);
   };
 

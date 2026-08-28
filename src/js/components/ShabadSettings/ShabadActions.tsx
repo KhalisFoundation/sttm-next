@@ -16,6 +16,7 @@ import {
   copyToClipboard,
   showToast,
   clickEvent,
+  trackEvent,
   ACTIONS,
 } from '@/util';
 import { TEXTS } from '@/constants';
@@ -41,7 +42,8 @@ export const ShabadActions: React.FC<ShabadActionsProps> = ({ mode = 'icons', cl
   const { isUserFavourite, handleFavourite } = useShabadFavouriteAction();
 
   const handlePrint = () => {
-    clickEvent({ action: ACTIONS.SHARE, label: 'print' });
+    // Was mislabeled as ACTIONS.SHARE (label:'print'), polluting Share counts.
+    trackEvent(ACTIONS.PRINT, { source: 'shabad_toolbar' });
     window.print();
   };
 
@@ -58,6 +60,7 @@ export const ShabadActions: React.FC<ShabadActionsProps> = ({ mode = 'icons', cl
   };
 
   const handleAddToPothi = () => {
+    trackEvent(ACTIONS.ADD_TO_POTHI_CLICKED, { item_type: 'shabad', source: 'shabad_toolbar' });
     dispatch(setStagedBani(null));
     dispatch(setGurbaniVerses(gurbani));
     dispatch(setModalOpen('addToPothi'));
@@ -70,10 +73,14 @@ export const ShabadActions: React.FC<ShabadActionsProps> = ({ mode = 'icons', cl
     // itself has no `source`).
     const ang = gurbani[0] ? getAng(gurbani[0]) : getAng(info.source);
     const sourceId = getSourceId(info);
-    if (ang) window.location.href = toAngURL({ ang, source: sourceId });
+    if (ang) {
+      trackEvent(ACTIONS.OPEN_ANG_CLICKED, { ang, source: sourceId });
+      window.location.href = toAngURL({ ang, source: sourceId });
+    }
   };
 
   const handleReportProblem = () => {
+    trackEvent(ACTIONS.REPORT_PROBLEM_CLICKED, { source: 'shabad_toolbar' });
     window.open('https://support.khalisfoundation.org/support/tickets/new', '_blank', 'noopener');
   };
 

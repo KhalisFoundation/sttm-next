@@ -21,6 +21,7 @@ import {
   copyToClipboard,
   showToast,
   clickEvent,
+  trackEvent,
   ACTIONS,
   toggleFullScreenMode,
   multiviewFormattedShabad,
@@ -63,6 +64,7 @@ export const Actions: React.FC<ActionsProps> = ({ className }) => {
   };
 
   const handleAddToPothi = () => {
+    trackEvent(ACTIONS.ADD_TO_POTHI_CLICKED, { item_type: 'shabad', source: 'shabad_actions' });
     // Clear any leftover staged bani so the modal opens in shabad mode.
     dispatch(setStagedBani(null));
     dispatch(setGurbaniVerses(gurbani));
@@ -75,10 +77,16 @@ export const Actions: React.FC<ActionsProps> = ({ className }) => {
     // source from the shabad info (the verse has no `source`).
     const ang = gurbani[0] ? getAng(gurbani[0]) : getAng(info.source);
     const sourceId = getSourceId(info);
-    if (ang) window.location.href = toAngURL({ ang, source: sourceId });
+    if (ang) {
+      trackEvent(ACTIONS.OPEN_ANG_CLICKED, { ang, source: sourceId });
+      window.location.href = toAngURL({ ang, source: sourceId });
+    }
   };
 
   const handlePresent = () => {
+    // Fire here (not in the shared toggleFullScreenMode util) so we don't
+    // double-count with FloatingActions, which fires its own FULLSCREEN_TOGGLED.
+    trackEvent(ACTIONS.FULLSCREEN_TOGGLED, { state: 'enter', source: 'shabad_actions' });
     // Close the settings dialog before entering fullscreen.
     dispatch(closeSettingsPanel());
     dispatch(setFullScreenMode(true));
@@ -86,7 +94,8 @@ export const Actions: React.FC<ActionsProps> = ({ className }) => {
   };
 
   const handlePrint = () => {
-    clickEvent({ action: ACTIONS.SHARE, label: 'print' });
+    // Was mislabeled as ACTIONS.SHARE (label:'print'), polluting Share counts.
+    trackEvent(ACTIONS.PRINT, { source: 'shabad_actions' });
     window.print();
   };
 
