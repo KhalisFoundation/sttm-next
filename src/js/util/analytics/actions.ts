@@ -179,6 +179,7 @@ export const ACTIONS = {
 
   // Terminal success events — the funnel-closers (Q1, Q3).
   SEARCH_RESULTS_SHOWN: 'search_results_shown',
+  SEARCH_RESULT_CLICKED: 'search_result_clicked',
   AI_ANSWER_RECEIVED: 'ai_answer_received',
 
   // Print — fix: print was mislabeled as SHARE (label:'print').

@@ -44,11 +44,13 @@ const SearchResults: React.FC<SearchResultsProps> = React.memo(({ shabads, type,
     <>
       {warning}
       <ul className={searchResultsClassName}>
-        {shabads.map((shabad: any) => (
+        {shabads.map((shabad: any, index: number) => (
           <SearchResult
             key={getVerseId(shabad)}
             type={type}
             shabad={shabad}
+            verseId={getVerseId(shabad)}
+            position={index + 1}
             {...props}
           />
         ))}

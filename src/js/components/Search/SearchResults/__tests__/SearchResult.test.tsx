@@ -55,6 +55,8 @@ jest.mock('@/util', () => ({
   })),
   getQueryParams: jest.fn(() => ({ source: 'all', writer: 'all' })),
   toAngURL: jest.fn(() => '/ang?ang=1&source=G'),
+  trackEvent: jest.fn(),
+  ACTIONS: jest.requireActual('@/util').ACTIONS,
 }));
 
 jest.mock('@/util/api/shabad', () => ({

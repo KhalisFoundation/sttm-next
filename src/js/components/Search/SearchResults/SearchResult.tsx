@@ -26,7 +26,7 @@ import {
   getWriter,
   getWriterId,
 } from '@/util/api/shabad';
-import { getQueryParams, toAngURL } from '@/util';
+import { getQueryParams, toAngURL, trackEvent, ACTIONS } from '@/util';
 import { IUser } from '@/types/user';
 import { ROUTES } from '@/routes';
 
@@ -36,6 +36,10 @@ interface IShabadResultProps {
   type: number;
   source: string;
   autoDetectGurmukhi?: boolean;
+  /** 1-based rank of this result in the list (for click-through analysis). */
+  position?: number;
+  /** Public verse id — the content id, safe to log. */
+  verseId?: string | number;
 }
 
 const SearchResult: React.FC<IShabadResultProps> = ({
@@ -44,6 +48,8 @@ const SearchResult: React.FC<IShabadResultProps> = ({
   type,
   source,
   autoDetectGurmukhi,
+  position,
+  verseId,
 }) => {
   const transliterationLanguages = useAppSelector((state) => state.transliterationLanguages) || [];
   const translationLanguages = useAppSelector((state) => state.translationLanguages) || [];
@@ -115,6 +121,7 @@ const SearchResult: React.FC<IShabadResultProps> = ({
       <Link
         href={toShabadURL({ shabad, q, type, source, autoDetectGurmukhi })}
         className="search-result__link"
+        onClick={() => trackEvent(ACTIONS.SEARCH_RESULT_CLICKED, { verse_id: verseId, position, source, search_type: type })}
       >
         <ShabadCard
           text={{ unicode: getUnicodeVerse(shabad), gurmukhi: getGurmukhiVerse(shabad) }}
