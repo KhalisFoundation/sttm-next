@@ -10,6 +10,7 @@ import {
   errorEvent,
   clickEvent,
   trackEvent,
+  getSearchFlowId,
 } from '../../util/analytics';
 import GenericError, { SachKaur } from '../../components/GenericError';
 import SearchResults from '../../components/Search/SearchResults/SearchResults';
@@ -34,6 +35,9 @@ interface LayoutProps {
 
 const Layout: React.FC<LayoutProps> = ({ pages, offset, q, type, source, resultsCount, totalResults, shabads, autoDetectGurmukhi, ...props }) => {
   const router = useRouter();
+  // Ties this result set (and its clicks) back to the search that produced it,
+  // when the user arrived via a search submit (see util/analytics/search-flow).
+  const flowId = getSearchFlowId(q);
 
   useEffect(() => {
     pageView(toSearchURL({ query: q, type, source, offset, autoDetectGurmukhi }));
@@ -45,6 +49,7 @@ const Layout: React.FC<LayoutProps> = ({ pages, offset, q, type, source, results
       source,
       page: offset,
       query_length: q ? q.length : 0,
+      flow_id: flowId,
     });
   }, []);
 
@@ -113,6 +118,7 @@ const Layout: React.FC<LayoutProps> = ({ pages, offset, q, type, source, results
         type={type}
         source={source}
         shabads={shabads}
+        flowId={flowId}
         {...props}
       />
 

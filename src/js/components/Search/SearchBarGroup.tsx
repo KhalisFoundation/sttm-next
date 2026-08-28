@@ -14,7 +14,7 @@ import { unicode } from 'anvaad-js';
 import type { SearchBarProps } from '@sikhi-ui/core';
 import { SearchBarWithVoice } from './SearchBarWithVoice';
 import { SearchAutocomplete, SearchAutocompleteHandle } from './SearchAutocomplete';
-import { toSearchURL, reformatSearchTypes, clickEvent, errorEvent, ACTIONS } from '@/util';
+import { toSearchURL, reformatSearchTypes, clickEvent, errorEvent, startSearchFlow, ACTIONS } from '@/util';
 import type { ShabadListItem } from '@/util/shabad/get-shabad-list';
 
 interface Writer {
@@ -195,8 +195,11 @@ const SearchBarGroup: React.FC<SearchBarGroupProps> = ({
     if (voiceError) setVoiceError(null);
     handleSubmit();
     if (!preventNavigation) {
+      const q = query.trim();
+      // Correlate this search with the results/clicks it produces (not in URL).
+      startSearchFlow(q);
       router.push(toSearchURL({
-        query: query.trim(),
+        query: q,
         type,
         source,
         writer,
@@ -217,8 +220,10 @@ const SearchBarGroup: React.FC<SearchBarGroupProps> = ({
     }
     setQueryAs(result.unicode)();
     if (!preventNavigation) {
+      const q = result.unicode.trim();
+      startSearchFlow(q);
       router.push(toSearchURL({
-        query: result.unicode.trim(),
+        query: q,
         type: searchType,
         source,
         writer,

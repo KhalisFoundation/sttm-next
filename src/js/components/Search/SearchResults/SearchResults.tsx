@@ -13,6 +13,8 @@ interface SearchResultsProps {
   writer?: string;
   raag?: string;
   autoDetectGurmukhi?: boolean;
+  /** Correlation id for the search that produced these results (not in URL). */
+  flowId?: string;
 }
 
 const SearchResults: React.FC<SearchResultsProps> = React.memo(({ shabads, type, ...props }) => {

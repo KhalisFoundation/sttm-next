@@ -47,6 +47,7 @@ jest.mock('@/util', () => ({
   reformatSearchTypes: jest.fn(() => []),
   clickEvent: jest.fn(),
   errorEvent: jest.fn(),
+  startSearchFlow: jest.fn(),
   ACTIONS: {
     VOICE_INPUT_STARTED: 'voice_input_started',
     VOICE_INPUT_SUCCEEDED: 'voice_input_succeeded',

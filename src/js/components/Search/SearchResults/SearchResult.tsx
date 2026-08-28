@@ -40,6 +40,8 @@ interface IShabadResultProps {
   position?: number;
   /** Public verse id — the content id, safe to log. */
   verseId?: string | number;
+  /** Correlation id back to the originating search (not in URL). */
+  flowId?: string;
 }
 
 const SearchResult: React.FC<IShabadResultProps> = ({
@@ -50,6 +52,7 @@ const SearchResult: React.FC<IShabadResultProps> = ({
   autoDetectGurmukhi,
   position,
   verseId,
+  flowId,
 }) => {
   const transliterationLanguages = useAppSelector((state) => state.transliterationLanguages) || [];
   const translationLanguages = useAppSelector((state) => state.translationLanguages) || [];
@@ -121,7 +124,7 @@ const SearchResult: React.FC<IShabadResultProps> = ({
       <Link
         href={toShabadURL({ shabad, q, type, source, autoDetectGurmukhi })}
         className="search-result__link"
-        onClick={() => trackEvent(ACTIONS.SEARCH_RESULT_CLICKED, { verse_id: verseId, position, source, search_type: type })}
+        onClick={() => trackEvent(ACTIONS.SEARCH_RESULT_CLICKED, { verse_id: verseId, position, source, search_type: type, flow_id: flowId })}
       >
         <ShabadCard
           text={{ unicode: getUnicodeVerse(shabad), gurmukhi: getGurmukhiVerse(shabad) }}
