@@ -4,7 +4,7 @@ import { Box, Icon, PrimaryButton, ProgressBar } from '@sikhi-ui/core';
 
 import { toFixedFloat } from '../util/numbers';
 import { setAutoScrolling, toggleAutoScrollMode } from '@/features/actions';
-import { clickEvent, ACTIONS } from '@/util/analytics';
+import { clickEvent, trackEvent, ACTIONS } from '@/util/analytics';
 
 type HideSliderScreenSize = 'never' | 'mobile' | 'tablet' | 'desktop';
 
@@ -180,10 +180,14 @@ const AutoScrollControl: React.FC<AutoScrollControlProps> = ({
     [isAutoScrolling],
   );
 
-  const handleScrollSpeedChange = useCallback((newSpeed: number) => {
+  const handleScrollSpeedChange = useCallback((newSpeed: number, track = false) => {
     if (!slidingRef.current) {
       requestAnimationFrame(() => {
         setScrollingSpeed(newSpeed);
+        // Slider path fires here (at the settled value) so continuous drag
+        // emits one event per frame rather than per raw onChange; the ± buttons
+        // pass track=false since they already fire on click.
+        if (track) trackEvent(ACTIONS.AUTOSCROLL_SPEED_CHANGED, { speed: newSpeed });
         slidingRef.current = false;
       });
       slidingRef.current = true;
@@ -288,7 +292,7 @@ const AutoScrollControl: React.FC<AutoScrollControlProps> = ({
                 min={MIN_SPEED}
                 max={MAX_SPEED}
                 step={1}
-                onChange={handleScrollSpeedChange}
+                onChange={(newSpeed: number) => handleScrollSpeedChange(newSpeed, true)}
                 aria-label="Auto-scroll speed"
               />
             </div>

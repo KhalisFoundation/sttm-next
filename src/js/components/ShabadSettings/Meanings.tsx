@@ -14,6 +14,7 @@ import {
   toggleMahaanKoshTooltip,
 } from '@/features/actions';
 import { selectItemInArray } from '@/util';
+import { trackEvent, ACTIONS } from '@/util/analytics';
 import { hasTranslationSource } from '@/util/api/shabad';
 import {
   TRANSLITERATION_LANGUAGES,
@@ -184,7 +185,15 @@ export const Meanings: React.FC<MeaningsProps> = ({ className }) => {
             )}
           </div>
         )}
-        <FatehTabs className="meanings-settings__lang-tabs">
+        <FatehTabs
+          className="meanings-settings__lang-tabs"
+          onChange={(index) =>
+            trackEvent(ACTIONS.SETTINGS_CHANGED, {
+              setting: 'meaning_language_view',
+              value: visibleLanguages[index],
+            })
+          }
+        >
           <FatehTabList variant="underline">
             {visibleLanguages.map((lang) => {
               const count = tabSourceCount(lang);

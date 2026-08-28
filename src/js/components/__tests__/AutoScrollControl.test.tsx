@@ -35,6 +35,7 @@ jest.mock('@sikhi-ui/core', () => ({
 
 jest.mock('@/util/analytics', () => ({
   clickEvent: jest.fn(),
+  trackEvent: jest.fn(),
   ACTIONS: {
     AUTOSCROLL_TOGGLED: 'autoscroll_toggled',
     AUTOSCROLL_SPEED_CHANGED: 'autoscroll_speed_changed',

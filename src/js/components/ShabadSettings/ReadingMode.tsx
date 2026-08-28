@@ -17,6 +17,7 @@ import {
 } from '@/features/actions';
 import { getAutoScrollSpeed, setAutoScrollSpeed } from '@/components/AutoScrollControl';
 import { isShowSehajPaathModeRoute } from '@/util';
+import { trackEvent, ACTIONS } from '@/util/analytics';
 
 const MIN_SPEED = 1;
 const MAX_SPEED = 100;
@@ -44,6 +45,7 @@ export const ReadingMode: React.FC<ReadingModeProps> = ({ className }) => {
   const handleSpeedChange = (value: number) => {
     setSpeed(value);
     setAutoScrollSpeed(value);
+    trackEvent(ACTIONS.AUTOSCROLL_SPEED_CHANGED, { speed: value, source: 'reading_mode' });
   };
 
   const handleReading = () => {
