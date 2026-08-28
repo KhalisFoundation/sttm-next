@@ -20,7 +20,7 @@ import { setSearchPanelOpen } from '@/features/actions';
 import { setSearchTabIndex, setRailSidePanel, RailSidePanel } from '@/features/search/searchSlice';
 import { SEARCH_TYPES } from '@/constants';
 import { isShowAutoScrollRoute } from '@/util';
-import { clickEvent, ACTIONS } from '@/util/analytics';
+import { clickEvent, trackEvent, ACTIONS } from '@/util/analytics';
 
 // Side panels reachable from the shabad-page rail. Search / Khalis AI reuse the
 // existing SearchSidePanel (its two tabs); Gutka / Index are their own panels.
@@ -139,22 +139,26 @@ const BaaniPageLayout: React.FC<BaaniPageLayoutProps> = ({
   const openRailPanel = (key: RailKey) => {
     switch (key) {
       case 'search':
-        clickEvent({ action: ACTIONS.SIDE_PANEL_TAB_CHANGED, label: 'tab:search' });
+        trackEvent(ACTIONS.SIDE_PANEL_TAB_CHANGED, { tab: 'search' });
         dispatch(setRailSidePanel(null));
         dispatch(setSearchTabIndex(0));
         dispatch(setSearchPanelOpen(true));
         break;
       case 'khalis-ai':
-        clickEvent({ action: ACTIONS.SIDE_PANEL_TAB_CHANGED, label: 'tab:khalis-ai' });
+        trackEvent(ACTIONS.SIDE_PANEL_TAB_CHANGED, { tab: 'khalis-ai' });
         dispatch(setRailSidePanel(null));
         dispatch(setSearchTabIndex(1));
         dispatch(setSearchPanelOpen(true));
         break;
       case 'gutka':
+        // Previously untracked — the Gutka/Index panels never emitted an open
+        // event, unlike Search / Khalis AI.
+        trackEvent(ACTIONS.SIDE_PANEL_TAB_CHANGED, { tab: 'gutka' });
         dispatch(setSearchPanelOpen(false));
         dispatch(setRailSidePanel('gutka'));
         break;
       case 'index':
+        trackEvent(ACTIONS.SIDE_PANEL_TAB_CHANGED, { tab: 'index' });
         dispatch(setSearchPanelOpen(false));
         dispatch(setRailSidePanel('index'));
         break;
@@ -165,6 +169,7 @@ const BaaniPageLayout: React.FC<BaaniPageLayoutProps> = ({
     clickEvent({ action: ACTIONS.SHOW_RESULTS_CLICKED, label: `rail:${key}` });
     // Clicking the active item closes the open panel.
     if (key === activeRailKey) {
+      trackEvent(ACTIONS.SIDE_PANEL_CLOSED, { panel: activeRailKey });
       dispatch(setSearchPanelOpen(false));
       dispatch(setRailSidePanel(null));
       return;
@@ -202,7 +207,10 @@ const BaaniPageLayout: React.FC<BaaniPageLayoutProps> = ({
             mode="icon"
             size="sm"
             aria-label="Close panel"
-            onClick={() => dispatch(setRailSidePanel(null))}
+            onClick={() => {
+              trackEvent(ACTIONS.SIDE_PANEL_CLOSED, { panel: 'gutka' });
+              dispatch(setRailSidePanel(null));
+            }}
           >
             <Icon name="panel-left-close" size={18} />
           </PrimaryButton>
@@ -225,7 +233,10 @@ const BaaniPageLayout: React.FC<BaaniPageLayoutProps> = ({
             mode="icon"
             size="sm"
             aria-label="Close panel"
-            onClick={() => dispatch(setRailSidePanel(null))}
+            onClick={() => {
+              trackEvent(ACTIONS.SIDE_PANEL_CLOSED, { panel: 'index' });
+              dispatch(setRailSidePanel(null));
+            }}
           >
             <Icon name="panel-left-close" size={18} />
           </PrimaryButton>
