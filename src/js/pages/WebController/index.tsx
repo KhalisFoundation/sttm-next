@@ -455,8 +455,6 @@ const WebControllerPage: React.FC<WebControllerPageProps> = (props) => {
   const handleBani = (
     baniID: number | string,
     highlight?: number,
-    baniLength = 'extralong',
-    mangalPosition = 'above',
     fromEcho = false,
   ) => {
     const target = navTargetRef.current;
@@ -499,8 +497,20 @@ const WebControllerPage: React.FC<WebControllerPageProps> = (props) => {
       .then((r) => r.json())
       .then((data: ShabadData & { verses: unknown[] }) => {
         if (seq !== navSeqRef.current) return;
-        if (!data) return;
-        const processedVerses = versesToGurbani(data.verses, baniLength, mangalPosition) as ControllerVerse[];
+        if (!data) {
+          setLoading(false);
+          return;
+        }
+        // Match the app-wide bani transform (RenderShabads' getGurbani): strip
+        // the 'above' mangal rows and render the full bani. The previous
+        // extralong/'above' arguments duplicated the mangal line and dropped
+        // verses whose rows lacked the extralong (existsBuddhaDal) flag — the
+        // "not showing verses properly" symptom.
+        const processedVerses = versesToGurbani(
+          (data.verses as Array<{ mangalPosition?: string | null }>).filter(
+            (v) => v.mangalPosition !== 'above',
+          ),
+        ) as ControllerVerse[];
         // Validate any caller-supplied highlight against the loaded verse
         // list — same reasoning as in handleCeremony.
         const firstVerseId = processedVerses[0]?.verseId;
@@ -524,6 +534,9 @@ const WebControllerPage: React.FC<WebControllerPageProps> = (props) => {
           'bani',
           pickHistoryLabel(data, 'bani', baniID)
         );
+      })
+      .catch(() => {
+        if (seq === navSeqRef.current) setLoading(false);
       });
   };
 
@@ -547,8 +560,7 @@ const WebControllerPage: React.FC<WebControllerPageProps> = (props) => {
     // bani / shabad id after the user has already picked a new one.
     onShabad: (id, highlight, homeId) => handleShabad(id, highlight, homeId, true),
     onCeremony: (id, highlight) => handleCeremony(id, highlight, true),
-    onBani: (id, highlight, baniLength, mangalPosition) =>
-      handleBani(id, highlight, baniLength, mangalPosition, true),
+    onBani: (id, highlight) => handleBani(id, highlight, true),
     onHistory: handleIncomingHistory,
     onDisconnect: () => {
       setShabadData(null);
@@ -763,7 +775,7 @@ const WebControllerPage: React.FC<WebControllerPageProps> = (props) => {
                         <Spinner />
                       </div>
                     ) : (
-                      shabadData && shabadData.verses && (
+                      shabadData && shabadData.verses && shabadData.verses.length > 0 ? (
                         <ControllerShabad
                           data={{
                             verses: shabadData.verses,
@@ -779,7 +791,9 @@ const WebControllerPage: React.FC<WebControllerPageProps> = (props) => {
                             setShabadData((prev) => (prev ? { ...prev, highlight: verseId } : prev))
                           }
                         />
-                      )
+                      ) : shabadData ? (
+                        <div className="controller-empty">No verses to display.</div>
+                      ) : null
                     )}
                   </div>
                   <ShortcutsList
@@ -1006,7 +1020,7 @@ const WebControllerPage: React.FC<WebControllerPageProps> = (props) => {
                       <Spinner />
                     </div>
                   ) : (
-                    shabadData && shabadData.verses && (
+                    shabadData && shabadData.verses && shabadData.verses.length > 0 ? (
                       <ControllerShabad
                         data={{
                           verses: shabadData.verses,
@@ -1022,7 +1036,9 @@ const WebControllerPage: React.FC<WebControllerPageProps> = (props) => {
                           setShabadData((prev) => (prev ? { ...prev, highlight: verseId } : prev))
                         }
                       />
-                    )
+                    ) : shabadData ? (
+                      <div className="controller-empty">No verses to display.</div>
+                    ) : null
                   )}
                 </div>
                 <div className="controller-content controller-content--shortcuts">

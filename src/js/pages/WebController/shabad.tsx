@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import { GurbaniVerseList, type GurbaniVerse } from '@khalisfoundation/sikhi-ui';
 
 export interface ControllerVerse extends GurbaniVerse {
@@ -45,15 +45,25 @@ const ControllerShabad: React.FC<ControllerShabadProps> = ({
     setActiveVerseId(highlight);
   }, [highlight]);
 
+  // Keep the latest callback in a ref so the socket listener is registered once
+  // per socket (deps [socket]) rather than re-subscribing — and stacking a new
+  // 'data' handler — on every parent render, since onActiveVerseChange is a
+  // fresh inline arrow each render. The old code re-ran this effect constantly,
+  // accumulating listeners (highlight jitter that worsened over a session).
+  const onActiveVerseChangeRef = useRef(onActiveVerseChange);
+  useEffect(() => {
+    onActiveVerseChangeRef.current = onActiveVerseChange;
+  }, [onActiveVerseChange]);
+
   useEffect(() => {
     if (!socket) return;
     socket.on('data', (d) => {
       if (d.host !== 'sttm-web' && d.verseChange && !d.homeId && d.highlight !== undefined) {
         setActiveVerseId(d.highlight);
-        onActiveVerseChange?.(d.highlight);
+        onActiveVerseChangeRef.current?.(d.highlight);
       }
     });
-  }, [socket, onActiveVerseChange]);
+  }, [socket]);
 
   const handleVerseClick = useCallback(
     (verseId: number) => {
