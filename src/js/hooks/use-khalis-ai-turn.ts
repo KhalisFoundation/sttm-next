@@ -10,6 +10,7 @@ import {
   type ShabadExplanation,
 } from '@/util/explain-api';
 import { cacheExplanation } from '@/util/explain-cache';
+import { readExplainMode } from '@/util/khalis-ai-preferences';
 import {
   appendThinkingStep,
   closeLastThinkingStep,
@@ -560,12 +561,16 @@ export function useKhalisAiConversation(): KhalisAiConversation {
       const controller = new AbortController();
       controllersRef.current.set(id, controller);
 
+      // Explained for whoever the reader chose on the article page (normal
+      // unless changed), and cached under that mode so the article opens on
+      // the same text.
+      const mode = readExplainMode();
       load(controller.signal)
-        .then((verses) => fetchShabadExplanation(shabadId, verses, controller.signal))
+        .then((verses) => fetchShabadExplanation(shabadId, verses, controller.signal, mode))
         .then((explanation) => {
           // The chat shows only the summary; the full article at
           // /explain/<shabadId> reads this back rather than refetching.
-          cacheExplanation(shabadId, explanation);
+          cacheExplanation(shabadId, explanation, mode);
           setTurns((prev) =>
             prev.map((t) =>
               t.id === id

@@ -164,6 +164,22 @@
   visibility: hidden;
 }
 
+// The persona picker is the box's one filter (the design system renders a
+// `left` filter as a pill dropdown inside the box, under the input). The
+// design system centres its filter row; here it sits at the start, unlabelled
+// — the options (Default / New to Sikhi / Kids) say what it is.
+.ask-khalis-ai .sui-search-bar__filters {
+  justify-content: flex-start;
+}
+
+// On the home and search pages the box has no padding of its own, so the
+// dropdown would sit flush with the input's left edge; inset it by the
+// textarea's own side padding so it lines up with the placeholder text.
+// The side-panel composer has no such class and its box is already padded.
+.ask-khalis-ai.search-bar-with-voice .sui-search-bar__filters {
+  margin-left: 16px;
+}
+
 .search-bar-container {
   display: flex;
   flex-direction: column;

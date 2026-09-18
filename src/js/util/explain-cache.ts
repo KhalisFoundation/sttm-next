@@ -5,6 +5,7 @@
 // is a shortcut, never the source of truth.
 
 import { toShabadExplanation, type ShabadExplanation } from '@/util/explain-api';
+import { DEFAULT_EXPLAIN_MODE, type ExplainMode } from '@/util/khalis-ai-preferences';
 
 // Versioned with the response shape: an entry cached under the old schema
 // (summary / verses / key_takeaways) has nothing the article can render, so a
@@ -21,6 +22,13 @@ interface CachedExplanation {
 
 type ExplanationStore = Record<string, CachedExplanation>;
 
+// One entry per shabad *and* mode — a kids' explanation is a different text
+// from the normal one. The normal mode keeps the bare id as its key so
+// entries cached before modes existed are still found.
+function entryKey(shabadId: number | string, mode: ExplainMode): string {
+  return mode === DEFAULT_EXPLAIN_MODE ? String(shabadId) : `${shabadId}:${mode}`;
+}
+
 function readStore(): ExplanationStore {
   try {
     if (typeof window === 'undefined') return {};
@@ -33,9 +41,12 @@ function readStore(): ExplanationStore {
   }
 }
 
-/** The cached explanation for a shabad, or null when none has been fetched. */
-export function readCachedExplanation(shabadId: number | string): ShabadExplanation | null {
-  const entry = readStore()[String(shabadId)];
+/** The cached explanation for a shabad in a mode, or null when none has been fetched. */
+export function readCachedExplanation(
+  shabadId: number | string,
+  mode: ExplainMode = DEFAULT_EXPLAIN_MODE,
+): ShabadExplanation | null {
+  const entry = readStore()[entryKey(shabadId, mode)];
   if (!entry?.explanation) return null;
   // Normalised on the way out as well as in: storage is writable by anything
   // on the origin, and the article must not crash on a hand-edited entry.
@@ -44,11 +55,15 @@ export function readCachedExplanation(shabadId: number | string): ShabadExplanat
 }
 
 /** Remember an explanation, dropping the oldest once the store is full. */
-export function cacheExplanation(shabadId: number | string, explanation: ShabadExplanation): void {
+export function cacheExplanation(
+  shabadId: number | string,
+  explanation: ShabadExplanation,
+  mode: ExplainMode = DEFAULT_EXPLAIN_MODE,
+): void {
   try {
     if (typeof window === 'undefined') return;
     const store = readStore();
-    store[String(shabadId)] = { explanation, savedAt: Date.now() };
+    store[entryKey(shabadId, mode)] = { explanation, savedAt: Date.now() };
     const kept = Object.entries(store)
       .sort(([, a], [, b]) => b.savedAt - a.savedAt)
       .slice(0, MAX_ENTRIES);

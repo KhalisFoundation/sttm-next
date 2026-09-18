@@ -15,6 +15,7 @@ import { buildApiUrl } from '@sttm/banidb';
 
 import type { Verse } from '@/components/ShabadReview/interfaces';
 import type { AiTranslationEntry, AiTranslationsResponse } from '@/types/ai-translations';
+import { DEFAULT_EXPLAIN_MODE, type ExplainMode } from '@/util/khalis-ai-preferences';
 
 const BASE = '/api/khalis-ai';
 
@@ -258,15 +259,22 @@ export function toShabadExplanation(data: unknown): ShabadExplanation {
   };
 }
 
+/**
+ * Ask the endpoint to explain a Shabad. `mode` is who the explanation is
+ * written for (the reader's persona choice, see khalis-ai-preferences); the
+ * endpoint answers a mode it has no prompt for yet with a problem, surfaced
+ * below like any other failure.
+ */
 export async function fetchShabadExplanation(
   shabadId: number,
   verses: ExplainVerseInput[],
   signal?: AbortSignal,
+  mode: ExplainMode = DEFAULT_EXPLAIN_MODE,
 ): Promise<ShabadExplanation> {
   const res = await fetch(`${BASE}/explain`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ shabadId, verses }),
+    body: JSON.stringify({ shabadId, mode, verses }),
     signal,
   });
 

@@ -16,6 +16,19 @@ describe('explain cache', () => {
     expect(readCachedExplanation('189')).toEqual(EXPLANATION);
   });
 
+  it('keeps each mode apart, with the normal one where it always was', () => {
+    const kids = { ...EXPLANATION, teaching: 'For kids.' };
+    cacheExplanation(189, EXPLANATION);
+    cacheExplanation(189, kids, 'kids');
+    expect(readCachedExplanation(189, 'normal')).toEqual(EXPLANATION);
+    expect(readCachedExplanation(189, 'kids')).toEqual(kids);
+    expect(readCachedExplanation(189, 'expert')).toBeNull();
+    // The normal entry keeps the bare id as its key, so what was cached before
+    // modes existed is still found.
+    const store = JSON.parse(window.localStorage.getItem('khalis-ai:explanations:v2') ?? '{}');
+    expect(Object.keys(store).sort()).toEqual(['189', '189:kids']);
+  });
+
   it('keeps only the most recent entries', () => {
     let now = 1000;
     jest.spyOn(Date, 'now').mockImplementation(() => (now += 1));

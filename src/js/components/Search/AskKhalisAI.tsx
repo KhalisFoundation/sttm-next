@@ -12,6 +12,11 @@ import type { IUser } from '@/types/user';
 import { SEARCH_TYPES } from '@/constants';
 import { clickEvent, ACTIONS } from '@/util/analytics';
 import { markFreshAsk } from '@/util/khalis-ai-fresh-ask';
+import {
+  KHALIS_AI_PERSONA_OPTIONS,
+  useKhalisAiPersona,
+  type KhalisAiPersona,
+} from '@/util/khalis-ai-preferences';
 import { ROUTES } from '@/routes';
 
 // interface Writer {
@@ -83,6 +88,16 @@ export const AskKhalisAI = ({
   const [query, setQuery] = useState(defaultQuery);
   const [source] = useState(defaultSource);
 
+  // Who the answer is written for. A standing preference shared by every
+  // composer (home, search page, side panel) and read by the turn request
+  // itself (see khalis-ai-api's postTurn), so nothing is passed along here.
+  // Offered as the box's one filter, so it sits inside the box under the
+  // input, unlabelled — its options say what it is (see _search-page.scss).
+  const [persona, setPersona] = useKhalisAiPersona();
+  const personaFilter = {
+    persona: { options: KHALIS_AI_PERSONA_OPTIONS, position: 'left' as const },
+  };
+
   // Small "N left today" hint. Fetched read-only (no consume) on mount, and
   // refreshed shortly after asking a follow-up in place. Shown only to a
   // logged-in reader: the anonymous allowance is a single question, so a count
@@ -147,6 +162,10 @@ export const AskKhalisAI = ({
   const handleChange = (values: Record<string, string | undefined>) => {
     if (values.query !== undefined && values.query !== query) {
       setQuery(values.query);
+    }
+    if (values.persona !== undefined && values.persona !== persona) {
+      clickEvent({ action: ACTIONS.ASK_PERSONA_CHANGED, label: values.persona });
+      setPersona(values.persona as KhalisAiPersona);
     }
     // Filters hidden — source/writer/raag changes are commented out.
     // if (values.source !== undefined && values.source !== source) {
@@ -226,9 +245,10 @@ export const AskKhalisAI = ({
           .join(' ')}
         variant="chat"
         wrapperVariant={wrapperVariant}
-        values={{ query, source }}
-        // Filters hidden for Khalis AI for now.
-        // filters={filters}
+        values={{ query, source, persona }}
+        // Only the persona for now; the source / writer / raag filters stay
+        // hidden (see `filters` above) — they would join this object.
+        filters={personaFilter}
         onChange={handleChange}
         onSearch={() => handleSearch()}
         // Voice input hidden for Khalis AI for now (see above).

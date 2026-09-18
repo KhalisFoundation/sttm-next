@@ -99,6 +99,20 @@ jest.mock('@khalisfoundation/sikhi-ui', () => {
           placeholder={props.placeholder}
           onChange={(e: any) => props.onChange?.({ ...props.values, query: e.target.value })}
         />
+        {/* A `left` filter shows as a dropdown in the box whether or not
+            enableFilters is set — the persona picker rides on that. */}
+        {props.filters?.persona && (
+          <select
+            data-testid="filter-persona"
+            aria-label="Persona"
+            value={props.values?.persona}
+            onChange={(e: any) => props.onChange?.({ ...props.values, persona: e.target.value })}
+          >
+            {props.filters.persona.options.map((o: any) => (
+              <option key={o.value} value={o.value}>{o.label}</option>
+            ))}
+          </select>
+        )}
         {props.enableFilters && props.filters && (
           <div data-testid="ask-filters">
             <select data-testid="filter-source" value={props.values?.source}>
@@ -399,18 +413,39 @@ describe('Home — submit triggers request with filters', () => {
     });
   });
 
-  it('passes the chat variant to SearchBarWithVoice with filters hidden', async () => {
+  it('passes the chat variant to SearchBarWithVoice with only the persona filter', async () => {
     await act(async () => {
       renderHome(1);
     });
 
-    // Filters are hidden for Khalis AI for now — enableFilters/filters aren't passed.
+    // The source / writer / raag filters are hidden for Khalis AI for now;
+    // the persona is the box's one filter, always shown (a `left` filter).
     expect(mockCapturedProps.enableFilters).toBeUndefined();
-    expect(mockCapturedProps.filters).toBeUndefined();
+    expect(Object.keys(mockCapturedProps.filters)).toEqual(['persona']);
+    expect(mockCapturedProps.filters.persona.position).toBe('left');
     expect(mockCapturedProps.variant).toBe('chat');
     expect(mockCapturedProps.values).toEqual(
-      expect.objectContaining({ source: 'all' })
+      expect.objectContaining({ source: 'all', persona: 'default' })
     );
+  });
+
+  it('offers the persona in the box and keeps the choice for the next question', async () => {
+    await act(async () => {
+      renderHome(1);
+    });
+    const persona = screen.getByTestId('filter-persona') as HTMLSelectElement;
+    expect(Array.from(persona.options).map((o) => o.textContent)).toEqual([
+      'Default',
+      'New to Sikhi',
+      'Kids',
+    ]);
+    await act(async () => {
+      fireEvent.change(persona, { target: { value: 'child' } });
+    });
+    expect(mockCapturedProps.values.persona).toBe('child');
+    expect(window.localStorage.getItem('khalis-ai:persona')).toBe('child');
+    // Not left behind for the other tests, whose snapshots show the default.
+    window.localStorage.removeItem('khalis-ai:persona');
   });
 });
 

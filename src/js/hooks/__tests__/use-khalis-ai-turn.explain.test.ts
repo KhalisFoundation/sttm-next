@@ -25,6 +25,7 @@ jest.mock('@/util/explain-api', () => ({
 
 import { ShabadNotFoundError } from '@/util/explain-api';
 import { readCachedExplanation } from '@/util/explain-cache';
+import { setExplainMode } from '@/util/khalis-ai-preferences';
 import { EXPLANATION } from '@/util/test-fixtures/explain';
 import {
   INVALID_EXPLAIN_COMMAND,
@@ -85,8 +86,18 @@ describe('useKhalisAiConversation — /explain turns', () => {
     const { result } = renderHook(() => useKhalisAiConversation());
     act(() => result.current.explain(189, VERSES));
     await waitFor(() => expect(result.current.turns[0].status).toBe('answered'));
-    expect(mockFetchExplanation).toHaveBeenCalledWith(189, VERSES, expect.anything());
+    expect(mockFetchExplanation).toHaveBeenCalledWith(189, VERSES, expect.anything(), 'normal');
     expect(mockAskTurn).not.toHaveBeenCalled();
+  });
+
+  it('explains in the mode the reader chose, and caches it under that mode', async () => {
+    setExplainMode('kids');
+    const { result } = renderHook(() => useKhalisAiConversation());
+    act(() => result.current.explain(189, VERSES));
+    await waitFor(() => expect(result.current.turns[0].status).toBe('answered'));
+    expect(mockFetchExplanation).toHaveBeenCalledWith(189, VERSES, expect.anything(), 'kids');
+    expect(readCachedExplanation(189, 'kids')).toEqual(EXPLANATION);
+    expect(readCachedExplanation(189)).toBeNull();
   });
 
   it('carries the explanation on the turn for the chat to render', async () => {
@@ -125,7 +136,7 @@ describe('useKhalisAiConversation — /explain turns', () => {
       act(() => result.current.ask('/explain 23'));
       await waitFor(() => expect(result.current.turns[0].status).toBe('answered'));
       expect(mockLoadExplainVerses).toHaveBeenCalledWith(23, expect.anything());
-      expect(mockFetchExplanation).toHaveBeenCalledWith(23, VERSES, expect.anything());
+      expect(mockFetchExplanation).toHaveBeenCalledWith(23, VERSES, expect.anything(), 'normal');
       expect(mockAskTurn).not.toHaveBeenCalled();
       expect(result.current.turns[0]).toMatchObject({
         question: '/explain 23',

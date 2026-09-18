@@ -8,11 +8,23 @@ jest.mock('@khalisfoundation/sikhi-ui', () => ({
   PrimaryButton: ({ children, onClick }: any) => <button onClick={onClick}>{children}</button>,
   Icon: ({ name }: any) => <span data-testid={`icon-${name}`} />,
   Skeleton: () => <div data-testid="skeleton" />,
+  SimpleSelect: ({ options, id, value, onChange }: any) => (
+    <select id={id} value={value} onChange={onChange}>
+      {options.map((option: any) => (
+        <option key={option.value} value={option.value} disabled={option.disabled}>
+          {option.label}
+        </option>
+      ))}
+    </select>
+  ),
 }));
 jest.mock('@/util/analytics', () => ({
   clickEvent: jest.fn(),
   pageView: jest.fn(),
-  ACTIONS: { EXPLAIN_BACK_TO_SHABAD_CLICKED: 'explain_back_to_shabad_clicked' },
+  ACTIONS: {
+    EXPLAIN_BACK_TO_SHABAD_CLICKED: 'explain_back_to_shabad_clicked',
+    EXPLAIN_PERSONA_CHANGED: 'explain_persona_changed',
+  },
 }));
 
 const mockFetchExplanation = jest.fn();
@@ -27,6 +39,7 @@ jest.mock('@/util/explain-api', () => ({
 
 import { ShabadNotFoundError } from '@/util/explain-api';
 import { cacheExplanation, readCachedExplanation } from '@/util/explain-cache';
+import { readExplainMode } from '@/util/khalis-ai-preferences';
 import Explain from '../index';
 import { EXPLANATION } from '@/util/test-fixtures/explain';
 
@@ -79,8 +92,48 @@ describe('Explain page', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Reading the Shabad alongside the teeka…');
     expect(await screen.findByText('What this line means.')).toBeInTheDocument();
     expect(mockLoadExplainVerses).toHaveBeenCalledWith(189, expect.anything());
-    expect(mockFetchExplanation).toHaveBeenCalledWith(189, VERSES, expect.anything());
+    expect(mockFetchExplanation).toHaveBeenCalledWith(189, VERSES, expect.anything(), 'normal');
     expect(readCachedExplanation(189)).toEqual(EXPLANATION);
+  });
+
+  it('offers the source (only Prof. Sahib Singh for now) and the persona', async () => {
+    cacheExplanation(189, EXPLANATION);
+    render(<Explain shabadId={189} />);
+    await screen.findByText('What this line means.');
+    const source = screen.getByRole('combobox', { name: 'Source' }) as HTMLSelectElement;
+    expect(source.value).toBe('sahib_singh');
+    expect(screen.getByRole('option', { name: 'Prof. Sahib Singh' })).toBeEnabled();
+    expect(screen.getByRole('option', { name: 'More sources coming soon' })).toBeDisabled();
+    const persona = screen.getByRole('combobox', { name: 'Persona' }) as HTMLSelectElement;
+    expect(persona.value).toBe('normal');
+    expect(
+      Array.from(persona.options).map((option) => option.textContent),
+    ).toEqual(['Normal', 'Kids', 'Expert']);
+  });
+
+  it('re-explains in the chosen persona, keeping each mode cached apart', async () => {
+    cacheExplanation(189, EXPLANATION);
+    const kids = { ...EXPLANATION, teaching: 'For kids.' };
+    mockFetchExplanation.mockResolvedValue(kids);
+    render(<Explain shabadId={189} />);
+    await screen.findByText('What this line means.');
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Persona' }), {
+      target: { value: 'kids' },
+    });
+    expect(await screen.findByText('For kids.')).toBeInTheDocument();
+    expect(mockFetchExplanation).toHaveBeenCalledWith(189, VERSES, expect.anything(), 'kids');
+    expect(readCachedExplanation(189, 'kids')).toEqual(kids);
+    expect(readCachedExplanation(189)).toEqual(EXPLANATION);
+    // The choice is kept for the next explanation.
+    expect(readExplainMode()).toBe('kids');
+
+    // Back to normal: served from the cache, no second request.
+    fireEvent.change(screen.getByRole('combobox', { name: 'Persona' }), {
+      target: { value: 'normal' },
+    });
+    expect(await screen.findByText('What this line means.')).toBeInTheDocument();
+    expect(mockFetchExplanation).toHaveBeenCalledTimes(1);
   });
 
   it('says so when the shabad does not exist', async () => {

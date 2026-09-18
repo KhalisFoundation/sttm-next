@@ -103,6 +103,37 @@
     color: var(--sui-semantic-foreground-muted);
   }
 
+  // Source and persona pickers, a row of labelled dropdowns closing the
+  // header; they wrap to two rows on a narrow screen.
+  &__controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sui-spacing-2) var(--sui-spacing-4);
+    margin-top: var(--sui-spacing-2);
+  }
+
+  &__control {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+
+    .sui-simple-select {
+      min-width: 120px;
+    }
+  }
+
+  &__control-label {
+    font-family: var(--sui-typography-fonts-primary);
+    font-weight: var(--sui-typography-font-weights-normal);
+    font-size: var(--sui-typography-font-sizes-xs);
+    line-height: var(--sui-typography-line-heights-sm);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--sui-semantic-accent-default);
+  }
+
   // Loading / not found / failed — a quiet card in the reading column.
   &__state {
     display: flex;

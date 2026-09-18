@@ -68,7 +68,7 @@ describe('fetchShabadExplanation', () => {
     });
   });
 
-  it('posts shabadId and verses to the proxied explain endpoint', async () => {
+  it('posts shabadId, mode and verses to the proxied explain endpoint', async () => {
     await fetchShabadExplanation(123, [
       { gurmukhi: 'ਸਤਿਗੁਰ', puu_ss: 'ਅਰਥ', translation: 'English' },
     ]);
@@ -78,8 +78,15 @@ describe('fetchShabadExplanation', () => {
     expect(init.method).toBe('POST');
     expect(JSON.parse(init.body)).toEqual({
       shabadId: 123,
+      mode: 'normal',
       verses: [{ gurmukhi: 'ਸਤਿਗੁਰ', puu_ss: 'ਅਰਥ', translation: 'English' }],
     });
+  });
+
+  it('sends the mode the explanation is asked for', async () => {
+    await fetchShabadExplanation(123, [], undefined, 'kids');
+    const [, init] = (global as any).fetch.mock.calls[0];
+    expect(JSON.parse(init.body)).toMatchObject({ shabadId: 123, mode: 'kids' });
   });
 
   it('returns the parsed explanation', async () => {

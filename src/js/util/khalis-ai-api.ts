@@ -7,6 +7,7 @@
 // token) -> POST /chat/turn (ask a question, stream typed SSE events).
 
 import { LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN } from '@/constants';
+import { DEFAULT_KHALIS_AI_PERSONA, readKhalisAiPersona } from '@/util/khalis-ai-preferences';
 
 const BASE = '/api/khalis-ai';
 
@@ -279,6 +280,10 @@ function postTurn(
   // clientRequestId is required in the body (CreateTurnRequestSchema) and doubles
   // as the idempotency key, matching the reference web client.
   const clientRequestId = uuid();
+  // Who the answer is written for — the reader's persona choice (see
+  // khalis-ai-preferences), read at send time the way the session token is.
+  // The backend's default persona is its own default, so it is left unsaid.
+  const persona = readKhalisAiPersona();
   return fetch(`${BASE}/chat/turn`, {
     method: 'POST',
     credentials: 'same-origin',
@@ -289,7 +294,11 @@ function postTurn(
       'idempotency-key': clientRequestId,
       ...authHeader(),
     },
-    body: JSON.stringify({ clientRequestId, question }),
+    body: JSON.stringify({
+      clientRequestId,
+      question,
+      ...(persona === DEFAULT_KHALIS_AI_PERSONA ? {} : { persona }),
+    }),
     signal,
   });
 }
