@@ -48,16 +48,25 @@ const Search: React.FC<SearchProps> = ({
   return (
     <PageLoader url={url}>
       {({ loading, data }: { loading: boolean; data: any }) => {
-        if (loading || data === undefined || !data.resultsInfo) return <Stub />;
+        if (loading) return <Stub />;
+        // The request succeeded but the body isn't a results page: say so
+        // rather than showing the skeleton forever.
+        if (!data?.resultsInfo) {
+          return (
+            <GenericError
+              title={TEXTS.LOAD_ERROR}
+              description={TEXTS.LOAD_ERROR_DESCRIPTION}
+              image={SachKaur}
+            />
+          );
+        }
 
         const { resultsInfo, verses } = data;
+        const totalPages = Math.max(1, Math.floor(Number(resultsInfo.pages?.totalPages)) || 1);
 
         return (
           <Layout
-            pages={Array.from(
-              Array(parseInt(resultsInfo.pages.totalPages)),
-              (_, i) => i + 1
-            )}
+            pages={Array.from(Array(totalPages), (_, i) => i + 1)}
             totalResults={resultsInfo.totalResults || 0}
             resultsCount={resultsInfo.pageResults || 0}
             offset={offset}

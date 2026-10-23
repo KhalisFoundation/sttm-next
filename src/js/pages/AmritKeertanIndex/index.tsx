@@ -174,7 +174,7 @@ const AmritKeertanIndex: React.FC = () => {
           {isLoading ? (
             <AmritKeertanIndexSkeleton columns={columns} />
           ) : (
-            <AmritKeertanTable headers={data.headers} />
+            <AmritKeertanTable headers={Array.isArray(data?.headers) ? data.headers : []} />
           )}
         </div>
       )}

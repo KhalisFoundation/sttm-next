@@ -8,6 +8,7 @@ import { pageView } from '../../util/analytics';
 import { getBaaniUrl, getRouteValue, getPageView, getGurbani } from './utils';
 import { routes } from './constants';
 import GenericError, { BalpreetSingh } from '../GenericError';
+import { PrimaryButton } from '@khalisfoundation/sikhi-ui';
 import { TEXTS } from '@/constants/texts';
 
 interface IRenderShabadsProps {
@@ -49,9 +50,26 @@ export const RenderShabads: React.FC<IRenderShabadsProps> = ({
 
   return (
     <Fetch url={`${baaniUrl}`}>
-      {({ data, loading }) => {
+      {({ data, loading, error, refetch }) => {
         if (loading) {
           return <ShabadSkeleton label="Loading Gurbani" shabadCount={1} />;
+        }
+        // A failed request, or a body without verses: an error with Retry,
+        // not a throw that took the whole page down.
+        if (error || !Array.isArray(data?.verses)) {
+          const timedOut = error instanceof Error && error.message === TEXTS.TIMEOUT_ERROR;
+          return (
+            <GenericError
+              title={timedOut ? TEXTS.TIMEOUT_ERROR : TEXTS.LOAD_ERROR}
+              description={timedOut ? TEXTS.TIMEOUT_ERROR_DESCRIPTION : TEXTS.LOAD_ERROR_DESCRIPTION}
+              image={BalpreetSingh}
+              actions={
+                <PrimaryButton variant="outline" size="sm" shape="circle" onClick={refetch}>
+                  Try again
+                </PrimaryButton>
+              }
+            />
+          );
         }
 
         return (

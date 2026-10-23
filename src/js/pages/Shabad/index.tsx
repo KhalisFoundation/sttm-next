@@ -243,7 +243,13 @@ const Shabad = (props: Props) => {
                 />
               </div>
             )}
-            {isKeyExists(data, 'shabadIds') ? (
+            {!isKeyExists(data, 'shabadIds') && !Array.isArray(data?.verses) ? (
+              <GenericError
+                title={TEXTS.LOAD_ERROR}
+                description={TEXTS.LOAD_ERROR_DESCRIPTION}
+                image={BalpreetSingh}
+              />
+            ) : isKeyExists(data, 'shabadIds') ? (
               <ListOfShabads
                 type="shabad"
                 shabads={data.shabads}

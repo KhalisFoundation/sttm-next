@@ -11,7 +11,11 @@ import HukamnamaSkeleton from './HukamnamaSkeleton';
 export const Stub = () => <HukamnamaSkeleton />;
 
 const Layout = ({ data }: { data: { error?: unknown; data?: { errorDescription?: string }; shabads?: unknown; date?: unknown; [key: string]: unknown } }) => {
-  const [error] = useState(data.error);
+  // A body without the hukamnama's shape counts as an error too, instead of a
+  // throw inside getHukamnama.
+  const [error] = useState(
+    data.error ?? (!Array.isArray(data.shabads) || !(data.date as { gregorian?: unknown } | undefined)?.gregorian),
+  );
 
   useEffect(() => {
     pageView(ROUTES.HUKAMNAMA);

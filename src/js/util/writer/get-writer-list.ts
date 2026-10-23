@@ -1,28 +1,32 @@
-export const getWriterList = () => {
+export interface WriterOption {
+  writerID: number | string;
+  writerEnglish: string;
+}
+
+// The writers filter list. Rejects (never hangs) when BaniDB can't be reached
+// or answers with something other than its rows, so the caller keeps its
+// default list.
+export const getWriterList = async (): Promise<WriterOption[]> => {
   const url = process.env.WRITERS_API_URL || 'https://api.banidb.com/v2/writers/';
 
-  return new Promise((resolve, reject) => {
-    const json = fetch(url).then((response) => response.json());
-    json.then(
-      (data) => {
-        const { rows : writers } = data;
-        const writerList = [];
-        
-        for (const writer of writers) {
-          writerList.push({
-            writerID: writer.WriterID,
-            writerEnglish : writer.WriterEnglish
-          })
-        }
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`writers: ${response.status}`);
+  const data: unknown = await response.json();
+  const rows = (data as { rows?: unknown } | null)?.rows;
+  if (!Array.isArray(rows)) throw new Error('writers: unexpected response');
 
-        // Remove unknown writer
-        const newWriterList = writerList.slice(1);
+  const writerList: WriterOption[] = rows
+    .filter((writer) => !!writer && typeof writer === 'object')
+    .map((writer: { WriterID: number | string; WriterEnglish: string }) => ({
+      writerID: writer.WriterID,
+      writerEnglish: writer.WriterEnglish,
+    }));
 
-        // add at first position
-        newWriterList.unshift({writerID: 'all', writerEnglish: 'All Writers'})
-        
-        resolve(newWriterList);
-      },
-      (error) => { reject(error); });
-  });
-}
+  // Remove unknown writer
+  const newWriterList = writerList.slice(1);
+
+  // add at first position
+  newWriterList.unshift({ writerID: 'all', writerEnglish: 'All Writers' });
+
+  return newWriterList;
+};
