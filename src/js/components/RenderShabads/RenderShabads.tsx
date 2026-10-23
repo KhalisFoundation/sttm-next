@@ -7,6 +7,8 @@ import ShabadSkeleton from '@/pages/Shabad/ShabadSkeleton';
 import { pageView } from '../../util/analytics';
 import { getBaaniUrl, getRouteValue, getPageView, getGurbani } from './utils';
 import { routes } from './constants';
+import GenericError, { BalpreetSingh } from '../GenericError';
+import { TEXTS } from '@/constants/texts';
 
 interface IRenderShabadsProps {
   sundarGutkaBaaniId?: string | number;
@@ -32,6 +34,18 @@ export const RenderShabads: React.FC<IRenderShabadsProps> = ({
     // Just making sure that we are always on top of page
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [pageViewUrl]);
+
+  // The Amrit Keertan API takes a numeric id; anything else in the URL is a
+  // bad link. (A Sundar Gutka slug is mapped to its id by the page.)
+  if (shabadId !== undefined && !/^\d+$/.test(shabadId)) {
+    return (
+      <GenericError
+        title={TEXTS.SHABAD_NOT_FOUND}
+        description={TEXTS.SHABAD_NOT_FOUND_DESCRIPTION(String(id))}
+        image={BalpreetSingh}
+      />
+    );
+  }
 
   return (
     <Fetch url={`${baaniUrl}`}>

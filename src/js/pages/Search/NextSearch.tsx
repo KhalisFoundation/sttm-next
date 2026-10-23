@@ -20,6 +20,7 @@ import {
   DEFAULT_SEARCH_RAAG,
   SEARCH_TYPES,
   toSearchSource,
+  toSearchType,
 } from '@/constants';
 
 configure({
@@ -32,7 +33,8 @@ configure({
 export default function NextSearch() {
   const searchParams = useSearchParams();
 
-  const type = searchParams.get('type') || String(DEFAULT_SEARCH_TYPE);
+  // Anything outside SEARCH_TYPES ("?type=42") falls back, instead of crashing the form.
+  const type = String(toSearchType(searchParams.get('type'), DEFAULT_SEARCH_TYPE));
   const source = toSearchSource(searchParams.get('source'), String(DEFAULT_SEARCH_SOURCE));
   const q = searchParams.get('q') || '';
   const offset = searchParams.get('offset') || '1';

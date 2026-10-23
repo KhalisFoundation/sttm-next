@@ -44,6 +44,12 @@ export const TEXTS = {
   GO_TO_SHABAD: 'Go to Shabad',
   HUKAMNAMA: 'Daily Hukamnama',
   HUKAMNAMA_HEADING: 'Daily Hukamnama Sri Harmandir Sahib, Amritsar',
+  SHABAD_NOT_FOUND: `Sorry, we couldn't find that Shabad.`,
+  SHABAD_NOT_FOUND_DESCRIPTION: (id: string) =>
+    `"${id}" isn't a Shabad we know. Check the link, or search for the Shabad instead.`,
+  BAANI_NOT_FOUND: `Sorry, we couldn't find that Bani.`,
+  BAANI_NOT_FOUND_DESCRIPTION: (name: string) =>
+    `There is no Bani called "${name}" in Sundar Gutka. Pick one from the Sundar Gutka page.`,
   ANG_NOT_FOUND: `Sorry, we couldn't find the requested ang (page).`,
   ANG_NOT_FOUND_DESCRIPTION: (ang: string, source: string) =>
     `Ang (page) "${ang}" was not found in "${source}". Make sure ang (page) ${ang} is actually present in the selected source. If you still cannot find your shabad, head over to `,

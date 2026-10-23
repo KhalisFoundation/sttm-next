@@ -16,6 +16,8 @@ import { KhalisAiEmptyTurn } from '@/components/Search/KhalisAiEmptyTurn';
 import { isExplainTurn } from '@/hooks/use-khalis-ai-turn';
 import { consumeFreshAsk } from '@/util/khalis-ai-fresh-ask';
 import ShabadSkeleton from './ShabadSkeleton';
+import GenericError, { BalpreetSingh } from '../../components/GenericError';
+import { TEXTS } from '../../constants/texts';
 
 interface Props {
   random: boolean;
@@ -201,6 +203,18 @@ const Shabad = (props: Props) => {
     // The typing indicator lives in the Khalis AI side panel — the shabad
     // section just shows the skeleton while the turn resolves a shabad.
     return <ShabadSkeleton shabadCount={1} />;
+  }
+
+  // A shabad id is one or more numbers ("123" or "123,456"). Anything else in
+  // the URL gets a not-found message rather than a request BaniDB can't serve.
+  if (!props.random && resolvedId && !/^\s*\d+(\s*,\s*\d+)*\s*$/.test(String(resolvedId))) {
+    return (
+      <GenericError
+        title={TEXTS.SHABAD_NOT_FOUND}
+        description={TEXTS.SHABAD_NOT_FOUND_DESCRIPTION(String(resolvedId))}
+        image={BalpreetSingh}
+      />
+    );
   }
 
   const url = buildApiUrl(
