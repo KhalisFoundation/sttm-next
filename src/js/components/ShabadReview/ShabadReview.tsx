@@ -13,6 +13,7 @@ import { FeedbackData, VerseFeedback, RatingType } from '@/types/shabad-review';
 import { showToast } from '@/util';
 import { useGetUser } from '@/hooks';
 import { IUser } from '@/types/user';
+import { readLocalStorage, writeLocalStorage, removeLocalStorage } from '@/util/localstorage';
 
 interface ShabadReviewProps {
   shabadId: string;
@@ -64,16 +65,22 @@ const ShabadReview: React.FC<ShabadReviewProps> = ({ shabadId }) => {
     }));
   };
 
-  const postFeedback = async (payload: FeedbackData) => {
+  // Resolves to whether the review was accepted; "submitted" used to show even
+  // when the upstream had failed.
+  const postFeedback = async (payload: FeedbackData): Promise<boolean> => {
     try {
-      await fetch('/api/feedback', {
+      const res = await fetch('/api/feedback', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
-      }).then((res) => res.json());
+      });
+      if (!res.ok) throw new Error(`feedback: ${res.status}`);
       setSubmitted(true);
+      return true;
     } catch (error) {
       console.error('Error submitting feedback:', error);
+      showToast(TEXTS.SHABAD_RATING.SUBMIT_ERROR);
+      return false;
     }
   };
 
@@ -95,10 +102,7 @@ const ShabadReview: React.FC<ShabadReviewProps> = ({ shabadId }) => {
     }
 
     if (!user) {
-      localStorage.setItem(
-        LOCAL_STORAGE_KEY_FOR_PENDING_SHABAD_REVIEW,
-        JSON.stringify(dataToSubmit),
-      );
+      writeLocalStorage(LOCAL_STORAGE_KEY_FOR_PENDING_SHABAD_REVIEW, JSON.stringify(dataToSubmit));
       window.location.href = `${process.env.SP_API}/login/sso?redirect_url=${encodeURIComponent(
         window.location.href,
       )}`;
@@ -136,14 +140,16 @@ const ShabadReview: React.FC<ShabadReviewProps> = ({ shabadId }) => {
   // we stashed before redirecting so they don't have to re-fill the form.
   useEffect(() => {
     if (!user) return;
-    const pendingDataStr = localStorage.getItem(LOCAL_STORAGE_KEY_FOR_PENDING_SHABAD_REVIEW);
+    const pendingDataStr = readLocalStorage(LOCAL_STORAGE_KEY_FOR_PENDING_SHABAD_REVIEW);
     if (!pendingDataStr) return;
     try {
       const pendingData: FeedbackData = JSON.parse(pendingDataStr);
       if (pendingData.shabadId === parseInt(shabadId, 10)) {
         setFeedbackData(pendingData);
-        postFeedback(pendingData);
-        localStorage.removeItem(LOCAL_STORAGE_KEY_FOR_PENDING_SHABAD_REVIEW);
+        // Forget the stash only once the review has gone through.
+        postFeedback(pendingData).then((sent) => {
+          if (sent) removeLocalStorage(LOCAL_STORAGE_KEY_FOR_PENDING_SHABAD_REVIEW);
+        });
         if (shabadFeedbackRef.current && teekaFeedbackRef.current && sourceRef.current) {
           shabadFeedbackRef.current.value = pendingData.overallFeedback;
           teekaFeedbackRef.current.value = pendingData.teekaFeedback;
@@ -152,7 +158,7 @@ const ShabadReview: React.FC<ShabadReviewProps> = ({ shabadId }) => {
       }
     } catch (e) {
       console.error('Error parsing pending feedback:', e);
-      localStorage.removeItem(LOCAL_STORAGE_KEY_FOR_PENDING_SHABAD_REVIEW);
+      removeLocalStorage(LOCAL_STORAGE_KEY_FOR_PENDING_SHABAD_REVIEW);
     }
   }, [user, shabadId]);
 

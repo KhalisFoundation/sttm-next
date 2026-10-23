@@ -39,6 +39,7 @@ export const TEXTS = {
   INDEX_SECTION: 'the index page',
   GENERIC_ERROR: `ਵਾਹਿਗੁਰੂ! Something isn't working correctly`,
   GENERIC_ERROR_DESCRIPTION: `This is really unusual. Try <a href="https://www.thewindowsclub.com/clear-cache-cookies-specific-website" target="_blank" rel="noreferrer nofollow">clearing your cache</a>. If you still face the issue, you may want to hit the Feedback button at the bottom of this page, and report this issue to our team to fix it.`,
+  OFFLINE_BANNER: `You're offline. What's already on this page stays; anything new will load once you're back online.`,
   ASK_PROMPT: `Ask Khalis AI a question in the panel, and the Shabad it answers from will open here.`,
   ASK_ANSWERED_WITHOUT_SHABAD: `Khalis AI answered in the panel. Ask about a Shabad and it will open here.`,
   LOAD_ERROR: `ਵਾਹਿਗੁਰੂ! We couldn't load this page`,
@@ -143,6 +144,7 @@ export const TEXTS = {
     APPROPRIATENESS: 'Spirtual/Interpretive Appropriateness',
     FEEDBACK: 'Additional comments (optional)',
     MISSING_RATING_ERROR: 'Please rate all categories before submitting.',
+    SUBMIT_ERROR: "We couldn't send your review. Please try again in a moment.",
     SUBMIT_FEEDBACK: 'Submit Feedback',
   },
   VERSE_REVIEW_OPTIONS: {

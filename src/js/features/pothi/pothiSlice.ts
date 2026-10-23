@@ -1,4 +1,5 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
+import { newId } from '@/util/misc/new-id';
 
 // --- Item types ------------------------------------------------------
 //
@@ -145,7 +146,7 @@ const pothiSlice = createSlice({
         const id =
           typeof input === 'object' && input.id
             ? input.id
-            : crypto.randomUUID();
+            : newId();
         return { payload: { id, name } };
       },
     },
@@ -208,7 +209,7 @@ const pothiSlice = createSlice({
       }) {
         const item = ('id' in input.item && input.item.id)
           ? (input.item as PothiItem)
-          : ({ ...input.item, id: crypto.randomUUID() } as PothiItem);
+          : ({ ...input.item, id: newId() } as PothiItem);
         return { payload: { folderId: input.folderId, item } };
       },
     },

@@ -1,4 +1,5 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
+import { newId } from '@/util/misc/new-id';
 
 // --- Item types ------------------------------------------------------
 //
@@ -110,7 +111,7 @@ const foldersSlice = createSlice({
         });
       },
       prepare(name: string) {
-        return { payload: { id: crypto.randomUUID(), name } };
+        return { payload: { id: newId(), name } };
       },
     },
     removeFolder(state, action: PayloadAction<string>) {
@@ -155,7 +156,7 @@ const foldersSlice = createSlice({
           payload: {
             folderId: input.folderId,
             item: {
-              id: crypto.randomUUID(),
+              id: newId(),
               type: 'bani' as const,
               baaniId: input.baaniId,
               title: input.title,

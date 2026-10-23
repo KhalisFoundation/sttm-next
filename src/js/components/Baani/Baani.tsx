@@ -66,6 +66,7 @@ import { getLarivaarAssistColor } from '@/features/selectors';
 import { SET_MAHANKOSH_TOOLTIP_ACTIVE } from '@/features/actions';
 import { changeAng, prefetchAng } from './utils';
 import { useVerseActions } from './use-verse-actions';
+import { copyToClipboard } from '@/util/dom/copy-to-clipboard';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -511,9 +512,9 @@ const Baani: React.FC<BaaniProps> = (props) => {
             onClick: (text: string) => {
               const out = getSelectionText(text);
               clickEvent({ action: ACTIONS.TEXT_SELECTION_COPY, label: `length:${out.length}` });
-              navigator.clipboard.writeText(out).then(() => {
-                import('@/util').then(({ showToast }) => showToast('Copied to clipboard'));
-              });
+              copyToClipboard(out)
+                .then(() => import('@/util').then(({ showToast }) => showToast('Copied to clipboard')))
+                .catch(() => import('@/util').then(({ showToast }) => showToast("Couldn't copy to clipboard")));
             },
           },
           {
@@ -525,9 +526,9 @@ const Baani: React.FC<BaaniProps> = (props) => {
               if (navigator.share) {
                 navigator.share({ text: out }).catch(() => { });
               } else {
-                navigator.clipboard.writeText(out).then(() => {
-                  import('@/util').then(({ showToast }) => showToast('Copied to clipboard'));
-                });
+                copyToClipboard(out)
+                  .then(() => import('@/util').then(({ showToast }) => showToast('Copied to clipboard')))
+                  .catch(() => import('@/util').then(({ showToast }) => showToast("Couldn't copy to clipboard")));
               }
             },
           },

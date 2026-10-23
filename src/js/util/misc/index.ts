@@ -7,3 +7,4 @@ export * from './object-to-query-params';
 export * from './throw-error';
 export * from './toggle-fullscreen-mode';
 export * from './delay';
+export * from './new-id';

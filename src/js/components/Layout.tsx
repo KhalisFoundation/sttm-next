@@ -151,6 +151,18 @@ class Layout extends React.PureComponent<LayoutProps, LayoutState> {
 
     return online || pathname !== '/' ? (
       <div className="layout">
+        {/* Off the home page the content already on screen stays; a bar says
+            the connection is gone instead of a full offline screen. */}
+        {!online && (
+          <ErrorBoundary name="offline-banner">
+            <Banner
+              banner={{
+                message: TEXTS.OFFLINE_BANNER,
+                type: '2',
+              }}
+            />
+          </ErrorBoundary>
+        )}
         {/* Each piece of chrome has its own boundary: a throw in the header
             or a modal costs that piece, never the page. */}
         <ErrorBoundary name="banner">

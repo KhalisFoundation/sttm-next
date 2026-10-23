@@ -395,6 +395,9 @@ const WebControllerPage: React.FC<WebControllerPageProps> = (props) => {
           'ceremony',
           pickHistoryLabel(data, 'ceremony', ceremonyID)
         );
+      })
+      .catch(() => {
+        if (seq === navSeqRef.current) setLoading(false);
       });
   };
 
@@ -528,6 +531,9 @@ const WebControllerPage: React.FC<WebControllerPageProps> = (props) => {
           'bani',
           pickHistoryLabel(data, 'bani', baniID)
         );
+      })
+      .catch(() => {
+        if (seq === navSeqRef.current) setLoading(false);
       });
   };
 
