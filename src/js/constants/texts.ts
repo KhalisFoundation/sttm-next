@@ -39,6 +39,8 @@ export const TEXTS = {
   INDEX_SECTION: 'the index page',
   GENERIC_ERROR: `ਵਾਹਿਗੁਰੂ! Something isn't working correctly`,
   GENERIC_ERROR_DESCRIPTION: `This is really unusual. Try <a href="https://www.thewindowsclub.com/clear-cache-cookies-specific-website" target="_blank" rel="noreferrer nofollow">clearing your cache</a>. If you still face the issue, you may want to hit the Feedback button at the bottom of this page, and report this issue to our team to fix it.`,
+  ASK_PROMPT: `Ask Khalis AI a question in the panel, and the Shabad it answers from will open here.`,
+  ASK_ANSWERED_WITHOUT_SHABAD: `Khalis AI answered in the panel. Ask about a Shabad and it will open here.`,
   LOAD_ERROR: `ਵਾਹਿਗੁਰੂ! We couldn't load this page`,
   LOAD_ERROR_DESCRIPTION: `BaniDB didn't answer the way we expected. This usually passes in a moment; please try again.`,
   TIMEOUT_ERROR: `ਵਾਹਿਗੁਰੂ! Network connection timed out`,

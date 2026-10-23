@@ -8,7 +8,7 @@ import { useSundarGutka } from '@/pages/SundarGutka/use-sundar-gutka';
 import { baaniNameToIdMapper } from '@/pages/SundarGutka/utils';
 
 const ShabadMeta = () => {
-  const { shabadData, isRephrasedTranslationLoading, rephrasedTranslation } = useShabadContext();
+  const { shabadData, isRephrasedTranslationLoading } = useShabadContext();
   const fullScreenMode = useAppSelector((state) => state.fullScreenMode);
   const unicode = useAppSelector((state) => state.unicode);
   const translationLanguages = useAppSelector((state) => state.translationLanguages);
@@ -24,7 +24,9 @@ const ShabadMeta = () => {
   // single-shabad layout header would otherwise stack a stale header on the
   // first shabad (#153).
   if (!shabadData || shabadData.isMultiView || fullScreenMode) return null;
-  if (isFromAskQuestion && (isRephrasedTranslationLoading || !rephrasedTranslation)) return null;
+  // In ask mode the header waits only while nothing is showing yet; a shabad
+  // on screen gets its header whether or not the answer has arrived.
+  if (isFromAskQuestion && isRephrasedTranslationLoading) return null;
 
   const { type, info, nav, isMultiPage } = shabadData;
 

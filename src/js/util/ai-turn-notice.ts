@@ -43,12 +43,17 @@ interface EmptyTurn {
 
 // The message shown in place of an answer for a turn that ended without one.
 // Returns null for a turn that answered (or is still running).
+const RATE_LIMITED_MESSAGE =
+  "You've reached today's question limit. The Shabad pages, search and Sundar Gutka are all still here, and Khalis AI is back tomorrow.";
+
 export function emptyTurnMessage(turn: EmptyTurn): string | null {
   switch (turn.status) {
     case 'refused':
       return (turn.code && REFUSAL_MESSAGES[turn.code]) || turn.message || REFUSAL_FALLBACK;
     case 'no_match':
       return turn.message || NO_MATCH_FALLBACK;
+    case 'rate_limited':
+      return RATE_LIMITED_MESSAGE;
     case 'error':
       // A client-side reason (an explain command that found no shabad, was
       // not a valid command, or needs a sign-in) is composed for the reader,

@@ -191,8 +191,9 @@ function applyTurnEvent(
         // A new answer (a regeneration) is unrated.
         feedback: null,
         selectedShabadId:
-          toBanidbShabadId(event.data.selectedShabad.shabadId) ??
-          getState().selectedShabadId,
+          (event.data.selectedShabad?.shabadId
+            ? toBanidbShabadId(event.data.selectedShabad.shabadId)
+            : null) ?? getState().selectedShabadId,
         groundedVerseIds: answerVerseIds(
           event.data.answerVerses as AnswerVerse[] | undefined,
         ),
@@ -252,6 +253,9 @@ export async function runKhalisAiTurn(
       signal,
       (quota: QuotaInfo) => emit({ quota }),
     );
+    // The stream closed without a terminal event: the turn can't stay
+    // loading, so it ends as an error the reader can retry.
+    if (state.status === 'loading' && !signal?.aborted) emit({ status: 'error', stage: null });
   } catch (err) {
     if (signal?.aborted) return;
     if (err instanceof KhalisAiQuotaError) {
@@ -296,6 +300,7 @@ export async function runKhalisAiRegeneration(
   } catch {
     if (!signal?.aborted) emit({ status: 'error', stage: null });
   }
+  if (state.status === 'loading' && !signal?.aborted) emit({ status: 'error', stage: null });
 }
 
 // One question + its live turn state, as one entry in the conversation thread.

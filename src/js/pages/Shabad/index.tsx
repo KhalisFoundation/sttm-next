@@ -193,11 +193,25 @@ const Shabad = (props: Props) => {
   // Ask mode, turn hasn't resolved a shabad yet: skeleton, or a message on a
   // terminal outcome that yields no shabad.
   if (isFromAskQuestion && !resolvedId) {
-    if (
-      currentTurn?.status === 'no_match' ||
-      currentTurn?.status === 'refused' ||
-      currentTurn?.status === 'error'
-    ) {
+    // No question yet (a fresh /shabad?type=9, or the chat was cleared): say
+    // what the pane is waiting for rather than showing a skeleton forever.
+    if (!currentTurn) {
+      return (
+        <div className="ai-answer-card">
+          <p className="ai-answer-card__answer">{TEXTS.ASK_PROMPT}</p>
+        </div>
+      );
+    }
+    // Any settled status is terminal, including the daily limit and an answer
+    // that named no shabad; only a turn still loading shows the skeleton.
+    if (currentTurn.status === 'answered') {
+      return (
+        <div className="ai-answer-card">
+          <p className="ai-answer-card__answer">{TEXTS.ASK_ANSWERED_WITHOUT_SHABAD}</p>
+        </div>
+      );
+    }
+    if (currentTurn.status !== 'loading' && currentTurn.status !== 'idle') {
       return <KhalisAiEmptyTurn turn={currentTurn} />;
     }
     // The typing indicator lives in the Khalis AI side panel — the shabad

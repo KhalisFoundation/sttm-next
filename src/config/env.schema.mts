@@ -28,6 +28,13 @@ export const schema: EnvSchema = {
     desc: 'GA4 measurement id (empty = GA4 not loaded).',
     example: 'G-XXXXXXXXXX',
   },
+  NEXT_PUBLIC_KHALIS_AI_TIMEOUT_MS: {
+    type: 'string',
+    default: '',
+    inline: true,
+    desc: 'How long the chat waits for Khalis AI to start answering, and between streamed events, before giving up (ms). Empty = 45000.',
+    example: '45000',
+  },
 
   // --- Khalis AI backend routing (prod-required, local defaults in dev) ---
   KHALIS_AI_API: {

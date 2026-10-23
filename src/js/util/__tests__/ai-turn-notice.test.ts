@@ -129,3 +129,9 @@ describe('emptyTurnOffersSupport', () => {
     expect(emptyTurnOffersSupport({ status: 'answered', message: null })).toBe(false);
   });
 });
+
+describe('emptyTurnMessage for statuses that used to leave the pane empty', () => {
+  it('explains the daily limit', () => {
+    expect(emptyTurnMessage({ status: 'rate_limited', message: null })).toMatch(/question limit/);
+  });
+});

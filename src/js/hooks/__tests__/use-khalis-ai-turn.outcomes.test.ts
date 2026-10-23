@@ -120,3 +120,16 @@ describe('useKhalisAiConversation — refusal, error and support outcomes', () =
     expect(result.current.turns[0].supportResources).toMatchObject(support);
   });
 });
+
+describe('a stream that ends without a terminal event', () => {
+  it('ends the turn as an error instead of loading forever', async () => {
+    mockAskTurn.mockImplementationOnce(async () => {
+      // The backend closed the connection after a progress event only.
+    });
+    const { result } = renderHook(() => useKhalisAiConversation());
+    await act(async () => {
+      result.current.start('what is peace?');
+    });
+    expect(result.current.turns[0].status).toBe('error');
+  });
+});
