@@ -22,6 +22,9 @@ import { SEARCH_TYPES } from '@/constants';
 import { isShowAutoScrollRoute } from '@/util';
 import { clickEvent, ACTIONS } from '@/util/analytics';
 import { BetaBadge } from '@/components/BetaBadge';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
+import GenericError from '@/components/GenericError';
+import { TEXTS } from '@/constants';
 
 // Side panels reachable from the shabad-page rail. Search / Khalis AI reuse the
 // existing SearchSidePanel (its two tabs); Gutka / Index are their own panels.
@@ -273,7 +276,9 @@ const BaaniPageLayout: React.FC<BaaniPageLayoutProps> = ({
             onSelect={handleRailSelect}
           />
         )}
-        <SearchSidePanel defaultQuery={defaultQuery} />
+        <ErrorBoundary name="search-panel" resetKey={pathname}>
+          <SearchSidePanel defaultQuery={defaultQuery} />
+        </ErrorBoundary>
         {/* Always mounted so they can slide open (width animation), matching
             the Search / Khalis-AI panel. The close button sits outside
             __clip (which owns the overflow: hidden that clips the fixed-
@@ -298,7 +303,9 @@ const BaaniPageLayout: React.FC<BaaniPageLayoutProps> = ({
           </PrimaryButton>
           <div className="rail-side-panel__clip">
             <div className="rail-side-panel__inner">
-              <SundarGutkaSidePanel tabbed />
+              <ErrorBoundary name="gutka-panel">
+                <SundarGutkaSidePanel tabbed />
+              </ErrorBoundary>
             </div>
           </div>
         </div>
@@ -321,16 +328,42 @@ const BaaniPageLayout: React.FC<BaaniPageLayoutProps> = ({
           </PrimaryButton>
           <div className="rail-side-panel__clip">
             <div className="rail-side-panel__inner">
-              <BaniIndexSidePanel />
+              <ErrorBoundary name="index-panel">
+                <BaniIndexSidePanel />
+              </ErrorBoundary>
             </div>
           </div>
         </div>
         <div className="shabad-page-content">
-          <ShabadSettings />
-          {showMeta && <ShabadMeta />}
-          <ReviewTranslationsBanner />
+          <ErrorBoundary name="shabad-settings">
+            <ShabadSettings />
+          </ErrorBoundary>
+          <ErrorBoundary name="shabad-meta" resetKey={pathname}>
+            {showMeta && <ShabadMeta />}
+          </ErrorBoundary>
+          <ErrorBoundary name="review-banner">
+            <ReviewTranslationsBanner />
+          </ErrorBoundary>
           <div className="shabad-content-viewer">
-            {children}
+            {/* The reading pane fails on its own: the rail, panels and chat
+                stay usable, and Try again mounts it afresh. */}
+            <ErrorBoundary
+              name="reading-pane"
+              resetKey={pathname}
+              fallback={(retry) => (
+                <GenericError
+                  title={TEXTS.GENERIC_ERROR}
+                  description={TEXTS.GENERIC_ERROR_DESCRIPTION}
+                  actions={
+                    <PrimaryButton variant="outline" size="sm" shape="circle" onClick={retry}>
+                      Try again
+                    </PrimaryButton>
+                  }
+                />
+              )}
+            >
+              {children}
+            </ErrorBoundary>
           </div>
         </div>
         {isShowAutoScroll && (

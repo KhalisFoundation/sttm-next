@@ -4,11 +4,16 @@ import React, { useState, useEffect } from 'react';
 import { ThemeProvider, ToastHost } from '@khalisfoundation/sikhi-ui';
 
 import { PothiSyncManager } from '@/components/PothiSyncManager';
+import { reportError } from '@/util/report-error';
+import { clearSavedData } from '@/util/localstorage/clear-saved-data';
 
 // Lazy load all providers to ensure they only run on client
 export function Providers({ children }: { children: React.ReactNode }) {
   const [mounted, setMounted] = useState(false);
   const [ProvidersComponent, setProvidersComponent] = useState<React.ComponentType<{ children: React.ReactNode }> | null>(null);
+  // Set when the providers can't be built: a chunk that failed to download,
+  // or the store throwing while it loads. Without this the page stayed blank.
+  const [bootError, setBootError] = useState<unknown>(null);
 
   // Note: we intentionally do NOT set the "new design" preference just because
   // the user landed here. Opting in is an explicit action — clicking the
@@ -52,8 +57,41 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
       setProvidersComponent(() => AllProviders);
       setMounted(true);
+    }).catch((error: unknown) => {
+      reportError('bootstrap', error);
+      setBootError(error);
     });
   }, []);
+
+  if (bootError !== null) {
+    return (
+      <ThemeProvider defaultTheme="system">
+        <div className="error-message">
+          <div>
+            <h3>ਵਾਹਿਗੁਰੂ! SikhiToTheMax couldn&apos;t start</h3>
+            <section>
+              <p>Part of the app didn&apos;t load. Reloading usually fixes it.</p>
+              <p className="error-message__actions">
+                <button type="button" className="error-message__button" onClick={() => window.location.reload()}>
+                  Reload
+                </button>
+                <button
+                  type="button"
+                  className="error-message__button error-message__button--quiet"
+                  onClick={() => {
+                    clearSavedData();
+                    window.location.reload();
+                  }}
+                >
+                  Clear saved data and reload
+                </button>
+              </p>
+            </section>
+          </div>
+        </div>
+      </ThemeProvider>
+    );
+  }
 
   // ThemeProvider wraps everything including loading state so CSS variables are injected early
   return (

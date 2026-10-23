@@ -1,4 +1,5 @@
 import React from 'react';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { useRouter, usePathname } from 'next/navigation';
 import { useDispatch, useSelector } from 'react-redux';
 import { Sidebar, Icon, DoodleLogo, PrimaryButton, useKeyboardShortcut, type IconName } from '@khalisfoundation/sikhi-ui';
@@ -41,7 +42,7 @@ const navRoutes: NavRoute[] = [
   { icon: 'sundar-gutka', label: 'Help', to: ROUTES.HELP },
 ];
 
-export const AppSidebar = () => {
+const AppSidebarContent = () => {
   const router = useRouter();
   const pathname = usePathname();
   const dispatch = useDispatch();
@@ -138,5 +139,13 @@ export const AppSidebar = () => {
     </Sidebar>
   );
 };
+
+// Rendered outside the page's error screen by every page shell, so it guards
+// itself: a sidebar problem must not blank the page.
+export const AppSidebar = () => (
+  <ErrorBoundary name="app-sidebar">
+    <AppSidebarContent />
+  </ErrorBoundary>
+);
 
 export default AppSidebar;

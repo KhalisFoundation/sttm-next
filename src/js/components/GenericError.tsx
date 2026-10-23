@@ -20,9 +20,11 @@ interface GenericErrorProps {
   description?: React.ReactNode;
   image?: typeof SachKaur | typeof BalpreetSingh;
   showCartoonifiedPages?: boolean;
+  // Buttons under the description, e.g. Retry.
+  actions?: React.ReactNode;
 }
 
-const GenericError = React.memo(({ title, description, image, showCartoonifiedPages }: GenericErrorProps) => {
+const GenericError = React.memo(({ title, description, image, showCartoonifiedPages, actions }: GenericErrorProps) => {
   const { url, alt } = images[image ?? SachKaur];
   return (
     <div className="error-message">
@@ -33,6 +35,7 @@ const GenericError = React.memo(({ title, description, image, showCartoonifiedPa
         ) : (
           <section>{description}</section>
         )}
+        {actions && <div className="error-message__actions">{actions}</div>}
       </div>
       {showCartoonifiedPages &&
         <div>
