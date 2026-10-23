@@ -5,6 +5,7 @@
 import { LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN } from '@/constants';
 import type { Folder } from '@/features/folders/foldersSlice';
 import type { PothiItem } from '@/features/pothi/pothiSlice';
+import { readLocalStorage } from '@/util/localstorage';
 
 // Strip any trailing slash so `${baseUrl}/public/...` can't produce a `//`
 // (a double slash 308-redirects on Vercel, which a preflighted request with an
@@ -13,7 +14,7 @@ const baseUrl = (process.env.KHALIS_USER_STORE_API || 'http://localhost:3500').r
 
 const readToken = (): string | null => {
   if (typeof window === 'undefined') return null;
-  return window.localStorage.getItem(LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN);
+  return readLocalStorage(LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN);
 };
 
 const authHeader = (): Record<string, string> => {

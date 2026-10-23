@@ -1,7 +1,9 @@
-export const getBooleanFromLocalStorage = (key: string, defaultValue: boolean = false): boolean => {
-  if (typeof window === 'undefined') return defaultValue;
+import { readLocalStorage } from './read-localstorage';
 
-  const value = localStorage.getItem(key);
+// Only the string 'true' counts; anything else, including junk, is false
+// unless the key is missing, which gives the default.
+export const getBooleanFromLocalStorage = (key: string, defaultValue: boolean = false): boolean => {
+  const value = readLocalStorage(key);
   if (value === null) return defaultValue;
   return value === 'true';
 };

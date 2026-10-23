@@ -1,19 +1,22 @@
-import { isFalsy } from "../misc";
+import { readLocalStorage } from './read-localstorage';
 
-export const getArrayFromLocalStorage = (key: string, defaultValue: unknown[] = []) => {
-  if (typeof window === 'undefined') return defaultValue;
-
-  const value = localStorage.getItem(key) as string;
-
-  if (isFalsy(value)) {
-    localStorage.setItem(key, JSON.stringify(defaultValue));
-    return defaultValue;
-  }
-
+// A saved JSON array, or the default when the key is missing, isn't JSON, isn't
+// an array, or holds items `isItem` rejects (by default: items of the same type
+// as the default's first item, so a list of language codes stays strings).
+// Never writes: a reader with storage blocked or full must still get defaults.
+export const getArrayFromLocalStorage = <T>(
+  key: string,
+  defaultValue: T[] = [],
+  isItem: (item: unknown) => boolean = (item) =>
+    defaultValue.length === 0 || typeof item === typeof defaultValue[0],
+): T[] => {
+  const value = readLocalStorage(key);
+  if (value === null || value === '') return defaultValue;
   try {
-    return JSON.parse(value);
-  } catch (err) {
-    localStorage.setItem(key, JSON.stringify(defaultValue));
+    const parsed: unknown = JSON.parse(value);
+    if (!Array.isArray(parsed)) return defaultValue;
+    return parsed.filter(isItem) as T[];
+  } catch {
     return defaultValue;
   }
 };

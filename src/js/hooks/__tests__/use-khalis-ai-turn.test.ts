@@ -16,7 +16,7 @@ jest.mock('@/util/khalis-ai-ids', () => ({
   toKhalisShabadId: (id: string) => id,
 }));
 
-import { useKhalisAiConversation } from '../use-khalis-ai-turn';
+import { normaliseStoredTurn, useKhalisAiConversation } from '../use-khalis-ai-turn';
 
 // Every question is served by the new Khalis AI and dispatched immediately. The
 // daily limit is enforced server-side (see khalis-ai-quota) for logged-in and
@@ -130,5 +130,44 @@ describe('useKhalisAiConversation — clears the thread on login/logout', () => 
     expect(result.current.turns).toHaveLength(1);
     expect(mockResetKhalisAiSession).not.toHaveBeenCalled();
     expect(window.localStorage.getItem(AUTH_KEY)).toBe('out');
+  });
+});
+
+describe('normaliseStoredTurn', () => {
+  const base = { id: 't1', question: 'what is hukam?', status: 'answered' };
+
+  it('rebuilds a saved turn with every field checked', () => {
+    const turn = normaliseStoredTurn({
+      ...base,
+      answer: 'Hukam is…',
+      selectedShabadId: 7, // saved as a number once; used to crash `.split`
+      relatedShabadIds: ['12', 13, null],
+      groundedVerseIds: ['5', 6, 'x'],
+      relatedVerseIds: { '12': 99, '13': 'abc', '14': null },
+      thinking: [{ label: 'Searching', stage: 'searching' }, 'junk', { label: 5 }],
+      supportResources: { notice: 'nope' },
+      quota: { limit: 5, remaining: 1, resetsAt: 1 },
+    });
+    expect(turn).toMatchObject({
+      id: 't1',
+      question: 'what is hukam?',
+      status: 'answered',
+      answer: 'Hukam is…',
+      selectedShabadId: '7',
+      relatedShabadIds: ['12', '13'],
+      groundedVerseIds: [5, 6],
+      relatedVerseIds: { '12': '99', '13': 'abc' },
+      thinking: [{ label: 'Searching', stage: 'searching' }],
+      quota: { limit: 5, remaining: 1, resetsAt: 1 },
+    });
+    expect(turn?.supportResources).toBeUndefined();
+  });
+
+  it('drops turns that cannot be shown', () => {
+    expect(normaliseStoredTurn(null)).toBeNull();
+    expect(normaliseStoredTurn({ ...base, question: { text: 'x' } })).toBeNull();
+    expect(normaliseStoredTurn({ ...base, status: 'loading' })).toBeNull();
+    expect(normaliseStoredTurn({ ...base, id: 5 })).toBeNull();
+    expect(normaliseStoredTurn({ ...base, explanation: { summary: 'old shape' } })).toBeNull();
   });
 });

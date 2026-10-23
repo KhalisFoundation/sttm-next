@@ -1,5 +1,6 @@
 import { LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN } from '@/constants';
 import { AppNotification } from '@/features/notifications';
+import { readLocalStorage } from '@/util/localstorage';
 
 // Notifications feed + per-user read tracking live in the khalis-user-store.
 // Strip any trailing slash so `${BASE}/notifications` can't become a double
@@ -17,10 +18,7 @@ export interface NotificationsResponse {
 }
 
 function authHeaders(): Record<string, string> {
-  const token =
-    typeof window !== 'undefined'
-      ? window.localStorage.getItem(LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN)
-      : null;
+  const token = readLocalStorage(LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN);
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 

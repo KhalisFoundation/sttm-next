@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import Script from 'next/script';
 import { GaPageView } from '@/components/GaPageView';
 import { Providers } from './providers';
-import { INITIAL_THEME_SCRIPT } from '../common/constants';
+import { INITIAL_THEME_SCRIPT, STORAGE_FALLBACK_SCRIPT } from '../common/constants';
 import '@khalisfoundation/sikhi-ui/styles.css';
 import '../src/scss/style.scss';
 
@@ -57,6 +57,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: STORAGE_FALLBACK_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: INITIAL_THEME_SCRIPT }} />
         <link rel="preconnect" href="//api.banidb.com" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="//api.banidb.com" />

@@ -1,4 +1,5 @@
 import { LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN } from '@/constants';
+import { readLocalStorage, removeLocalStorage } from './localstorage';
 
 // Where the SSO service sends the browser back once it has torn the session
 // down. `logout=success` is what Layout's processAuth watches for.
@@ -17,8 +18,8 @@ export const LOGOUT_RETURN_PATH = '/?logout=success';
  * out even if the round-trip never completes (offline, SP down, tab closed).
  */
 export const logout = () => {
-  const token = window.localStorage.getItem(LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN);
-  window.localStorage.removeItem(LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN);
+  const token = readLocalStorage(LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN);
+  removeLocalStorage(LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN);
 
   if (!token) {
     // Nothing to tear down server-side — skip the round-trip.

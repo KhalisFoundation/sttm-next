@@ -12,6 +12,7 @@ import { ErrorBoundary } from './ErrorBoundary';
 import { PrimaryButton } from '@khalisfoundation/sikhi-ui';
 import { installGlobalErrorLogging, reportError } from '../util/report-error';
 import { clearSavedData } from '../util/localstorage/clear-saved-data';
+import { writeLocalStorage } from '../util/localstorage';
 import {
   DEFAULT_PAGE_TITLE,
   LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN,
@@ -258,7 +259,7 @@ class Layout extends React.PureComponent<LayoutProps, LayoutState> {
     const logout = params.get('logout');
     // @TODO: use redux to control state of session user
     if (!isFalsy(token)) {
-      window.localStorage.setItem(LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN, token as string);
+      writeLocalStorage(LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN, token as string);
       // Stay on whatever page the SSO round-trip landed on — just drop the
       // one-time `token` param, keeping the rest of the query so the page has
       // its full context back. (The old behaviour force-pushed '/', which is
@@ -270,7 +271,11 @@ class Layout extends React.PureComponent<LayoutProps, LayoutState> {
     }
     // @TODO: use redux to remove user sesssion
     if (logout === 'success') {
-      window.localStorage.removeItem(LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN);
+      try {
+        window.localStorage.removeItem(LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN);
+      } catch {
+        // storage unavailable: nothing was saved
+      }
       router?.push('/');
     }
     return;

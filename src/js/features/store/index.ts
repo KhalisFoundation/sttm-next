@@ -1,10 +1,11 @@
 import { compose, createStore, applyMiddleware, type AnyAction } from 'redux';
 import createDebounce from 'redux-debounced';
 import thunk from 'redux-thunk';
-import { persistStore, persistReducer, createTransform } from 'redux-persist';
+import { persistStore, persistReducer, createTransform, type PersistedState } from 'redux-persist';
 import storage from 'redux-persist/lib/storage';
 
 import type { IShabad } from '@/types/shabad';
+import { FONT_OPTIONS, VISRAAM, SG_BAANIS } from '@/constants';
 import reducer from '../reducers';
 import shortcutsReducer, { type ShortcutsState } from '../shortcuts/shortcutsSlice';
 import searchReducer, { type SearchState } from '../search/searchSlice';
@@ -160,7 +161,8 @@ export const initialState = {
   ),
   fontFamily: getStringFromLocalStorage(
     LOCAL_STORAGE_KEY_FOR_FONT_FAMILY,
-    DEFAULT_FONT_FAMILY
+    DEFAULT_FONT_FAMILY,
+    Object.keys(FONT_OPTIONS)
   ),
   paragraphMode: getBooleanFromLocalStorage(
     LOCAL_STORAGE_KEY_FOR_PARAGRAPH_MODE,
@@ -195,11 +197,13 @@ export const initialState = {
   ),
   visraamSource: getStringFromLocalStorage(
     LOCAL_STORAGE_KEY_FOR_VISRAAM_SOURCE,
-    DEFAULT_VISRAAM_SOURCE
+    DEFAULT_VISRAAM_SOURCE,
+    Object.keys(VISRAAM.SOURCES)
   ),
   visraamStyle: getStringFromLocalStorage(
     LOCAL_STORAGE_KEY_FOR_VISRAAMS_STYLE,
-    DEFAULT_VISRAAM_STYLE
+    DEFAULT_VISRAAM_STYLE,
+    Object.keys(VISRAAM.TYPES)
   ),
   centerAlignGurbani: getBooleanFromLocalStorage(
     LOCAL_STORAGE_KEY_FOR_CENTER_ALIGN_VIEW,
@@ -227,7 +231,8 @@ export const initialState = {
   ),
   sgBaaniLength: getStringFromLocalStorage(
     LOCAL_STORAGE_KEY_FOR_SG_BAANI_LENGTH,
-    DEFAULT_SG_BAANI_LENGTH
+    DEFAULT_SG_BAANI_LENGTH,
+    SG_BAANIS.map((baani) => baani.length)
   ),
   presentVersesPerPage: getNumberFromLocalStorage(
     LOCAL_STORAGE_KEY_FOR_PRESENT_VERSES_PER_PAGE,
@@ -241,7 +246,9 @@ export const initialState = {
   showKeyboardShortcutsPanel: false,
   multipleShabads: getArrayFromLocalStorage(
     LOCAL_STORAGE_KEY_FOR_MULTIPLE_SHABADS,
-    []
+    [],
+    // Saved verses are objects; anything else would crash the multi-view bar.
+    (item) => !!item && typeof item === 'object',
   ),
   showMultiViewPanel: false,
   isSidebarOpen: false,
@@ -287,10 +294,37 @@ export const searchTabIsNotPersisted = createTransform<SearchState, Omit<SearchS
   { whitelist: ['search'] },
 );
 
+// Each persisted slice is laid over the slice's current initial state, so a
+// field added after the reader last visited is filled in instead of missing
+// (redux-persist's default merge replaces the whole slice). Runs on every
+// rehydrate whose stored version is older than PERSIST_VERSION.
+const PERSIST_VERSION = 1;
+const PERSISTED_SLICES = ['shortcuts', 'search', 'folders', 'pothi', 'homepageBackground', 'controllerShortcuts'] as const;
+const INIT_ACTION = { type: '@@sttm/INIT' } as AnyAction;
+export const fillPersistedSlices = (persisted: Record<string, unknown> | undefined) => {
+  if (!persisted || typeof persisted !== 'object') return persisted;
+  const fresh = rootReducer(undefined, INIT_ACTION) as Record<string, unknown>;
+  const filled: Record<string, unknown> = { ...persisted };
+  for (const slice of PERSISTED_SLICES) {
+    const stored = persisted[slice];
+    const initial = fresh[slice];
+    if (stored && typeof stored === 'object' && !Array.isArray(stored) && initial && typeof initial === 'object') {
+      filled[slice] = { ...(initial as object), ...(stored as object) };
+    } else if (stored !== undefined && !(stored && typeof stored === 'object')) {
+      // Junk where an object should be: start that slice afresh.
+      filled[slice] = initial;
+    }
+  }
+  return filled;
+};
+
 const persistConfig = {
   key: 'sttm',
   storage,
-  whitelist: ['shortcuts', 'search', 'folders', 'pothi', 'homepageBackground', 'controllerShortcuts'],
+  version: PERSIST_VERSION,
+  migrate: (state: PersistedState) =>
+    Promise.resolve(fillPersistedSlices(state as Record<string, unknown> | undefined) as PersistedState),
+  whitelist: [...PERSISTED_SLICES],
   transforms: [searchTabIsNotPersisted],
 };
 
