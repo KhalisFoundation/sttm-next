@@ -89,7 +89,7 @@ const RelatedShabads: React.FC<IRelatedShabadsProps> = ({
   return (
     <Fetch url={`${process.env.SYNC_API_URL}related/shabad/${forShabadID}`}>
       {({ data, loading, error }) => {
-        if (loading || error || data.error) {
+        if (loading || error || !Array.isArray(data?.rows)) {
           return null;
         }
 

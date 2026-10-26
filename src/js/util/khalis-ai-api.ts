@@ -7,6 +7,7 @@
 // token) -> POST /chat/turn (ask a question, stream typed SSE events).
 
 import { LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN } from '@/constants';
+import { readLocalStorage } from '@/util/localstorage';
 
 const BASE = '/api/khalis-ai';
 
@@ -21,7 +22,7 @@ function uuid(): string {
 // token just falls back to the anonymous limit.
 export function authHeader(): Record<string, string> {
   if (typeof window === 'undefined') return {};
-  const token = window.localStorage.getItem(LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN);
+  const token = readLocalStorage(LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN);
   return token ? { authorization: `Bearer ${token}` } : {};
 }
 
@@ -114,9 +115,10 @@ function setSessionCsrfToken(token: string | null): void {
   }
 }
 
-async function establishSession(): Promise<string> {
+async function establishSession(signal?: AbortSignal): Promise<string> {
   const csrfRes = await fetch(`${BASE}/sessions/csrf`, {
     credentials: 'same-origin',
+    signal,
   });
   if (!csrfRes.ok) throw new Error(`khalis-ai csrf failed: ${csrfRes.status}`);
   const { csrfToken } = (await csrfRes.json()) as { csrfToken: string };
@@ -130,6 +132,7 @@ async function establishSession(): Promise<string> {
       'idempotency-key': uuid(),
     },
     body: JSON.stringify({ clientRequestId: uuid() }),
+    signal,
   });
   if (!sessionRes.ok) throw new Error(`khalis-ai session failed: ${sessionRes.status}`);
   const snapshot = (await sessionRes.json()) as { csrfToken: string };
@@ -137,8 +140,8 @@ async function establishSession(): Promise<string> {
   return snapshot.csrfToken;
 }
 
-async function ensureSession(): Promise<string> {
-  return sessionCsrfToken ?? establishSession();
+async function ensureSession(signal?: AbortSignal): Promise<string> {
+  return sessionCsrfToken ?? establishSession(signal);
 }
 
 // Drop the cached session so the next turn establishes a brand-new backend
@@ -294,6 +297,43 @@ function postTurn(
   });
 }
 
+// How long the chat waits for the backend before giving up: for the response
+// to start, and then between streamed events. A hung backend used to leave
+// the turn, and the reading pane's skeleton, loading forever.
+export const KHALIS_AI_TIMEOUT_MS =
+  Number(process.env.NEXT_PUBLIC_KHALIS_AI_TIMEOUT_MS) > 0
+    ? Number(process.env.NEXT_PUBLIC_KHALIS_AI_TIMEOUT_MS)
+    : 45_000;
+
+export class KhalisAiTimeoutError extends Error {
+  constructor(stage: 'response' | 'stream') {
+    super(`khalis-ai turn timed out waiting for the ${stage}`);
+    this.name = 'KhalisAiTimeoutError';
+  }
+}
+
+// The caller's signal plus a deadline, as one signal. Built by hand:
+// AbortSignal.any is missing from older Safari.
+function withDeadline(signal: AbortSignal | undefined, ms: number): { signal: AbortSignal; clear: () => void; timedOut: () => boolean } {
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, ms);
+  const onAbort = () => controller.abort();
+  signal?.addEventListener('abort', onAbort, { once: true });
+  if (signal?.aborted) controller.abort();
+  return {
+    signal: controller.signal,
+    clear: () => {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', onAbort);
+    },
+    timedOut: () => timedOut,
+  };
+}
+
 // Ask a question and stream typed events to `onEvent` until the stream closes
 // (terminal event). Re-establishes the session once if the first attempt is
 // rejected on auth (expired session / stale CSRF).
@@ -303,13 +343,24 @@ export async function askTurn(
   signal?: AbortSignal,
   onQuota?: (quota: QuotaInfo) => void,
 ): Promise<void> {
-  let csrf = await ensureSession();
-  let response = await postTurn(question, csrf, signal);
+  // Establishing the session is part of the wait: a hung backend used to
+  // leave that first call pending forever, before any deadline applied.
+  const deadline = withDeadline(signal, KHALIS_AI_TIMEOUT_MS);
+  let response: Response;
+  try {
+    let csrf = await ensureSession(deadline.signal);
+    response = await postTurn(question, csrf, deadline.signal);
 
-  if (response.status === 401 || response.status === 403) {
-    setSessionCsrfToken(null);
-    csrf = await establishSession();
-    response = await postTurn(question, csrf, signal);
+    if (response.status === 401 || response.status === 403) {
+      setSessionCsrfToken(null);
+      csrf = await establishSession(deadline.signal);
+      response = await postTurn(question, csrf, deadline.signal);
+    }
+  } catch (error) {
+    if (deadline.timedOut()) throw new KhalisAiTimeoutError('response');
+    throw error;
+  } finally {
+    deadline.clear();
   }
 
   const quota = readQuota(response);
@@ -337,8 +388,27 @@ async function streamSse(
   const reader = response.body!.getReader();
   const decoder = new TextDecoder();
   let buffer = '';
+  // A stream that goes quiet for the whole timeout is given up on, so the turn
+  // ends as an error instead of loading forever.
+  const readWithTimeout = () =>
+    new Promise<ReadableStreamReadResult<Uint8Array>>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        reader.cancel().catch(() => {});
+        reject(new KhalisAiTimeoutError('stream'));
+      }, KHALIS_AI_TIMEOUT_MS);
+      reader.read().then(
+        (result) => {
+          clearTimeout(timer);
+          resolve(result);
+        },
+        (error) => {
+          clearTimeout(timer);
+          reject(error);
+        },
+      );
+    });
   for (;;) {
-    const { value, done } = await reader.read();
+    const { value, done } = await readWithTimeout();
     buffer += decoder.decode(value, { stream: !done });
     for (;;) {
       const boundary = /\r?\n\r?\n/u.exec(buffer);
@@ -352,11 +422,17 @@ async function streamSse(
         .map((line) => line.slice('data:'.length).trimStart())
         .join('\n');
       if (!data) continue;
+      let event: TurnEvent;
       try {
-        onEvent(JSON.parse(data) as TurnEvent);
+        event = JSON.parse(data) as TurnEvent;
       } catch {
         // Skip malformed frames (e.g. comment/keepalive lines).
+        continue;
       }
+      // A throw while applying an event (a terminal frame missing a field)
+      // ends the turn as an error rather than being swallowed into a turn
+      // that loads forever.
+      onEvent(event);
     }
     if (done) break;
   }
@@ -395,13 +471,22 @@ export async function regenerateTurn(
   onEvent: (event: TurnEvent) => void,
   signal?: AbortSignal,
 ): Promise<void> {
-  let csrf = await ensureSession();
-  let response = await postRegenerate(turnId, expectedTurnVersion, selectedShabadId, csrf, signal);
+  const deadline = withDeadline(signal, KHALIS_AI_TIMEOUT_MS);
+  let response: Response;
+  try {
+    let csrf = await ensureSession(deadline.signal);
+    response = await postRegenerate(turnId, expectedTurnVersion, selectedShabadId, csrf, deadline.signal);
 
-  if (response.status === 401 || response.status === 403) {
-    setSessionCsrfToken(null);
-    csrf = await establishSession();
-    response = await postRegenerate(turnId, expectedTurnVersion, selectedShabadId, csrf, signal);
+    if (response.status === 401 || response.status === 403) {
+      setSessionCsrfToken(null);
+      csrf = await establishSession(deadline.signal);
+      response = await postRegenerate(turnId, expectedTurnVersion, selectedShabadId, csrf, deadline.signal);
+    }
+  } catch (error) {
+    if (deadline.timedOut()) throw new KhalisAiTimeoutError('response');
+    throw error;
+  } finally {
+    deadline.clear();
   }
   if (!response.ok || !response.body) {
     throw new Error(`khalis-ai regenerate failed: ${response.status}`);

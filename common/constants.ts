@@ -8,6 +8,35 @@ export const OFFLINE_COLOR = '#333333';
 
 // Runs in <head> before React hydrates so the first paint uses the same page
 // background that ThemeProvider will apply after it reads localStorage.
+// When the browser blocks storage (private mode, cleared or disallowed site
+// data) merely touching window.localStorage throws, and libraries that read
+// it unguarded (the theme provider, analytics, redux-persist) took the page
+// down. Give the page an in-memory stand-in for this visit instead. Runs
+// before any other script.
+export const STORAGE_FALLBACK_SCRIPT = `(function () {
+  function memoryStorage() {
+    var data = {};
+    return {
+      get length() { return Object.keys(data).length; },
+      key: function (i) { var k = Object.keys(data)[i]; return k === undefined ? null : k; },
+      getItem: function (k) { return Object.prototype.hasOwnProperty.call(data, k) ? data[k] : null; },
+      setItem: function (k, v) { data[String(k)] = String(v); },
+      removeItem: function (k) { delete data[k]; },
+      clear: function () { data = {}; }
+    };
+  }
+  ['localStorage', 'sessionStorage'].forEach(function (name) {
+    var usable = false;
+    try { usable = !!window[name]; } catch (error) { usable = false; }
+    if (usable) return;
+    try {
+      Object.defineProperty(window, name, { configurable: true, value: memoryStorage() });
+    } catch (error) {
+      // Can't replace it: the guarded helpers still fall back to defaults.
+    }
+  });
+})();`;
+
 export const INITIAL_THEME_SCRIPT = `(function () {
   var storedTheme = 'system';
 

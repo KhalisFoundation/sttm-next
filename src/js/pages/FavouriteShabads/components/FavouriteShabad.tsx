@@ -13,6 +13,8 @@ import { IUser } from '@/types/user'
 import convertApiDataToFavoriteShabad from '../utils/convert-api-data-to-favorite-shabad';
 import getFormattedShabads from '@/pages/FavouriteShabads/utils/getFormattedFavShabads';
 import FavouriteBaniCard, { FavouriteBani } from './FavouriteBaniCard';
+import GenericError, { BalpreetSingh } from '@/components/GenericError';
+import { TEXTS } from '@/constants/texts';
 
 const FavouriteShabads = () => {
   const { isLoading: isUserLoading } = useGetUser<IUser>()
@@ -26,6 +28,7 @@ const FavouriteShabads = () => {
   const [banisLoading, setBanisLoading] = useState(true)
   const [shabadsListing, setShabadsListing] = useState<ReturnType<typeof convertApiDataToFavoriteShabad>[]>([])
   const [banisListing, setBanisListing] = useState<FavouriteBani[]>([])
+  const [loadError, setLoadError] = useState(false)
 
   useEffect(() => {
     if (shabadFavourites.length) {
@@ -34,6 +37,11 @@ const FavouriteShabads = () => {
 
       apiClient(url)
         .then(data => {
+          // apiClient resolves to undefined when the request failed.
+          if (!data || typeof data !== 'object') {
+            setLoadError(true)
+            return
+          }
           let shabadsArray: ReturnType<typeof convertApiDataToFavoriteShabad>[] = []
           if (isKeyExists(data, 'shabadIds')) {
             // Multiple ids: shabads come back in a `shabads` array.
@@ -45,7 +53,9 @@ const FavouriteShabads = () => {
             shabadsArray.push(convertApiDataToFavoriteShabad(formatted))
           }
           setShabadsListing(shabadsArray)
-        }).finally(() => {
+        })
+        .catch(() => setLoadError(true))
+        .finally(() => {
           setShabadsLoading(false);
         })
     } else {
@@ -81,6 +91,15 @@ const FavouriteShabads = () => {
 
   if (isUserLoading) {
     return <SearchResultsSkeleton label="Loading favourite Shabads" />
+  }
+  if (loadError) {
+    return (
+      <GenericError
+        title={TEXTS.LOAD_ERROR}
+        description={TEXTS.LOAD_ERROR_DESCRIPTION}
+        image={BalpreetSingh}
+      />
+    )
   }
 
   // Look up prepared card data by id so we can render `favourites` in DB order.

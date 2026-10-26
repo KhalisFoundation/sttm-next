@@ -18,6 +18,7 @@ import {
 import { IMultipleShabadsProps } from '@/types/multiple-shabads';
 import { RemoveShabadButton } from '../RemoveShabadButton';
 import { useEscapeKeyEventHandler } from '@/hooks';
+import { newId } from '@/util/misc/new-id';
 
 // Helpers — make the union easier to render without sprinkling
 // `type === 'bani'` checks across the JSX.
@@ -89,7 +90,7 @@ const MultipleShabadsDisplay: React.FC = () => {
     e.preventDefault();
     const trimmed = saveName.trim();
     if (!trimmed) return;
-    const folderId = crypto.randomUUID();
+    const folderId = newId();
     dispatch(addPothiFolder({ id: folderId, name: trimmed }));
     sortableState.forEach((entry) => {
       if (isBaniItem(entry)) {

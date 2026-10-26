@@ -44,7 +44,9 @@ export async function POST(request: NextRequest) {
         node_env: process.env.APP_ENV || undefined, }),
     });
     const data = await response.json();
-    return NextResponse.json(data);
+    // The upstream status travels with the body: a failure must not read as a
+    // success to the page.
+    return NextResponse.json(data, { status: response.status });
   } catch (error) {
     console.error('AI translation error:', error);
     return NextResponse.json(

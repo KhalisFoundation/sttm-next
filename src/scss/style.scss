@@ -136,6 +136,27 @@ select {
     padding: 5vh 2vw;
   }
 
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sui-spacing-2);
+    margin-top: var(--sui-spacing-3);
+  }
+
+  &__button {
+    font: inherit;
+    padding: var(--sui-spacing-1) var(--sui-spacing-3);
+    border-radius: var(--sui-radii-full, 999px);
+    border: 1px solid var(--sui-semantic-border-default, currentColor);
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+
+    &--quiet {
+      opacity: 0.8;
+    }
+  }
+
   @media screen and (max-width: 500px) {
     flex-direction: column-reverse;
 

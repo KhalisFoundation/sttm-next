@@ -1,12 +1,13 @@
 import createClient, { Middleware } from 'openapi-fetch';
 import { LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN } from '@/constants';
 import type { paths } from './types.gen';
+import { readLocalStorage } from '@/util/localstorage';
 
 // Bearer token read from the same localStorage key the app uses elsewhere
 // (set on SSO callback by `processAuth` in Layout.tsx).
 const readToken = (): string | null => {
   if (typeof window === 'undefined') return null;
-  return window.localStorage.getItem(LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN);
+  return readLocalStorage(LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN);
 };
 
 // Inject Authorization on every request when a token is present. Endpoints

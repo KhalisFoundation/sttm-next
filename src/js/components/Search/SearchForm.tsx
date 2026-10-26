@@ -14,6 +14,7 @@ import {
   SEARCH_TYPES_NOT_ALLOWED_KEYS,
   SOURCES_WITH_ANG,
   toSearchSource,
+  toSearchType,
   DEFAULT_SEARCH_WRITER,
   DEFAULT_SEARCH_WRITERS,
   DEFAULT_SEARCH_RAAG,
@@ -22,6 +23,9 @@ import {
 import {
   getNumberFromLocalStorage,
   getBooleanFromLocalStorage,
+  readLocalStorage,
+  writeLocalStorage,
+  removeLocalStorage,
   clickEvent,
   errorEvent,
   ACTIONS,
@@ -116,25 +120,24 @@ export default class SearchForm extends React.PureComponent<
     displayGurmukhiKeyboard: false,
     query: this.props.defaultQuery ?? '',
     shouldSubmit: false,
-    type:
-      this.props.defaultType ||
-      getNumberFromLocalStorage(
-        LOCAL_STORAGE_KEY_FOR_SEARCH_TYPE,
-        DEFAULT_SEARCH_TYPE
-      ),
+    type: toSearchType(
+      this.props.defaultType ??
+        getNumberFromLocalStorage(LOCAL_STORAGE_KEY_FOR_SEARCH_TYPE, DEFAULT_SEARCH_TYPE),
+      DEFAULT_SEARCH_TYPE,
+    ),
     source: toSearchSource(
-      this.props.defaultSource || localStorage.getItem(LOCAL_STORAGE_KEY_FOR_SEARCH_SOURCE),
+      this.props.defaultSource || readLocalStorage(LOCAL_STORAGE_KEY_FOR_SEARCH_SOURCE),
       DEFAULT_SEARCH_SOURCE,
     ),
     writer: String(
       this.props.defaultWriter ||
-        localStorage.getItem(LOCAL_STORAGE_KEY_FOR_SEARCH_WRITER) ||
+        readLocalStorage(LOCAL_STORAGE_KEY_FOR_SEARCH_WRITER) ||
         DEFAULT_SEARCH_WRITER,
     ),
     writers: DEFAULT_SEARCH_WRITERS as Writer[],
     raag:
       this.props.defaultRaag ||
-      localStorage.getItem(LOCAL_STORAGE_KEY_FOR_SEARCH_RAAG) ||
+      readLocalStorage(LOCAL_STORAGE_KEY_FOR_SEARCH_RAAG) ||
       DEFAULT_SEARCH_RAAG,
     raags: DEFAULT_SEARCH_RAAGS as Raag[],
     isSourceChanged: false,
@@ -496,7 +499,7 @@ export default class SearchForm extends React.PureComponent<
       () => {
         clickEvent({ action: ACTIONS.SEARCH_SOURCE, label: this.state.source });
         clickEvent({ action: ACTIONS.FILTERS_CHANGED, label: `source:${this.state.source}` });
-        localStorage.setItem(
+        writeLocalStorage(
           LOCAL_STORAGE_KEY_FOR_SEARCH_SOURCE,
           this.state.source
         );
@@ -555,11 +558,11 @@ export default class SearchForm extends React.PureComponent<
           this.currentPlaceholderIndex = 0;
 
           clickEvent({ action: ACTIONS.SEARCH_TYPE, label: newSearchType });
-          localStorage.setItem(
+          writeLocalStorage(
             LOCAL_STORAGE_KEY_FOR_SEARCH_TYPE,
             String(newSearchType)
           );
-          localStorage.setItem(
+          writeLocalStorage(
             LOCAL_STORAGE_KEY_FOR_SEARCH_SOURCE,
             this.state.source
           );
@@ -584,7 +587,7 @@ export default class SearchForm extends React.PureComponent<
       () => {
         clickEvent({ action: ACTIONS.SEARCH_WRITER, label: this.state.writer });
         clickEvent({ action: ACTIONS.FILTERS_CHANGED, label: `writer:${this.state.writer}` });
-        localStorage.setItem(
+        writeLocalStorage(
           LOCAL_STORAGE_KEY_FOR_SEARCH_WRITER,
           String(this.state.writer)
         );
@@ -607,7 +610,7 @@ export default class SearchForm extends React.PureComponent<
       () => {
         clickEvent({ action: ACTIONS.SEARCH_RAAG, label: this.state.raag });
         clickEvent({ action: ACTIONS.FILTERS_CHANGED, label: `raag:${this.state.raag}` });
-        localStorage.setItem(
+        writeLocalStorage(
           LOCAL_STORAGE_KEY_FOR_SEARCH_RAAG,
           this.state.raag
         );
@@ -633,12 +636,12 @@ export default class SearchForm extends React.PureComponent<
       },
       () => {
         clickEvent({ action: ACTIONS.FILTERS_CLEARED, label: `type:${this.state.type},source:${this.state.source}` });
-        localStorage.setItem(
+        writeLocalStorage(
           LOCAL_STORAGE_KEY_FOR_SEARCH_SOURCE,
           this.state.source
         );
-        localStorage.removeItem(LOCAL_STORAGE_KEY_FOR_SEARCH_WRITER);
-        localStorage.removeItem(LOCAL_STORAGE_KEY_FOR_SEARCH_RAAG);
+        removeLocalStorage(LOCAL_STORAGE_KEY_FOR_SEARCH_WRITER);
+        removeLocalStorage(LOCAL_STORAGE_KEY_FOR_SEARCH_RAAG);
       }
     );
   };
@@ -668,7 +671,7 @@ export default class SearchForm extends React.PureComponent<
       () => {
         this.currentPlaceholderIndex = 0;
         // Save to localStorage
-        localStorage.setItem(
+        writeLocalStorage(
           LOCAL_STORAGE_KEY_FOR_AUTO_DETECT_GURMUKHI,
           this.state.autoDetectGurmukhi.toString()
         );

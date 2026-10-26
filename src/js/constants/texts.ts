@@ -39,11 +39,22 @@ export const TEXTS = {
   INDEX_SECTION: 'the index page',
   GENERIC_ERROR: `ਵਾਹਿਗੁਰੂ! Something isn't working correctly`,
   GENERIC_ERROR_DESCRIPTION: `This is really unusual. Try <a href="https://www.thewindowsclub.com/clear-cache-cookies-specific-website" target="_blank" rel="noreferrer nofollow">clearing your cache</a>. If you still face the issue, you may want to hit the Feedback button at the bottom of this page, and report this issue to our team to fix it.`,
+  OFFLINE_BANNER: `You're offline. What's already on this page stays; anything new will load once you're back online.`,
+  ASK_PROMPT: `Ask Khalis AI a question in the panel, and the Shabad it answers from will open here.`,
+  ASK_ANSWERED_WITHOUT_SHABAD: `Khalis AI answered in the panel. Ask about a Shabad and it will open here.`,
+  LOAD_ERROR: `ਵਾਹਿਗੁਰੂ! We couldn't load this page`,
+  LOAD_ERROR_DESCRIPTION: `BaniDB didn't answer the way we expected. This usually passes in a moment; please try again.`,
   TIMEOUT_ERROR: `ਵਾਹਿਗੁਰੂ! Network connection timed out`,
   TIMEOUT_ERROR_DESCRIPTION: `This usually happens when your internet connection is either down or very slow. Try connecting sometime later?`,
   GO_TO_SHABAD: 'Go to Shabad',
   HUKAMNAMA: 'Daily Hukamnama',
   HUKAMNAMA_HEADING: 'Daily Hukamnama Sri Harmandir Sahib, Amritsar',
+  SHABAD_NOT_FOUND: `Sorry, we couldn't find that Shabad.`,
+  SHABAD_NOT_FOUND_DESCRIPTION: (id: string) =>
+    `"${id}" isn't a Shabad we know. Check the link, or search for the Shabad instead.`,
+  BAANI_NOT_FOUND: `Sorry, we couldn't find that Bani.`,
+  BAANI_NOT_FOUND_DESCRIPTION: (name: string) =>
+    `There is no Bani called "${name}" in Sundar Gutka. Pick one from the Sundar Gutka page.`,
   ANG_NOT_FOUND: `Sorry, we couldn't find the requested ang (page).`,
   ANG_NOT_FOUND_DESCRIPTION: (ang: string, source: string) =>
     `Ang (page) "${ang}" was not found in "${source}". Make sure ang (page) ${ang} is actually present in the selected source. If you still cannot find your shabad, head over to `,
@@ -133,6 +144,7 @@ export const TEXTS = {
     APPROPRIATENESS: 'Spirtual/Interpretive Appropriateness',
     FEEDBACK: 'Additional comments (optional)',
     MISSING_RATING_ERROR: 'Please rate all categories before submitting.',
+    SUBMIT_ERROR: "We couldn't send your review. Please try again in a moment.",
     SUBMIT_FEEDBACK: 'Submit Feedback',
   },
   VERSE_REVIEW_OPTIONS: {

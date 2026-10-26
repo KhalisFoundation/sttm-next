@@ -93,10 +93,10 @@ const SearchResult: React.FC<IShabadResultProps> = ({
     .map((lang: string) => {
       try {
         const text = transliterationMap[lang]?.(shabad);
-        return text ? { language: lang, text } : null;
+        return text ? { language: lang, text: text as string } : null;
       } catch { return null; }
     })
-    .filter(Boolean);
+    .filter((item): item is NonNullable<typeof item> => item !== null);
 
   const cardTranslations = translationLanguages
     .map((lang: string) => {
@@ -109,7 +109,7 @@ const SearchResult: React.FC<IShabadResultProps> = ({
         return { language: lang, text: String(result) };
       } catch { return null; }
     })
-    .filter(Boolean);
+    .filter((item): item is NonNullable<typeof item> => item !== null);
 
   return (
     <li className="search-result">

@@ -6,6 +6,7 @@ import {
   markNotificationsRead,
   NotificationView,
 } from '@/util/notifications-api';
+import { readLocalStorage } from '@/util/localstorage';
 
 export type { NotificationView };
 
@@ -16,9 +17,7 @@ const QUERY_KEY = ['khalis-notifications'];
 // on this one). Sorting is done server-side (newest-first).
 export function useNotifications() {
   const queryClient = useQueryClient();
-  const hasToken =
-    typeof window !== 'undefined' &&
-    !!window.localStorage.getItem(LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN);
+  const hasToken = readLocalStorage(LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN) !== null;
 
   const { data } = useQuery({
     queryKey: QUERY_KEY,

@@ -39,6 +39,8 @@ jest.mock('@sttm/banidb', () => ({
 }));
 
 jest.mock('react-redux', () => ({
+  // GenericError (now rendered by this page's not-found/error paths) is connected.
+  connect: () => (component: unknown) => component,
   useSelector: (selector: (state: unknown) => unknown) =>
     selector({ larivaarAssist: false, visraams: false }),
 }));

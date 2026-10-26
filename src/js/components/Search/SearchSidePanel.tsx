@@ -172,10 +172,10 @@ const SidePanelSearchContent: React.FC<{
               .map((lang: string) => {
                 try {
                   const text = transliterationMap[lang]?.(s.raw);
-                  return text ? { language: lang, text } : null;
+                  return text ? { language: lang, text: text as string } : null;
                 } catch { return null; }
               })
-              .filter(Boolean)}
+              .filter((item): item is NonNullable<typeof item> => item !== null)}
             translations={translationLanguages
               .map((lang: string) => {
                 try {
@@ -185,7 +185,7 @@ const SidePanelSearchContent: React.FC<{
                   return { language: lang, text: String(result) };
                 } catch { return null; }
               })
-              .filter(Boolean)}
+              .filter((item): item is NonNullable<typeof item> => item !== null)}
             source={s.sourceName || ''}
             ang={s.ang || ''}
             writer={s.writerName || ''}

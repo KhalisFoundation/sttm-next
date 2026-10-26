@@ -1,4 +1,5 @@
-import { useEffect } from 'react';
+import React, { useEffect } from 'react';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { useSelector, useDispatch } from 'react-redux';
 import { SET_ERROR } from '@/features/actions';
 import { showToast } from '@/util';
@@ -7,7 +8,7 @@ import { showToast } from '@/util';
 // from disparate handlers via `dispatch({ type: SET_ERROR, payload })`;
 // this surfaces them as a top-right error toast and clears the slice
 // once the toast is up so the same error doesn't fire twice.
-export const Notifier = () => {
+const NotifierContent = () => {
   const error = useSelector((state: { error?: { title?: string } }) => state.error);
   const dispatch = useDispatch();
 
@@ -23,3 +24,10 @@ export const Notifier = () => {
 
   return null;
 };
+
+// Same as AppSidebar: rendered outside the page's error screen, guards itself.
+export const Notifier = () => (
+  <ErrorBoundary name="notifier">
+    <NotifierContent />
+  </ErrorBoundary>
+);

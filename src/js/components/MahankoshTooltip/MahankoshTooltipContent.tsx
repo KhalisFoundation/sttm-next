@@ -25,8 +25,9 @@ export const MahankoshTooltipContent: React.FC<Props> = ({ word }) => {
     );
   }
 
-  if (data && data.length > 0) {
-    const { wordUni, definitionUni } = data[0];
+  const entry = Array.isArray(data) ? data[0] : null;
+  if (entry && typeof entry.definitionUni === 'string') {
+    const { wordUni, definitionUni } = entry;
     const definition = definitionUni.length > 300
       ? definitionUni.substring(0, 300) + '...'
       : definitionUni;

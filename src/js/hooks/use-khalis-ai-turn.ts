@@ -191,8 +191,9 @@ function applyTurnEvent(
         // A new answer (a regeneration) is unrated.
         feedback: null,
         selectedShabadId:
-          toBanidbShabadId(event.data.selectedShabad.shabadId) ??
-          getState().selectedShabadId,
+          (event.data.selectedShabad?.shabadId
+            ? toBanidbShabadId(event.data.selectedShabad.shabadId)
+            : null) ?? getState().selectedShabadId,
         groundedVerseIds: answerVerseIds(
           event.data.answerVerses as AnswerVerse[] | undefined,
         ),
@@ -252,6 +253,9 @@ export async function runKhalisAiTurn(
       signal,
       (quota: QuotaInfo) => emit({ quota }),
     );
+    // The stream closed without a terminal event: the turn can't stay
+    // loading, so it ends as an error the reader can retry.
+    if (state.status === 'loading' && !signal?.aborted) emit({ status: 'error', stage: null });
   } catch (err) {
     if (signal?.aborted) return;
     if (err instanceof KhalisAiQuotaError) {
@@ -296,6 +300,7 @@ export async function runKhalisAiRegeneration(
   } catch {
     if (!signal?.aborted) emit({ status: 'error', stage: null });
   }
+  if (state.status === 'loading' && !signal?.aborted) emit({ status: 'error', stage: null });
 }
 
 // One question + its live turn state, as one entry in the conversation thread.
@@ -406,32 +411,108 @@ function isTerminalStatus(status: KhalisAiStatus): boolean {
   );
 }
 
+const str = (value: unknown): string | null => (typeof value === 'string' ? value : null);
+const strOrNumber = (value: unknown): string | null =>
+  typeof value === 'string' ? value : typeof value === 'number' ? String(value) : null;
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  !!value && typeof value === 'object' && !Array.isArray(value);
+
+// Crisis support as stored, or nothing: the notice renders heading and
+// resources directly, so a half-saved object would throw on every reload.
+function toSupportResources(value: unknown): SupportResources | undefined {
+  if (!isRecord(value) || !isRecord(value.notice) || !Array.isArray(value.resources)) return undefined;
+  const notice = value.notice;
+  if (typeof notice.heading !== 'string') return undefined;
+  const resources = value.resources.filter(
+    (r): r is SupportResources['resources'][number] =>
+      isRecord(r) && typeof r.id === 'string' && typeof r.label === 'string' && typeof r.action === 'string',
+  );
+  return {
+    detection: str(value.detection) ?? 'structured_safety',
+    explicitLocale: str(value.explicitLocale),
+    notice: {
+      heading: notice.heading,
+      immediateDanger: str(notice.immediateDanger) ?? '',
+      professionalHelp: str(notice.professionalHelp) ?? '',
+    },
+    resources,
+    resourceVersion: str(value.resourceVersion) ?? '',
+  };
+}
+
+/**
+ * A saved turn rebuilt field by field, or null when it can't be shown. Storage
+ * is writable by anything on the origin and outlives releases, so every field
+ * the UI reads is checked here rather than trusted: a stale or hand-edited
+ * thread must never crash the page (one did, on a shabad id saved as a number).
+ */
+export function normaliseStoredTurn(value: unknown): ConversationTurn | null {
+  if (!isRecord(value)) return null;
+  const id = str(value.id);
+  const question = str(value.question);
+  const status = value.status;
+  // Only turns that reached a terminal state before the page unloaded: a
+  // half-streamed 'loading' turn would show a stuck typing bubble on reload.
+  if (!id || question === null || typeof status !== 'string' || !isTerminalStatus(status as KhalisAiStatus)) {
+    return null;
+  }
+  const explanation = value.explanation ? toShabadExplanation(value.explanation) : null;
+  // An explanation saved under an old schema normalises to nothing the preview
+  // can show, so that turn is dropped rather than restored.
+  if (value.explanation && !explanation?.teaching && !explanation?.passages.length) return null;
+  const supportResources = toSupportResources(value.supportResources);
+  const quota = isRecord(value.quota) ? (value.quota as unknown as QuotaInfo) : null;
+  const feedback = isRecord(value.feedback) ? (value.feedback as TurnFeedback) : null;
+  const turn: ConversationTurn = {
+    ...INITIAL,
+    id,
+    question,
+    status: status as KhalisAiStatus,
+    stage: (str(value.stage) as TurnStage | null) ?? null,
+    answer: str(value.answer),
+    selectedShabadId: strOrNumber(value.selectedShabadId),
+    relatedShabadIds: Array.isArray(value.relatedShabadIds)
+      ? value.relatedShabadIds.map(strOrNumber).filter((v): v is string => v !== null)
+      : [],
+    message: str(value.message),
+    code: str(value.code),
+    retryable: typeof value.retryable === 'boolean' ? value.retryable : undefined,
+    groundedVerseIds: Array.isArray(value.groundedVerseIds)
+      ? value.groundedVerseIds.map(Number).filter((n) => Number.isFinite(n))
+      : [],
+    groundedVerseId: typeof value.groundedVerseId === 'number' ? value.groundedVerseId : null,
+    turnId: str(value.turnId),
+    turnVersion: typeof value.turnVersion === 'number' ? value.turnVersion : null,
+    auditTraceId: str(value.auditTraceId),
+    feedback,
+    relatedVerseIds: isRecord(value.relatedVerseIds)
+      ? Object.fromEntries(
+          Object.entries(value.relatedVerseIds).flatMap(([k, v]) => {
+            const id2 = strOrNumber(v);
+            return id2 === null ? [] : [[k, id2]];
+          }),
+        )
+      : {},
+    quota,
+    thinking: Array.isArray(value.thinking)
+      ? value.thinking.filter(
+          (step): step is ThinkingStep => isRecord(step) && typeof step.label === 'string' && typeof step.stage === 'string',
+        )
+      : [],
+  };
+  if (explanation) turn.explanation = explanation;
+  if (supportResources) turn.supportResources = supportResources;
+  return turn;
+}
+
 function loadStoredTurns(): ConversationTurn[] {
   try {
     if (typeof window === 'undefined') return [];
     const raw = window.localStorage.getItem(CONVERSATION_STORAGE_KEY);
     if (!raw) return [];
-    const parsed = JSON.parse(raw) as ConversationTurn[];
+    const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    // Keep only turns that reached a terminal state before the page unloaded —
-    // a half-streamed 'loading' turn would show a stuck typing bubble on reload.
-    // Normalize the array/map fields a thread stored before they existed won't
-    // have: the UI reads them directly (e.g. groundedVerseIds.map,
-    // relatedShabadIds.filter), so a missing field would crash the answer card.
-    return parsed
-      .filter((t) => t && typeof t.id === 'string' && isTerminalStatus(t.status))
-      .map((t) => ({
-        ...t,
-        thinking: Array.isArray(t.thinking) ? t.thinking : [],
-        groundedVerseIds: Array.isArray(t.groundedVerseIds) ? t.groundedVerseIds : [],
-        relatedShabadIds: Array.isArray(t.relatedShabadIds) ? t.relatedShabadIds : [],
-        relatedVerseIds: t.relatedVerseIds ?? {},
-        ...(t.explanation ? { explanation: toShabadExplanation(t.explanation) } : {}),
-      }))
-      // An explanation saved under the old schema (summary / verses /
-      // key_takeaways) normalises to nothing the preview can show, so that
-      // turn is dropped rather than restored.
-      .filter((t) => !t.explanation || t.explanation.teaching || t.explanation.passages.length);
+    return parsed.map(normaliseStoredTurn).filter((t): t is ConversationTurn => t !== null);
   } catch {
     return [];
   }

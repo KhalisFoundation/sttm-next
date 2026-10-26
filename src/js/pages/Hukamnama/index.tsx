@@ -8,7 +8,7 @@ const Hukamnama = ({ date }: { date?: string }) => {
   const url = buildApiUrl({ hukam: date as unknown as number, API_URL: process.env.API_URL });
 
   return (
-    <PageLoader url={url}>
+    <PageLoader url={url} errorBodyIsData>
       {({ loading, data }) => (loading ? <Stub /> : <Layout data={data} />)}
     </PageLoader>
   );

@@ -4,11 +4,12 @@ import { showToast } from '@/util';
 import { clickEvent, ACTIONS } from '@/util/analytics';
 import { khalisUserStore } from '@/util/api/khalis-user-store';
 import type { components } from '@/util/api/khalis-user-store';
+import { readLocalStorage } from '@/util/localstorage';
 
 type FavoriteShabad = components['schemas']['FavoriteShabad'];
 
 function getToken() {
-  return window.localStorage.getItem(LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN);
+  return readLocalStorage(LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN);
 }
 
 const queryKey = () => ['favourite-shabads', getToken()];
@@ -16,6 +17,9 @@ const queryKey = () => ['favourite-shabads', getToken()];
 function useFavouriteShabads(): FavoriteShabad[] {
   const { data } = useQuery({
     queryKey: queryKey(),
+    // Signed-out readers have no favourites to fetch; every shabad and search
+    // page used to fire this and retry a 401 three times.
+    enabled: getToken() !== null,
     queryFn: async () => {
       const { data: rows, error, response } = await khalisUserStore.GET('/favorite-shabads');
       if (response.status === 401) {

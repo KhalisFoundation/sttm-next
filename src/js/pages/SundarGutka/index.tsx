@@ -9,6 +9,9 @@ import { useSundarGutka } from './use-sundar-gutka';
 import { pageView } from '@/util/analytics';
 import { ROUTES } from '@/routes';
 import { baaniNameToIdMapper } from './utils';
+import { safeDecodeURIComponent as decodeURIComponentSafe } from '@/util/url/safe-decode';
+import GenericError, { BalpreetSingh } from '@/components/GenericError';
+import { TEXTS } from '@/constants/texts';
 
 const SundarGutka: React.FC = () => {
   const pathname = usePathname();
@@ -51,6 +54,13 @@ const SundarGutka: React.FC = () => {
         )
       ) : isSundarGutkaHome ? (
         <FolderGrid />
+      ) : baanies?.length && baaniId === undefined ? (
+        // The list loaded and no Bani has this name or id.
+        <GenericError
+          title={TEXTS.BAANI_NOT_FOUND}
+          description={TEXTS.BAANI_NOT_FOUND_DESCRIPTION(decodeURIComponentSafe(baaniIdOrName))}
+          image={BalpreetSingh}
+        />
       ) : (
         <RenderShabads sundarGutkaBaaniId={baaniId} />
       )}

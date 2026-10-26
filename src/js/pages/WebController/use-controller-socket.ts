@@ -199,7 +199,14 @@ export function useControllerSocket({
 
         const ns = data.namespaceString;
         const ioFactory = (window as unknown as SocketWindow).io;
-        if (!ns || typeof ioFactory !== 'function') return;
+        if (!ns || typeof ioFactory !== 'function') {
+          // The socket library didn't load: say so instead of spinning.
+          setError(new Error('socket unavailable'));
+          setCodeError(true);
+          setConnected(false);
+          setLoading(false);
+          return;
+        }
 
         const newSocket = ioFactory(`${process.env.SYNC_API_URL}${ns}`);
         rawSocketRef.current = newSocket;

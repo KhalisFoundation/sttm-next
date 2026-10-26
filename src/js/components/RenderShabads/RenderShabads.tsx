@@ -7,6 +7,9 @@ import ShabadSkeleton from '@/pages/Shabad/ShabadSkeleton';
 import { pageView } from '../../util/analytics';
 import { getBaaniUrl, getRouteValue, getPageView, getGurbani } from './utils';
 import { routes } from './constants';
+import GenericError, { BalpreetSingh } from '../GenericError';
+import { PrimaryButton } from '@khalisfoundation/sikhi-ui';
+import { TEXTS } from '@/constants/texts';
 
 interface IRenderShabadsProps {
   sundarGutkaBaaniId?: string | number;
@@ -33,11 +36,40 @@ export const RenderShabads: React.FC<IRenderShabadsProps> = ({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [pageViewUrl]);
 
+  // The Amrit Keertan API takes a numeric id; anything else in the URL is a
+  // bad link. (A Sundar Gutka slug is mapped to its id by the page.)
+  if (shabadId !== undefined && !/^\d+$/.test(shabadId)) {
+    return (
+      <GenericError
+        title={TEXTS.SHABAD_NOT_FOUND}
+        description={TEXTS.SHABAD_NOT_FOUND_DESCRIPTION(String(id))}
+        image={BalpreetSingh}
+      />
+    );
+  }
+
   return (
     <Fetch url={`${baaniUrl}`}>
-      {({ data, loading }) => {
+      {({ data, loading, error, refetch }) => {
         if (loading) {
           return <ShabadSkeleton label="Loading Gurbani" shabadCount={1} />;
+        }
+        // A failed request, or a body without verses: an error with Retry,
+        // not a throw that took the whole page down.
+        if (error || !Array.isArray(data?.verses)) {
+          const timedOut = error instanceof Error && error.message === TEXTS.TIMEOUT_ERROR;
+          return (
+            <GenericError
+              title={timedOut ? TEXTS.TIMEOUT_ERROR : TEXTS.LOAD_ERROR}
+              description={timedOut ? TEXTS.TIMEOUT_ERROR_DESCRIPTION : TEXTS.LOAD_ERROR_DESCRIPTION}
+              image={BalpreetSingh}
+              actions={
+                <PrimaryButton variant="outline" size="sm" shape="circle" onClick={refetch}>
+                  Try again
+                </PrimaryButton>
+              }
+            />
+          );
         }
 
         return (

@@ -212,13 +212,21 @@ const Sync: React.FC = () => {
           safeSet(setConnected, false);
         } else {
           const { namespaceString: ns } = respData;
+          const io = (window as unknown as { io?: (url: string) => { on: (event: string, cb: (d: unknown) => void) => void } }).io;
+          // No socket library (its script failed to load) means no connection,
+          // not a "connected" screen that waits forever.
+          if (io === undefined) {
+            errorEvent({ action: ACTIONS.SYNC_CONNECT_FAILED, label: `${code}:no-socket` });
+            safeSet(setError, TEXTS.SYNC_ERROR);
+            safeSet(setConnected, false);
+            return;
+          }
           clickEvent({ action: ACTIONS.SYNC_CONNECTED, label: ns });
           safeSet(setConnected, true);
           safeSet(setNamespaceString, ns);
 
           saveToLocalStorage(LOCAL_STORAGE_KEY_FOR_SYNC_CODE, code);
 
-          const io = (window as unknown as { io?: (url: string) => { on: (event: string, cb: (d: unknown) => void) => void } }).io;
           if (io !== undefined) {
             const socket = io(`${process.env.SYNC_API_URL}${ns}`);
             socketRef.current = socket;

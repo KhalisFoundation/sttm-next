@@ -7,6 +7,9 @@ import '@testing-library/jest-dom';
 jest.mock('@/util', () => ({
   getNumberFromLocalStorage: jest.fn(),
   getBooleanFromLocalStorage: jest.fn(),
+  readLocalStorage: jest.requireActual('@/util/localstorage').readLocalStorage,
+  writeLocalStorage: jest.requireActual('@/util/localstorage').writeLocalStorage,
+  removeLocalStorage: jest.requireActual('@/util/localstorage').removeLocalStorage,
   clickEvent: jest.fn(),
   errorEvent: jest.fn(),
   ACTIONS: {
@@ -43,6 +46,7 @@ jest.mock('@/constants', () => {
     SOURCES: { all: 'All Sources', G: 'Guru Granth Sahib', D: 'Dasam Granth' },
     SOURCES_WITH_ANG: { G: 'Guru Granth Sahib', D: 'Dasam Granth', B: 'Bhai Gurdas', A: 'Amrit Keertan', S: 'S', N: 'N' },
     toSearchSource: jest.requireActual('@/constants/misc').toSearchSource,
+    toSearchType: jest.requireActual('@/constants/misc').toSearchType,
     LOCAL_STORAGE_KEY_FOR_SEARCH_SOURCE: 'searchSource',
     LOCAL_STORAGE_KEY_FOR_SEARCH_TYPE: 'searchType',
     LOCAL_STORAGE_KEY_FOR_SEARCH_WRITER: 'searchWriter',

@@ -33,6 +33,8 @@ interface ViewerResponse {
   baniInfo?: unknown;
   shabadInfo?: unknown;
   ceremonyInfo?: unknown;
+  // The fetch for what the sangat pushed failed; shown instead of a spinner.
+  error?: boolean;
 }
 interface ViewerState {
   response: ViewerResponse | null;
@@ -49,20 +51,23 @@ export default class Viewer extends React.PureComponent<ViewerProps, ViewerState
     Promise.resolve(this.setState({ response: null }))
       .then(() => fetch(buildApiUrl({ id, API_URL: process.env.API_URL })))
       .then(r => r.json())
-      .then(res => this.setState({ response: res }));
+      .then(res => this.setState({ response: res }))
+      .catch(() => this.setState({ response: { error: true } }));
 
 
   _fetchBani = (id: number | undefined) =>
     Promise.resolve(this.setState({ response: null }))
       .then(() => fetch(`${process.env.BANIS_API_URL}/${id}`))
       .then(r => r.json())
-      .then(res => this.setState({ response: res }));
+      .then(res => this.setState({ response: res }))
+      .catch(() => this.setState({ response: { error: true } }));
 
   _fetchCeremony = (id: number | undefined) =>
     Promise.resolve(this.setState({ response: null }))
       .then(() => fetch(`${process.env.CEREMONIES_URL}${id}`))
       .then(r => r.json())
-      .then(res => this.setState({ response: res }));
+      .then(res => this.setState({ response: res }))
+      .catch(() => this.setState({ response: { error: true } }));
 
   fetch = (data: ViewerData) => {
     const { type } = data;
@@ -104,6 +109,14 @@ export default class Viewer extends React.PureComponent<ViewerProps, ViewerState
       return (
         <p className="sync-viewer__empty">
           {TEXTS.SYNC_WAITING_FOR_SHABAD}
+        </p>
+      );
+    }
+
+    if (response?.error) {
+      return (
+        <p className="sync-viewer__empty">
+          {TEXTS.LOAD_ERROR}
         </p>
       );
     }

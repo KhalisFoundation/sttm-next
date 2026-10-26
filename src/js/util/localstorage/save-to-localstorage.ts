@@ -5,5 +5,11 @@ export const saveToLocalStorage = (
   value: string | number | boolean
 ) => {
   if (typeof window === 'undefined') return;
-  requestAnimationFrame(() => localStorage.setItem(key, String(value)));
+  requestAnimationFrame(() => {
+    try {
+      localStorage.setItem(key, String(value));
+    } catch {
+      // Storage blocked or full: the setting still applies for this visit.
+    }
+  });
 };

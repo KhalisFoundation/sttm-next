@@ -8,6 +8,11 @@ import ThemeBridge from './ThemeBridge';
 import Footer from './Footer';
 import Banner from './Banner/Banner';
 import GenericError, { SachKaur, BalpreetSingh } from './GenericError';
+import { ErrorBoundary } from './ErrorBoundary';
+import { PrimaryButton } from '@khalisfoundation/sikhi-ui';
+import { installGlobalErrorLogging, reportError } from '../util/report-error';
+import { clearSavedData } from '../util/localstorage/clear-saved-data';
+import { writeLocalStorage } from '../util/localstorage';
 import {
   DEFAULT_PAGE_TITLE,
   LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN,
@@ -19,7 +24,6 @@ import {
   ONLINE_COLOR,
   OFFLINE_COLOR,
 } from '../../../common/constants';
-import { ACTIONS, errorEvent } from '../util/analytics';
 import { verifyOnline } from '../util/verify-online';
 import {
   setOnlineMode,
@@ -104,14 +108,15 @@ class Layout extends React.PureComponent<LayoutProps, LayoutState> {
     }
 
     this.setState(newState as LayoutState);
-
-    errorEvent({
-      action: ACTIONS.GENERIC_ERROR,
-      label: JSON.stringify(error),
-    });
-    // eslint-disable-next-line no-console
-    console.error({ error });
+    reportError('page', error);
   }
+
+  retry = () => this.setState({ error: null });
+
+  clearSavedDataAndReload = () => {
+    clearSavedData();
+    window.location.reload();
+  };
 
   render() {
     const {
@@ -146,55 +151,95 @@ class Layout extends React.PureComponent<LayoutProps, LayoutState> {
 
     return online || pathname !== '/' ? (
       <div className="layout">
-        <Banner
-          banner={{
-            message:
-              'Help Us Build the Future of SikhiToTheMax! Every donation doubled - dvnetwork.org/sikhitothemax',
-            link: 'dvnetwork.org/sikhitothemax',
-            label: 'Donate now',
-            type: '3',
-            disabled: true,
-          }}
-        />
-        {isAddFavoriteShabadModalOpen && (
-          <AddFavouriteShabadModal isModalOpen={isAddFavoriteShabadModalOpen} />
+        {/* Off the home page the content already on screen stays; a bar says
+            the connection is gone instead of a full offline screen. */}
+        {!online && (
+          <ErrorBoundary name="offline-banner">
+            <Banner
+              banner={{
+                message: TEXTS.OFFLINE_BANNER,
+                type: '2',
+              }}
+            />
+          </ErrorBoundary>
         )}
-        {isAddToPothiModalOpen && (
-          <AddToPothiModal isModalOpen={isAddToPothiModalOpen} />
-        )}
+        {/* Each piece of chrome has its own boundary: a throw in the header
+            or a modal costs that piece, never the page. */}
+        <ErrorBoundary name="banner">
+          <Banner
+            banner={{
+              message:
+                'Help Us Build the Future of SikhiToTheMax! Every donation doubled - dvnetwork.org/sikhitothemax',
+              link: 'dvnetwork.org/sikhitothemax',
+              label: 'Donate now',
+              type: '3',
+              disabled: true,
+            }}
+          />
+        </ErrorBoundary>
+        <ErrorBoundary name="modals" resetKey={props.modalOpened}>
+          {isAddFavoriteShabadModalOpen && (
+            <AddFavouriteShabadModal isModalOpen={isAddFavoriteShabadModalOpen} />
+          )}
+          {isAddToPothiModalOpen && (
+            <AddToPothiModal isModalOpen={isAddToPothiModalOpen} />
+          )}
+        </ErrorBoundary>
         <div className="layout__main">
           {/* Syncs the library theme with the legacy darkMode flag + shortcut. */}
-          <ThemeBridge />
+          <ErrorBoundary name="theme-bridge">
+            <ThemeBridge />
+          </ErrorBoundary>
           {/* Below-desktop shabad-viewer pages get a dedicated header (through
               1024px, where the desktop rail takes over); desktop and all other
               pages keep the global Header. */}
-          {isShowFullScreen && this.props.isBelowDesktop ? (
-            <ShabadHeader />
-          ) : (
-            <Header
-              isHome={isHome}
-              defaultQuery={this.props.defaultQuery}
-              {...props}
-            />
-          )}
+          <ErrorBoundary name="header" resetKey={pathname}>
+            {isShowFullScreen && this.props.isBelowDesktop ? (
+              <ShabadHeader />
+            ) : (
+              <Header
+                isHome={isHome}
+                defaultQuery={this.props.defaultQuery}
+                {...props}
+              />
+            )}
+          </ErrorBoundary>
 
           {this.state.error ? (
-            <GenericError {...this.state.errorProps} />
+            <GenericError
+              {...this.state.errorProps}
+              actions={
+                <>
+                  <PrimaryButton variant="outline" size="sm" shape="circle" onClick={this.retry}>
+                    Try again
+                  </PrimaryButton>
+                  <PrimaryButton variant="outline" size="sm" shape="circle" onClick={this.clearSavedDataAndReload}>
+                    Clear saved data and reload
+                  </PrimaryButton>
+                </>
+              }
+            />
           ) : (
             children
           )}
         </div>
-        <MultipleShabadsDisplay />
+        <ErrorBoundary name="multiple-shabads">
+          <MultipleShabadsDisplay />
+        </ErrorBoundary>
 
-        <FloatingActions
-          isShowAutoScroll={isShowAutoScroll}
-          isShowFullScreen={isShowFullScreen}
-          isShowScrollToTop={this.state.showScrollToTop}
-          isShowSettings={isShowSettings}
-        />
+        <ErrorBoundary name="floating-actions">
+          <FloatingActions
+            isShowAutoScroll={isShowAutoScroll}
+            isShowFullScreen={isShowFullScreen}
+            isShowScrollToTop={this.state.showScrollToTop}
+            isShowSettings={isShowSettings}
+          />
+        </ErrorBoundary>
 
         {/* <MobileNavBar /> */}
-        <Footer />
+        <ErrorBoundary name="footer">
+          <Footer />
+        </ErrorBoundary>
       </div>
     ) : (
       <>
@@ -226,7 +271,7 @@ class Layout extends React.PureComponent<LayoutProps, LayoutState> {
     const logout = params.get('logout');
     // @TODO: use redux to control state of session user
     if (!isFalsy(token)) {
-      window.localStorage.setItem(LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN, token as string);
+      writeLocalStorage(LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN, token as string);
       // Stay on whatever page the SSO round-trip landed on — just drop the
       // one-time `token` param, keeping the rest of the query so the page has
       // its full context back. (The old behaviour force-pushed '/', which is
@@ -238,7 +283,11 @@ class Layout extends React.PureComponent<LayoutProps, LayoutState> {
     }
     // @TODO: use redux to remove user sesssion
     if (logout === 'success') {
-      window.localStorage.removeItem(LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN);
+      try {
+        window.localStorage.removeItem(LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN);
+      } catch {
+        // storage unavailable: nothing was saved
+      }
       router?.push('/');
     }
     return;
@@ -252,6 +301,7 @@ class Layout extends React.PureComponent<LayoutProps, LayoutState> {
     ) {
       this.props.closeSettingsPanel?.();
     }
+    installGlobalErrorLogging();
     this.processAuth();
     window.addEventListener('online', this.onOnline);
     window.addEventListener('offline', this.onOffline);
@@ -300,8 +350,11 @@ class Layout extends React.PureComponent<LayoutProps, LayoutState> {
     verifyOnline().then((reachable) => this.props.setOnlineMode(reachable));
   };
 
-  componentDidUpdate(_prevProps: LayoutProps, prevState: LayoutState) {
-    if (prevState.error !== null && this.state.error !== null) {
+  // A broken page stays on the error screen until the reader navigates or
+  // presses Try again. (Clearing on every update re-rendered the same broken
+  // children, which threw again: an error/retry flicker that never settled.)
+  componentDidUpdate(prevProps: LayoutProps) {
+    if (this.state.error !== null && prevProps.pathname !== this.props.pathname) {
       this.setState({ error: null });
     }
   }

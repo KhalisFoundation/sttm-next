@@ -16,9 +16,14 @@ export const addVisraamClass = () => {
   clearVisraamClass();
   document.body.classList[getBooleanFromLocalStorage(LOCAL_STORAGE_KEY_FOR_VISRAAMS) ? 'add' : 'remove'](
     VISRAAM.CLASS_NAME,
-    VISRAAM.getSourceClass(getStringFromLocalStorage(LOCAL_STORAGE_KEY_FOR_VISRAAM_SOURCE) ||
-      DEFAULT_VISRAAM_SOURCE),
-    VISRAAM.getTypeClass(getStringFromLocalStorage(LOCAL_STORAGE_KEY_FOR_VISRAAMS_STYLE) ||
-      DEFAULT_VISRAAM_STYLE)
+    // Only known options: an unknown value (a space, say) would throw in classList.add.
+    VISRAAM.getSourceClass(
+      getStringFromLocalStorage(LOCAL_STORAGE_KEY_FOR_VISRAAM_SOURCE, DEFAULT_VISRAAM_SOURCE, Object.keys(VISRAAM.SOURCES)) ||
+        DEFAULT_VISRAAM_SOURCE,
+    ),
+    VISRAAM.getTypeClass(
+      getStringFromLocalStorage(LOCAL_STORAGE_KEY_FOR_VISRAAMS_STYLE, DEFAULT_VISRAAM_STYLE, Object.keys(VISRAAM.TYPES)) ||
+        DEFAULT_VISRAAM_STYLE,
+    )
   );
 }

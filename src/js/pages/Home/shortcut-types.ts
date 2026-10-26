@@ -4,9 +4,10 @@ import { toAngURL, readAng, timeMath } from '@/util';
 import { ACTIONS, clickEvent } from '@/util/analytics';
 import { setMultiViewPanel } from '@/features/actions';
 import { ROUTES } from '@/routes';
+import { readLocalStorage } from '@/util/localstorage';
 
 function navigateOrLogin(history: { push: (path: string) => void }, path: string) {
-  if (localStorage.getItem(LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN)) {
+  if (readLocalStorage(LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN)) {
     history.push(path);
   } else {
     window.location.href = `${process.env.SP_API}/login/sso?redirect_url=${encodeURIComponent(window.location.origin)}`;

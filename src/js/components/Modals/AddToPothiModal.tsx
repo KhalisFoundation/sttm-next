@@ -16,6 +16,7 @@ import type { Folder as SgFolder, FoldersState } from '@/features/folders/folder
 import { getShabadId, showToast } from '@/util';
 import { buildVersePreview, versesFromResponse } from '@/pages/MyPothi/build-verse-preview';
 import { clickEvent, ACTIONS } from '@/util/analytics';
+import { newId } from '@/util/misc/new-id';
 
 const NEW_FOLDER_VALUE = '__new__';
 
@@ -117,7 +118,7 @@ const AddToPothiModal = (props: Props) => {
       if (!trimmed) return;
       // Pre-generate the id so we can dispatch the add against the
       // same id in the same handler (no race with reducer-side uuid).
-      folderId = crypto.randomUUID();
+      folderId = newId();
       dispatch(addPothiFolder({ id: folderId, name: trimmed }));
     }
 

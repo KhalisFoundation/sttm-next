@@ -2,14 +2,17 @@ import { LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN } from '@/constants';
 import { apiClient } from '@/util/api-client';
 import { getQueryParams } from '@/util';
 import { useQuery } from 'react-query';
+import { readLocalStorage, removeLocalStorage } from '@/util/localstorage';
 
 export const useGetUser = <D>() => {
   const { token } = getQueryParams();
   const userToken =
-    window.localStorage.getItem(LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN) || token;
+    readLocalStorage(LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN) || token;
 
   const { data: user, isLoading } = useQuery<D>({
-    queryKey: 'favourite-shabads',
+    // Its own key: it shared 'favourite-shabads', so adding a favourite
+    // refetched /user, and an SSO blip then signed the reader out.
+    queryKey: ['current-user', userToken],
     // Authenticate with the same token `enabled` gates on. On an SSO return the
     // token first arrives as a `?token=` query param; Layout.processAuth writes
     // it to localStorage in componentDidMount, but this query can fire first —
@@ -33,7 +36,7 @@ export const useGetUser = <D>() => {
     onError: (e: unknown) => {
       // eslint-disable-next-line no-console
       console.log('Error: ' + (e instanceof Error ? e.message : String(e)));
-      localStorage.removeItem(LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN);
+      removeLocalStorage(LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN);
     },
     enabled: !!userToken,
   });

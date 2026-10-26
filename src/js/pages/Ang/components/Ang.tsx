@@ -16,6 +16,7 @@ import { changeHighlightedPankti } from '../utils';
 import { createAngTitle } from '@/util/ang/create-ang-page-title';
 import { ShabadInfo } from '@/types/shabad';
 import AngSkeleton from './AngSkeleton';
+import { PrimaryButton } from '@khalisfoundation/sikhi-ui';
 
 export const Stub = () => <AngSkeleton />;
 
@@ -49,7 +50,7 @@ const Ang: React.FC<IAngProps> = ({
   const isSehajPaathModeRoute = isShowSehajPaathModeRoute(pathname);
   const isSehajPaathMode = sehajPaathMode && isSehajPaathModeRoute;
 
-  const { errorFetchingAngData, angsDataMap } = useFetchAngData({ ang, source, isSehajPaathMode });
+  const { errorFetchingAngData, angsDataMap, retryAngFetch } = useFetchAngData({ ang, source, isSehajPaathMode });
   const angData = angsDataMap[ang];
 
   useEffect(() => {
@@ -79,6 +80,24 @@ const Ang: React.FC<IAngProps> = ({
     if (isLoadingAng || isInitialRender) {
       return <Stub />
     }
+  }
+
+  // BaniDB couldn't be reached, or took too long: an error with Retry, not
+  // "Ang not found".
+  if (errorFetchingAngData === 'timeout' || errorFetchingAngData === 'failed') {
+    const timedOut = errorFetchingAngData === 'timeout';
+    return (
+      <GenericError
+        title={timedOut ? TEXTS.TIMEOUT_ERROR : TEXTS.LOAD_ERROR}
+        description={timedOut ? TEXTS.TIMEOUT_ERROR_DESCRIPTION : TEXTS.LOAD_ERROR_DESCRIPTION}
+        image={BalpreetSingh}
+        actions={
+          <PrimaryButton variant="outline" size="sm" shape="circle" onClick={retryAngFetch}>
+            Try again
+          </PrimaryButton>
+        }
+      />
+    );
   }
 
   if (errorFetchingAngData) {
