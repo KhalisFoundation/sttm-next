@@ -224,8 +224,8 @@ const Sync: React.FC<SyncProps> = ({ initialCode }) => {
         if (respError || respData === undefined) {
           errorEvent({ action: ACTIONS.SYNC_CONNECT_FAILED, label: code });
           safeSet(setError, respError);
-          // Not the response's `undefined`: the viewer reads `data` as an
-          // object once a later code connects.
+          // Not the error answer itself: a later code that connects would
+          // show it as the viewer's data (or crash, if it had no data).
           safeSet(setData, {});
           safeSet(setConnected, false);
           return;
