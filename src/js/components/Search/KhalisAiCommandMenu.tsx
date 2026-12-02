@@ -11,7 +11,7 @@ export interface KhalisAiCommand {
 // parseFindCommand / parseExplainCommand in hooks/use-khalis-ai-turn).
 export const KHALIS_AI_COMMANDS: KhalisAiCommand[] = [
   { name: 'find', description: 'Find a Shabad from words or a description you remember' },
-  { name: 'explain', description: 'Explain a Shabad by its ID' },
+  { name: 'explain', description: 'Explain the open Shabad, or any Shabad by its ID' },
 ];
 
 /**

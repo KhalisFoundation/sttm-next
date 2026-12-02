@@ -62,8 +62,7 @@ const cardSourceLabel = (key: string): { label: string; tagline?: string } =>
 // derived from the label — e.g. "Dr. Manmohan Singh" reads as "MS" (skipping
 // the honorific) while "Prof Sahib Singh" keeps its "P", so there's no single
 // consistent rule to derive these from the text. The English entries must
-// stay unique and in step with _translation-sources.scss, which stamps the
-// same initials beside each translation block when several are on.
+// stay unique, so the selected cards tell apart.
 const CARD_INITIALS: Record<string, string> = {
   BaniDB: 'BD',
   'sahib singh': 'PS',

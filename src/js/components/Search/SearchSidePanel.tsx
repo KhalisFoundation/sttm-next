@@ -46,6 +46,10 @@ import { ExplainShabadChip } from './ExplainShabadChip';
 import { KhalisAiFeedback } from './KhalisAiFeedback';
 import { KhalisAiRateLimitNotice } from './KhalisAiRateLimitNotice';
 
+// How long typing has to pause before the results update; the same as the
+// main search bar's suggestions.
+const SEARCH_DELAY_MS = 400;
+
 interface SearchSidePanelProps {
   defaultQuery?: string;
 }
@@ -53,7 +57,7 @@ interface SearchSidePanelProps {
 /**
  * Inner component so we can use hooks inside SearchForm's render prop.
  */
-const SidePanelSearchContent: React.FC<{
+export const SidePanelSearchContent: React.FC<{
   searchFormProps: SearchFormRenderProps;
   currentShabadId: string;
   currentHighlight: string;
@@ -71,11 +75,13 @@ const SidePanelSearchContent: React.FC<{
 
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [isLoading, setIsLoading] = useState(false);
-  // Bumped from the SearchBarGroup onSearch callback — the *only*
-  // trigger that fires a fetch after mount. Typing in the search bar
-  // no longer auto-searches; user has to hit Enter or click the
-  // search button.
+  // Each bump runs one search with the current query and filters.
   const [searchToken, setSearchToken] = useState(0);
+  const searchTimer = useRef<ReturnType<typeof setTimeout>>();
+  const searchNow = useCallback(() => {
+    clearTimeout(searchTimer.current);
+    setSearchToken((n) => n + 1);
+  }, []);
 
   const isQueryValid = useCallback((q: string) => {
     const t = type;
@@ -84,24 +90,29 @@ const SidePanelSearchContent: React.FC<{
     return q.length >= 2;
   }, [type]);
 
-  // Fire the search exactly once on mount if we already arrived with
-  // a query (i.e. the panel opened on a search-originated URL). Uses
-  // a ref so it doesn't re-fire when query changes by typing.
-  const didInitialFetch = useRef(false);
+  // Search straight away if the panel opens with a query (from a search
+  // URL), then again whenever typing or a filter change pauses. Enter and
+  // the search button search at once.
+  const isMount = useRef(true);
   useEffect(() => {
-    if (didInitialFetch.current) return;
-    if (!query || !isQueryValid(query)) return;
-    didInitialFetch.current = true;
-    setSearchToken((n) => n + 1);
-  }, [query, isQueryValid]);
+    if (isMount.current) {
+      isMount.current = false;
+      if (query && isQueryValid(query)) searchNow();
+      return undefined;
+    }
+    clearTimeout(searchTimer.current);
+    // A question is asked on submit, not looked up as it's typed.
+    if (type === SEARCH_TYPES.ASK_A_QUESTION) return undefined;
+    searchTimer.current = setTimeout(searchNow, SEARCH_DELAY_MS);
+    return () => clearTimeout(searchTimer.current);
+  }, [query, type, source, writer, raag, autoDetectGurmukhi]);
 
   useEffect(() => {
-    // Only fires when searchToken bumps (user submitted). Skip the
-    // initial mount tick so we don't fetch on first paint.
     if (searchToken === 0) return;
 
     if (!query || !isQueryValid(query)) {
       setSuggestions([]);
+      setIsLoading(false);
       return;
     }
 
@@ -161,7 +172,7 @@ const SidePanelSearchContent: React.FC<{
           preventNavigation
           handleSubmit={() => {
             searchFormProps.handleSubmit?.();
-            setSearchToken((n) => n + 1);
+            searchNow();
           }}
         />
       </div>
@@ -880,7 +891,15 @@ const AITurn: React.FC<{ turn: ConversationTurn; busy: boolean }> = ({ turn, bus
   return (
     <div className="khalis-ai-chat__turn">
       <div className="khalis-ai-chat__message khalis-ai-chat__message--user">
-        {turn.question}
+        {/* An explain turn for the shabad open on the page reads by its verse
+            rather than its numeric id. */}
+        {turn.explainVerse ? (
+          <>
+            /explain <UnicodeText>{turn.explainVerse}</UnicodeText>
+          </>
+        ) : (
+          turn.question
+        )}
       </div>
       <div className="khalis-ai-chat__message khalis-ai-chat__message--assistant">
         {/* The turn's status while it streams (bouncing dots and the current

@@ -11,6 +11,7 @@ import {
 import { cacheExplanation } from '@/util/explain-cache';
 import { findShabads, type FoundShabad } from '@/util/find-api';
 import { routeMessage } from '@/util/route-api';
+import type { ExplainableShabad } from '@/util/shabad/explainable-shabad';
 import {
   appendThinkingStep,
   closeLastThinkingStep,
@@ -309,6 +310,10 @@ export async function runKhalisAiRegeneration(
 export interface ConversationTurn extends KhalisAiTurnState {
   id: string;
   question: string;
+  // Set on an explain turn for the shabad open on the page: the verse (Gurmukhi
+  // unicode) its message shows in place of the numeric id. `question` keeps the
+  // id, which is what isExplainTurn and the article link read.
+  explainVerse?: string | null;
 }
 
 /** The message shown for an explain turn — a slash command, so the thread reads
@@ -324,16 +329,18 @@ export const isExplainTurn = (turn: Pick<ConversationTurn, 'question'>) =>
 
 // "/explain 23" typed into the composer. Anything after the command is taken
 // as the id, so "/explain abc" is an invalid command rather than a question
-// for the chat backend to refuse.
+// for the chat backend to refuse. A bare "/explain" means the shabad open on
+// the page.
 const EXPLAIN_COMMAND = /^\/explain(?:\s+(.*))?$/iu;
 
-export type ExplainCommand = { shabadId: number } | { invalid: true };
+export type ExplainCommand = { shabadId: number } | { current: true } | { invalid: true };
 
 /** Reads an explain command out of a typed question; null when it is not one. */
 export function parseExplainCommand(question: string): ExplainCommand | null {
   const match = EXPLAIN_COMMAND.exec(question.trim());
   if (!match) return null;
   const arg = match[1]?.trim() ?? '';
+  if (!arg) return { current: true };
   return /^\d+$/u.test(arg) ? { shabadId: Number(arg) } : { invalid: true };
 }
 
@@ -364,6 +371,10 @@ export const INVALID_EXPLAIN_COMMAND = 'INVALID_EXPLAIN_COMMAND';
 export const LOGIN_REQUIRED = 'LOGIN_REQUIRED';
 export const INVALID_FIND_COMMAND = 'INVALID_FIND_COMMAND';
 
+/** Shown for a bare `/explain` when no single shabad is open to explain. */
+export const NO_OPEN_SHABAD_MESSAGE =
+  'Open a shabad to explain it, or type /explain followed by a shabad ID — for example, /explain 23.';
+
 /** What a signed-out reader is told when they try to explain a shabad. */
 export const LOGIN_REQUIRED_MESSAGE =
   'Sign in to use Explain this Shabad. It is only available to signed-in users.';
@@ -389,8 +400,9 @@ export interface KhalisAiConversation {
   reset: () => void;
   /** Append an explain turn: posts `/explain <shabadId>` as the question and
    *  answers it from the explain endpoint rather than the chat backend. Only
-   *  the id is sent; the backend looks the shabad up itself. */
-  explain: (shabadId: number) => void;
+   *  the id is sent; the backend looks the shabad up itself. `verse`, when
+   *  given, is shown in the message in place of the id. */
+  explain: (shabadId: number, verse?: string | null) => void;
   /** Re-ground an existing turn's answer in a different (user-chosen) shabad,
    *  by its banidb ShabadID. Updates that turn in place. No-op if the turn is
    *  unsettled, already grounded there, or its backend identity is unknown. */
@@ -488,8 +500,19 @@ function persistTurns(turns: ConversationTurn[]): void {
 // The daily question limit (5/day logged in, 1/day anonymous) is enforced
 // server-side (see khalis-ai-quota); a rejected turn comes back as a
 // 'rate_limited' turn with a sign-in nudge.
-export function useKhalisAiConversation(): KhalisAiConversation {
+export interface KhalisAiConversationOptions {
+  /** The shabad open on the page, which a bare `/explain` explains. Read when
+   *  the command is sent; null (or left out) when there is none. */
+  currentShabad?: () => ExplainableShabad | null;
+}
+
+export function useKhalisAiConversation(
+  { currentShabad }: KhalisAiConversationOptions = {},
+): KhalisAiConversation {
   const [turns, setTurns] = useState<ConversationTurn[]>([]);
+  // Latest getter, so the command handlers below keep stable identities.
+  const currentShabadRef = useRef(currentShabad);
+  currentShabadRef.current = currentShabad;
   const [hydrated, setHydrated] = useState(false);
   // One controller per in-flight turn (keyed by id) so a new follow-up never
   // aborts an earlier turn that is still streaming.
@@ -575,13 +598,15 @@ export function useKhalisAiConversation(): KhalisAiConversation {
   // command posted as their message, answered by a sign-in notice in place of
   // the explanation (see KhalisAiEmptyTurn), and nothing is requested.
   const runExplain = useCallback(
-    (shabadId: number, replace = false) => {
+    (shabadId: number, replace = false, verse?: string | null) => {
       const id = conversationTurnId();
       const question = explainCommand(shabadId);
+      const shown = verse ? { explainVerse: verse } : {};
       if (!hasSessionToken()) {
         const notice: ConversationTurn = {
           id,
           question,
+          ...shown,
           ...INITIAL,
           status: 'error',
           code: LOGIN_REQUIRED,
@@ -590,7 +615,7 @@ export function useKhalisAiConversation(): KhalisAiConversation {
         setTurns((prev) => (replace ? [notice] : [...prev, notice]));
         return;
       }
-      const turn: ConversationTurn = { id, question, ...INITIAL, status: 'loading' };
+      const turn: ConversationTurn = { id, question, ...shown, ...INITIAL, status: 'loading' };
       setTurns((prev) => (replace ? [turn] : [...prev, turn]));
 
       const controller = new AbortController();
@@ -796,7 +821,29 @@ export function useKhalisAiConversation(): KhalisAiConversation {
         setTurns((prev) => (replace ? [turn] : [...prev, turn]));
         return true;
       }
-      runExplain(command.shabadId, replace);
+      if ('current' in command) {
+        // A bare `/explain`: the shabad open on the page, shown by its verse.
+        const open = currentShabadRef.current?.() ?? null;
+        if (!open) {
+          const turn: ConversationTurn = {
+            id: conversationTurnId(),
+            question,
+            ...INITIAL,
+            status: 'error',
+            code: INVALID_EXPLAIN_COMMAND,
+            message: NO_OPEN_SHABAD_MESSAGE,
+          };
+          setTurns((prev) => (replace ? [turn] : [...prev, turn]));
+          return true;
+        }
+        runExplain(open.shabadId, replace, open.verse);
+        return true;
+      }
+      // A typed id: shown by its verse when it's the shabad open on the page
+      // (only that shabad's verses are at hand), otherwise by the id as typed.
+      const open = currentShabadRef.current?.() ?? null;
+      const verse = open && Number(open.shabadId) === command.shabadId ? open.verse : undefined;
+      runExplain(command.shabadId, replace, verse);
       return true;
     },
     [runExplain],
@@ -842,10 +889,11 @@ export function useKhalisAiConversation(): KhalisAiConversation {
     setTurns([]);
   }, [abortAll]);
 
-  // The chip's explain: same as a typed `/explain <id>`.
+  // The chip's (and the shabad actions menu's) explain: same as a typed
+  // `/explain <id>`, shown by `verse` when one is given.
   const explain = useCallback(
-    (shabadId: number) => {
-      runExplain(shabadId);
+    (shabadId: number, verse?: string | null) => {
+      runExplain(shabadId, false, verse);
     },
     [runExplain],
   );

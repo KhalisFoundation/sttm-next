@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { PrimaryButton, Icon, PopupMenu } from '@khalisfoundation/sikhi-ui';
 
 import { useShabadContext, useShabadFavouriteAction, useMultiView } from '@/hooks';
+import { useExplainOpenShabad } from '@/hooks/use-explainable-shabad';
 import { setGurbaniVerses, setModalOpen, setFullScreenMode, closeSettingsPanel } from '@/features/actions';
 import { setStagedBani } from '@/features/pothi/pothiSlice';
 import {
@@ -42,6 +43,8 @@ export const ShabadActions: React.FC<ShabadActionsProps> = ({ mode = 'icons', cl
   const info = shabadData?.info;
   const gurbani = shabadData?.gurbani ?? [];
   const { isUserFavourite, handleFavourite } = useShabadFavouriteAction();
+  // Null when there's no single shabad to explain (Sundar Gutka, Ang pages).
+  const explainOpenShabad = useExplainOpenShabad();
 
   // Multi View: add/remove the current shabad, keyed off its first verse.
   const { addShabadToMultiView, removeShabadFromMultiView, isShabadInMultiView } = useMultiView();
@@ -126,6 +129,18 @@ export const ShabadActions: React.FC<ShabadActionsProps> = ({ mode = 'icons', cl
     onClick: handleDeepDive,
   };
 
+  // Opens the Khalis AI panel and explains this shabad there. Its icon is the
+  // Khalis AI one (as in the shabad header), apart from Explore's sparkles.
+  const explainActions: ActionItem[] = explainOpenShabad
+    ? [
+        {
+          name: 'message',
+          label: 'Explain this Shabad',
+          onClick: explainOpenShabad,
+        },
+      ]
+    : [];
+
   // Shown both as the icon row (desktop) and inside the popup.
   const actions: ActionItem[] = [
     {
@@ -146,6 +161,7 @@ export const ShabadActions: React.FC<ShabadActionsProps> = ({ mode = 'icons', cl
     ...(isSundarGutka
       ? []
       : [{ name: 'book-home' as IconName, label: 'Open Ang', onClick: handleOpenAng }]),
+    ...explainActions,
     deepDiveAction,
     { name: 'question-circle-solid', label: 'Report a Problem', onClick: handleReportProblem },
   ];
@@ -164,6 +180,7 @@ export const ShabadActions: React.FC<ShabadActionsProps> = ({ mode = 'icons', cl
       ? []
       : [{ name: 'book-home' as IconName, label: 'Open Ang', onClick: handleOpenAng }]),
     { name: 'maximize', label: 'Present', onClick: handlePresent },
+    ...explainActions,
     deepDiveAction,
   ];
 

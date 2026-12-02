@@ -8,7 +8,7 @@ import {
   isNewDesignBannerVisible,
   subscribeNewDesignBannerVisibility,
 } from '@/util/new-design-banner';
-import { forgetNewDesign } from '@/util/design-preference';
+import { OldDesignLink } from './OldDesignLink';
 
 const footerLinks = [
   { id: 'help', label: 'Help', href: 'https://support.khalisfoundation.org/' },
@@ -16,9 +16,6 @@ const footerLinks = [
   { id: 'legal', label: 'Legal', href: ROUTES.TERMS },
   { id: 'download', label: 'Download', href: 'https://khalisfoundation.org/portfolio/sikhitothemax/' },
 ];
-
-// Old (pre-redesign) SikhiToTheMax web app.
-const OLD_VERSION_URL = 'https://sikhitothemax.org';
 
 const Footer: React.FC = () => {
   // The home-page "new design" banner carries the same two links; while it's
@@ -55,18 +52,7 @@ const Footer: React.FC = () => {
             Give feedback
           </button>
           <span className="footer__whatsnew-sep" aria-hidden="true">&middot;</span>
-          <a
-            className="footer__whatsnew-link"
-            href={OLD_VERSION_URL}
-            // Same tab: this is a "return to the old site", and clearing the
-            // preference first stops the old site redirecting straight back.
-            onClick={() => {
-              clickEvent({ action: ACTIONS.NEW_DESIGN_BANNER_OLD_VERSION_CLICKED, label: 'footer' });
-              forgetNewDesign();
-            }}
-          >
-            Go back to old version
-          </a>
+          <OldDesignLink className="footer__whatsnew-link" source="footer" />
         </div>
       )}
       <div className="footer__right">

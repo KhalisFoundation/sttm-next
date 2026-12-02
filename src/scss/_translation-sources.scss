@@ -5,8 +5,9 @@
 // and unmarked they run together into what reads as a single paragraph. Two
 // things set them apart: each source stands a full unit gap from the next —
 // the same distance as any two parts of the verse card — and every
-// translation ends with the source's initials in small quiet type ("— MS"),
-// which become the source's full name while the translation is hovered.
+// translation ends with its writer's name in small quiet type ("— Dr.
+// Manmohan Singh"). Where a writer has several versions (Prof Sahib Singh's
+// full, short and Pad Arth), hovering the name says which one it is.
 //
 // Gated on `.multi-english-sources` / `.multi-punjabi-sources`, which
 // Baani.tsx sets on the verse container only when 2+ sources for that language
@@ -21,35 +22,36 @@
 
 @use 'sass:list';
 
-// source key → (initials, display name, tint). Keys match
-// ENGLISH_TRANSLATION_LANGUAGES and the shabad.ts accessor map; initials match
-// the Meanings source cards (CARD_INITIALS), which tint their initials chip
-// from this table when selected.
+// source key → (writer, full source name, tint). Keys match
+// ENGLISH_TRANSLATION_LANGUAGES and the shabad.ts accessor map. The writer is
+// the label beside each translation; the full name, when it says more, is its
+// hover tooltip. The Meanings source cards tint their initials chip from this
+// table when selected.
 //
 // Order matters for one pair: "prof sahib singh short" contains
 // "prof sahib singh", so its rule must come later to win the tie.
 $english-translation-sources: (
-  'BaniDB': ('BD', 'BaniDB', #4f7fd6),
-  'manmohan singh': ('MS', 'Dr. Manmohan Singh', #d98b3a),
-  'sant singh khalsa': ('SK', 'Dr. Sant Singh Khalsa', #3fa17a),
-  'sahib singh english': ('PS', 'Prof Sahib Singh', #a86fd0),
-  'prof sahib singh': ('PA', 'Prof Sahib Singh - Pad Arth', #5aa8b8),
-  'prof sahib singh short': ('PSS', 'Prof Sahib Singh - Short', #d0648a),
+  'BaniDB': ('BaniDB', 'BaniDB', #4f7fd6),
+  'manmohan singh': ('Dr. Manmohan Singh', 'Dr. Manmohan Singh', #d98b3a),
+  'sant singh khalsa': ('Dr. Sant Singh Khalsa', 'Dr. Sant Singh Khalsa', #3fa17a),
+  'sahib singh english': ('Prof Sahib Singh', 'Prof Sahib Singh - Full', #a86fd0),
+  'prof sahib singh': ('Prof Sahib Singh', 'Prof Sahib Singh - Pad Arth', #5aa8b8),
+  'prof sahib singh short': ('Prof Sahib Singh', 'Prof Sahib Singh - Short', #d0648a),
 );
 
-// Punjabi source key → (initials, display name, tint). Shared sources keep
+// Punjabi source key → (writer, full source name, tint). Shared sources keep
 // the same colour as their English counterpart; Punjabi-only sources get a
 // distinct tint. "prof sahib singh" must follow "sahib singh", and
 // "bhai veer singh pad arth" must follow "bhai veer singh", because each key
 // contains the shorter one.
 $punjabi-translation-sources: (
-  'BaniDB': ('BD', 'BaniDB', #4f7fd6),
-  'sahib singh': ('PS', 'Prof Sahib Singh', #a86fd0),
-  'fareedkot': ('FT', 'Fareedkot Teeka', #6f9b45),
-  'manmohan singh': ('MS', 'Dr. Manmohan Singh', #d98b3a),
-  'prof sahib singh': ('PA', 'Prof Sahib Singh - Pad Arth', #5aa8b8),
-  'bhai veer singh': ('BVS', 'Bhai Veer Singh', #b0763c),
-  'bhai veer singh pad arth': ('BVSP', 'Bhai Veer Singh - Word Meanings', #7d86c9),
+  'BaniDB': ('BaniDB', 'BaniDB', #4f7fd6),
+  'sahib singh': ('Prof Sahib Singh', 'Prof Sahib Singh', #a86fd0),
+  'fareedkot': ('Fareedkot Teeka', 'Fareedkot Teeka', #6f9b45),
+  'manmohan singh': ('Dr. Manmohan Singh', 'Dr. Manmohan Singh', #d98b3a),
+  'prof sahib singh': ('Prof Sahib Singh', 'Prof Sahib Singh - Pad Arth', #5aa8b8),
+  'bhai veer singh': ('Bhai Veer Singh', 'Bhai Veer Singh', #b0763c),
+  'bhai veer singh pad arth': ('Bhai Veer Singh', 'Bhai Veer Singh - Word Meanings', #7d86c9),
 );
 
 @function source-block-selector($key) {
@@ -85,21 +87,20 @@ $punjabi-source-paragraphs: ();
   $punjabi-source-paragraphs: list.append($punjabi-source-paragraphs, punjabi-source-paragraph-selector($key), comma);
 }
 
-// The trailing label: small caps-height type in the UI face, kept on the
-// translation's last line, in the subtle foreground — a light grey that reads
-// as a footnote rather than a badge — the same for every source, since a
-// colour per source pulled the eye more than it told apart. Hovering the
-// initials floats the full name above them (useTranslationSourceTooltip
-// reads `--translation-source-name` off the block and places the tooltip).
+// The trailing label: the writer's name in small type in the UI face, after
+// the translation's last line (on a line of its own if it doesn't fit), in
+// the subtle foreground — a light grey that reads as a footnote rather than a
+// badge — the same for every source, since a colour per source pulled the eye
+// more than it told apart. Where the full source name says more than the
+// writer, hovering the name floats it above (useTranslationSourceTooltip
+// reads the custom properties off the block and places the tooltip).
 @mixin source-label {
   &::after {
-    content: '— ' var(--translation-source-initials);
+    content: '— ' var(--translation-source-writer);
     margin-left: 0.6em;
     font-family: var(--sui-typography-fonts-primary);
-    font-size: 0.6em;
+    font-size: 0.7em;
     font-weight: var(--sui-typography-font-weights-medium);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
     vertical-align: 0.1em;
     white-space: nowrap;
     color: var(--sui-semantic-foreground-subtle);
@@ -157,12 +158,12 @@ $punjabi-source-paragraphs: ();
 // gap opens above every such block that follows another, so an empty source
 // in between neither adds a gap nor breaks the chain.
 .multi-english-sources {
-  // Hand each block its initials, name and tint; the label below is
+  // Hand each block its writer, full name and tint; the label below is
   // source-agnostic.
   @each $key, $meta in $english-translation-sources {
     #{source-block-selector($key)},
     #{source-paragraph-selector($key)} {
-      --translation-source-initials: '#{list.nth($meta, 1)}';
+      --translation-source-writer: '#{list.nth($meta, 1)}';
       --translation-source-name: '#{list.nth($meta, 2)}';
       --translation-source-tint: #{list.nth($meta, 3)};
     }
@@ -185,7 +186,7 @@ $punjabi-source-paragraphs: ();
   @each $key, $meta in $punjabi-translation-sources {
     #{punjabi-source-block-selector($key)},
     #{punjabi-source-paragraph-selector($key)} {
-      --translation-source-initials: '#{list.nth($meta, 1)}';
+      --translation-source-writer: '#{list.nth($meta, 1)}';
       --translation-source-name: '#{list.nth($meta, 2)}';
       --translation-source-tint: #{list.nth($meta, 3)};
     }

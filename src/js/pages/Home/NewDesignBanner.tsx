@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Box, PrimaryButton, CloseButton } from '@khalisfoundation/sikhi-ui';
 import { openFreshworksWidget } from '@/util/freshworks';
 import { clickEvent, ACTIONS } from '@/util/analytics';
-import { forgetNewDesign } from '@/util/design-preference';
+import { OldDesignLink } from '@/components/OldDesignLink';
 import {
   isNewDesignBannerDismissed,
   dismissNewDesignBanner,
@@ -48,18 +48,7 @@ export const NewDesignBanner: React.FC = () => {
         <PrimaryButton variant="default" size="sm" type="button" onClick={handleFeedback}>
           Give Feedback
         </PrimaryButton>
-        <a
-          className="banner-glass-link"
-          href="https://sikhitothemax.org"
-          // Same tab: returning to the old site. Clearing the preference first
-          // stops the old site redirecting straight back to the new design.
-          onClick={() => {
-            clickEvent({ action: ACTIONS.NEW_DESIGN_BANNER_OLD_VERSION_CLICKED, label: 'home' });
-            forgetNewDesign();
-          }}
-        >
-          Go back to old version
-        </a>
+        <OldDesignLink className="banner-glass-link" source="home" />
       </div>
     </Box>
   );

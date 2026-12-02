@@ -9,6 +9,8 @@ const mockContext = {
   setDeepDivePicking: jest.fn(),
 };
 const mockClickEvent = jest.fn();
+const mockExplainOpenShabad = jest.fn();
+let mockCanExplain = true;
 
 jest.mock('react-redux', () => ({ useDispatch: () => jest.fn() }));
 jest.mock('next/navigation', () => ({ usePathname: () => '/shabad' }));
@@ -20,6 +22,9 @@ jest.mock('@/hooks', () => ({
     removeShabadFromMultiView: jest.fn(),
     isShabadInMultiView: () => false,
   }),
+}));
+jest.mock('@/hooks/use-explainable-shabad', () => ({
+  useExplainOpenShabad: () => (mockCanExplain ? mockExplainOpenShabad : null),
 }));
 jest.mock('@/features/actions', () => ({}));
 jest.mock('@/features/pothi/pothiSlice', () => ({ setStagedBani: jest.fn() }));
@@ -79,5 +84,32 @@ describe('ShabadActions deep dive', () => {
     expect(screen.queryByRole('button', { name: 'Explore Gurbani' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Exit Explore Gurbani' }));
     expect(mockContext.setDeepDivePicking).toHaveBeenCalledWith(false);
+  });
+});
+
+describe('ShabadActions explain', () => {
+  beforeEach(() => {
+    mockCanExplain = true;
+    mockContext.isDeepDivePicking = false;
+    mockExplainOpenShabad.mockClear();
+  });
+
+  it.each(['menu', 'icons'] as const)(
+    'offers "Explain this Shabad" in the %s overflow, just ahead of Explore Gurbani',
+    (mode) => {
+      render(<ShabadActions mode={mode} />);
+      const labels = screen.getAllByRole('listitem').map((li) => li.textContent);
+      const explainIndex = labels.indexOf('Explain this Shabad');
+      expect(explainIndex).toBeGreaterThanOrEqual(0);
+      expect(labels[explainIndex + 1]).toBe('Explore Gurbani');
+      fireEvent.click(screen.getByRole('button', { name: 'Explain this Shabad' }));
+      expect(mockExplainOpenShabad).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it('leaves it out when there is no single shabad to explain', () => {
+    mockCanExplain = false;
+    render(<ShabadActions mode="menu" />);
+    expect(screen.queryByRole('button', { name: 'Explain this Shabad' })).not.toBeInTheDocument();
   });
 });

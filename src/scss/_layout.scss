@@ -36,9 +36,19 @@
     position: fixed;
     right: 0;
     top: 0;
+    // The 100vh above would beat the library's 100dvh; keep the visible
+    // viewport so the menu isn't taller than the screen under the browser bar.
+    height: 100dvh;
     // Full-screen menu overlay — must sit above all page chrome (header 1001,
     // search overlay 1000, floating actions, bottom bar) so it covers them.
     z-index: 1100;
+
+    // The library pads the bottom 96px to clear browser toolbars, which made
+    // the menu scroll on phones with every item already in view. With the
+    // menu sized to the visible viewport only the safe-area inset is needed.
+    .sui-sidebar__inner {
+      padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    }
   }
 }
 

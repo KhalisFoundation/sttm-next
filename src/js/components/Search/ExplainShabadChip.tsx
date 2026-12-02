@@ -1,33 +1,32 @@
 'use client';
 
 import React from 'react';
-import { usePathname } from 'next/navigation';
 import { PrimaryButton, Icon, useMediaQuery } from '@khalisfoundation/sikhi-ui';
 
 import { useAppSelector } from '@/features/store/hooks';
-import { useShabadContext } from '@/hooks';
-import { getShabadId } from '@/util';
+import { useShabadContext } from '@/hooks/use-shabad-context';
+import { useExplainableShabad } from '@/hooks/use-explainable-shabad';
 import { clickEvent, ACTIONS } from '@/util/analytics';
 
 /**
  * A suggested-command chip above the Khalis AI composer. Pressing it posts
  * `/explain <shabadId>` into the chat as the user's message, answered by the
- * explain endpoint.
+ * explain endpoint. The message shows the shabad's highlighted (or first)
+ * verse in place of the id.
  *
  * Only the shabad id is sent; the backend looks the shabad up itself.
  *
- * On desktop it's offered only in the split layout, where the Shabad sits beside
- * the chat — the full-width takeover covers it, so "this Shabad" would refer to
- * nothing on screen. Mobile has no split layout at all: the panel is an overlay
- * on top of the shabad page, so a loaded shabad is still the one open and the
- * command applies whenever there is one.
+ * Offered only in the sidebar — the desktop split layout, where the Shabad sits
+ * beside the chat. The full-width takeover and the mobile overlay both cover
+ * the shabad, so "this Shabad" would refer to nothing on screen; there the
+ * shabad's own actions menu offers "Explain this Shabad" instead.
  *
- * Hidden either way when there's no single shabad to explain: before the shabad
- * loads, on Sundar Gutka banis (where `getShabadId` returns the baniID, not a
- * shabad id).
+ * Hidden either way when there's no single shabad to explain (see
+ * useExplainableShabad).
  */
 export const ExplainShabadChip: React.FC = () => {
-  const { shabadData, explainShabad } = useShabadContext();
+  const { explainShabad } = useShabadContext();
+  const shabad = useExplainableShabad();
 
   const isSplit =
     useAppSelector((state) => state.search?.khalisAiLayout ?? 'full') === 'split';
@@ -35,16 +34,8 @@ export const ExplainShabadChip: React.FC = () => {
   // answer card's expand control uses.
   const isSmallScreen = useMediaQuery('(max-width: 1024px)');
 
-  const pathname = usePathname();
-  // Same Sundar-Gutka test the shabad actions use: `shabadData.type` doesn't
-  // distinguish banis, and there `getShabadId` returns the baniID.
-  const isSundarGutka = !!pathname?.startsWith('/sundar-gutka/');
-  const info = shabadData?.info;
-  const shabadId = !isSundarGutka && info ? getShabadId(info) || undefined : undefined;
-
-  // The layout gate is desktop-only; on mobile a loaded shabad is enough.
-  if (!isSmallScreen && !isSplit) return null;
-  if (!shabadId) return null;
+  if (isSmallScreen || !isSplit || !shabad) return null;
+  const { shabadId, verse } = shabad;
 
   return (
     <div className="khalis-ai-chat__commands">
@@ -57,7 +48,7 @@ export const ExplainShabadChip: React.FC = () => {
         leftIcon={<Icon name="sparkles" className="sui-icon--sm" />}
         onClick={() => {
           clickEvent({ action: ACTIONS.EXPLAIN_SHABAD_CLICKED, label: `chat-command:${shabadId}` });
-          explainShabad(shabadId);
+          explainShabad(shabadId, verse);
         }}
       >
         Explain this Shabad

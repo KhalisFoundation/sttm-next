@@ -58,14 +58,11 @@ import {
   SG_BAANIS_LENGTH_TO_EXISTS_MAP,
 } from '@/constants';
 
-import {
-  getVerseId,
-  isShowSehajPaathModeRoute,
-} from '@/util';
+import { isShowSehajPaathModeRoute } from '@/util';
 
 import { getLarivaarAssistColor } from '@/features/selectors';
 import { SET_MAHANKOSH_TOOLTIP_ACTIVE } from '@/features/actions';
-import { changeAng, prefetchAng } from './utils';
+import { changeAng, prefetchAng, getActiveVerseId } from './utils';
 import { useVerseActions } from './use-verse-actions';
 
 // ---------------------------------------------------------------------------
@@ -474,7 +471,7 @@ const Baani: React.FC<BaaniProps> = (props) => {
       <GurbaniVerseList
         verses={filteredGurbani}
         highlight={highlight != null ? parseInt(String(highlight), 10) : undefined}
-        activeVerse={filteredGurbani.length > 0 ? getVerseId(filteredGurbani[0]) : undefined}
+        activeVerse={getActiveVerseId(filteredGurbani, highlight)}
         viewMode={viewMode as ViewMode}
         unicode={unicode}
         larivaar={larivaar}

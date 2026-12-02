@@ -27,6 +27,7 @@ import { EXPLANATION } from '@/util/test-fixtures/explain';
 import {
   INVALID_EXPLAIN_COMMAND,
   LOGIN_REQUIRED,
+  NO_OPEN_SHABAD_MESSAGE,
   SHABAD_NOT_FOUND,
   parseExplainCommand,
   useKhalisAiConversation,
@@ -106,6 +107,17 @@ describe('useKhalisAiConversation — /explain turns', () => {
     expect(result.current.turns[1].question).toBe('/explain 189');
   });
 
+  it('keeps the id in the question but shows the verse given for it', async () => {
+    const { result } = renderHook(() => useKhalisAiConversation());
+    act(() => result.current.explain(189, 'ਸਭਨਾ ਮਰਣਾ ਆਇਆ ॥'));
+    await waitFor(() => expect(result.current.turns[0].status).toBe('answered'));
+    expect(result.current.turns[0]).toMatchObject({
+      question: '/explain 189',
+      explainVerse: 'ਸਭਨਾ ਮਰਣਾ ਆਇਆ ॥',
+    });
+    expect(mockFetchExplanation).toHaveBeenCalledWith(189, expect.anything());
+  });
+
   it('surfaces a failure as an error turn carrying the reason', async () => {
     mockFetchExplanation.mockRejectedValue(new Error('The request is invalid (400)'));
     const { result } = renderHook(() => useKhalisAiConversation());
@@ -151,6 +163,57 @@ describe('useKhalisAiConversation — /explain turns', () => {
       expect(mockAskTurn).not.toHaveBeenCalled();
     });
 
+    it('explains the open shabad, shown by its verse, when no id is given', async () => {
+      const currentShabad = () => ({ shabadId: 2267, verse: 'ਸਭਨਾ ਮਰਣਾ ਆਇਆ ॥' });
+      const { result } = renderHook(() => useKhalisAiConversation({ currentShabad }));
+      act(() => result.current.ask('/explain'));
+      await waitFor(() => expect(result.current.turns[0].status).toBe('answered'));
+      expect(mockFetchExplanation).toHaveBeenCalledWith(2267, expect.anything());
+      expect(mockAskTurn).not.toHaveBeenCalled();
+      expect(result.current.turns[0]).toMatchObject({
+        question: '/explain 2267',
+        explainVerse: 'ਸਭਨਾ ਮਰਣਾ ਆਇਆ ॥',
+        selectedShabadId: '2267',
+      });
+    });
+
+    it('says to open a shabad when no id is given and none is open', () => {
+      const { result } = renderHook(() =>
+        useKhalisAiConversation({ currentShabad: () => null }),
+      );
+      act(() => result.current.ask('/explain '));
+      expect(result.current.turns[0]).toMatchObject({
+        question: '/explain',
+        status: 'error',
+        code: INVALID_EXPLAIN_COMMAND,
+        message: NO_OPEN_SHABAD_MESSAGE,
+      });
+      expect(mockFetchExplanation).not.toHaveBeenCalled();
+      expect(mockAskTurn).not.toHaveBeenCalled();
+    });
+
+    it('shows a typed id by its verse when it is the open shabad', async () => {
+      const currentShabad = () => ({ shabadId: 23, verse: 'ਸਭਨਾ ਮਰਣਾ ਆਇਆ ॥' });
+      const { result } = renderHook(() => useKhalisAiConversation({ currentShabad }));
+      act(() => result.current.ask('/explain 23'));
+      await waitFor(() => expect(result.current.turns[0].status).toBe('answered'));
+      expect(mockFetchExplanation).toHaveBeenCalledWith(23, expect.anything());
+      expect(result.current.turns[0]).toMatchObject({
+        question: '/explain 23',
+        explainVerse: 'ਸਭਨਾ ਮਰਣਾ ਆਇਆ ॥',
+      });
+    });
+
+    it('shows a typed id for another shabad as typed', async () => {
+      const currentShabad = () => ({ shabadId: 2267, verse: 'ਸਭਨਾ ਮਰਣਾ ਆਇਆ ॥' });
+      const { result } = renderHook(() => useKhalisAiConversation({ currentShabad }));
+      act(() => result.current.ask('/explain 23'));
+      await waitFor(() => expect(result.current.turns[0].status).toBe('answered'));
+      expect(mockFetchExplanation).toHaveBeenCalledWith(23, expect.anything());
+      expect(result.current.turns[0].question).toBe('/explain 23');
+      expect(result.current.turns[0].explainVerse).toBeUndefined();
+    });
+
     it('begins a fresh thread when the command starts a chat', async () => {
       const { result } = renderHook(() => useKhalisAiConversation());
       act(() => result.current.ask('What is seva?'));
@@ -168,8 +231,12 @@ describe('parseExplainCommand', () => {
     expect(parseExplainCommand('  /Explain   23 ')).toEqual({ shabadId: 23 });
   });
 
-  it('flags a command without a numeric id', () => {
-    expect(parseExplainCommand('/explain')).toEqual({ invalid: true });
+  it('takes a bare command to mean the shabad open on the page', () => {
+    expect(parseExplainCommand('/explain')).toEqual({ current: true });
+    expect(parseExplainCommand(' /Explain  ')).toEqual({ current: true });
+  });
+
+  it('flags a command with something other than a numeric id', () => {
     expect(parseExplainCommand('/explain abc')).toEqual({ invalid: true });
     expect(parseExplainCommand('/explain 23 please')).toEqual({ invalid: true });
   });

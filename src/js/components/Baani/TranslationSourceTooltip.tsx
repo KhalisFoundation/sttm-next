@@ -3,8 +3,8 @@ import React from 'react';
 import type { SourceTooltip } from '@/hooks/use-translation-source-tooltip';
 
 /**
- * The full name of a translation's source, floated just above its initials
- * while the pointer rests on them (see useTranslationSourceTooltip). Fixed to
+ * The full name of a translation's source, floated just above its writer label
+ * while the pointer rests on it (see useTranslationSourceTooltip). Fixed to
  * the viewport at the coordinates the hook worked out; the stylesheet centres
  * it on the point and lifts it clear of the text.
  */

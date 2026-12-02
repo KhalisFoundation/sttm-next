@@ -1,5 +1,6 @@
-import React, { createContext, useContext, useState, useCallback, useMemo } from 'react';
+import React, { createContext, useContext, useState, useCallback, useMemo, useRef } from 'react';
 import { useSelector } from 'react-redux';
+import { usePathname } from 'next/navigation';
 
 import {
   getShabadId,
@@ -12,6 +13,7 @@ import {
   errorEvent,
 } from '@/util';
 import { buildVerseBlock } from '@/util/shabad/verse-copy';
+import { explainableShabad, isSundarGutkaPath } from '@/util/shabad/explainable-shabad';
 import { TEXTS } from '@/constants';
 import {
   useKhalisAiConversation,
@@ -104,8 +106,9 @@ interface ShabadContextValue {
   askFollowUp: (question: string) => void;
   resetConversation: () => void;
   /** Post a `/explain <shabadId>` turn into the chat, answered by the explain
-   *  endpoint. Only the shabad id is sent. */
-  explainShabad: (shabadId: number) => void;
+   *  endpoint. Only the shabad id is sent; `verse`, when given, is what the
+   *  message shows in place of the id. */
+  explainShabad: (shabadId: number, verse?: string | null) => void;
   /** Re-ground a turn's answer in a user-chosen shabad (banidb ShabadID). */
   regenerateForShabad: (turnId: string, banidbShabadId: string) => void;
   /** The reader's vote on a turn's answer, sent to the backend. */
@@ -147,6 +150,16 @@ export const ShabadProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     DEFAULT_REVIEW_ELIGIBILITY,
   );
   const [isDeepDivePicking, setDeepDivePicking] = useState(false);
+  // The shabad open on the page, which a bare `/explain` typed into the chat
+  // explains. Read through a ref so the chat's callbacks stay stable.
+  const pathname = usePathname();
+  const openShabadRef = useRef(shabadData);
+  openShabadRef.current = shabadData;
+  const isSundarGutka = isSundarGutkaPath(pathname);
+  const currentShabad = useCallback(
+    () => explainableShabad(openShabadRef.current, { isSundarGutka }),
+    [isSundarGutka],
+  );
   const {
     turns: conversation,
     currentTurn,
@@ -158,7 +171,7 @@ export const ShabadProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     regenerate: regenerateForShabad,
     rate: rateTurn,
     answerInstead,
-  } = useKhalisAiConversation();
+  } = useKhalisAiConversation({ currentShabad });
 
   const translationLanguages = useSelector((state: { translationLanguages: string[] }) => state.translationLanguages);
   const transliterationLanguages = useSelector((state: { transliterationLanguages: string[] }) => state.transliterationLanguages);

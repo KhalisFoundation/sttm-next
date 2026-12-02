@@ -7,9 +7,10 @@ jest.mock('next/navigation', () => ({ usePathname: () => mockPathname }));
 
 const mockExplainShabad = jest.fn();
 let mockShabadData: any;
-jest.mock('@/hooks', () => ({
+jest.mock('@/hooks/use-shabad-context', () => ({
   useShabadContext: () => ({ shabadData: mockShabadData, explainShabad: mockExplainShabad }),
 }));
+jest.mock('react-redux', () => ({ useDispatch: () => jest.fn() }));
 
 let mockIsSmallScreen = false;
 jest.mock('@khalisfoundation/sikhi-ui', () => ({
@@ -54,24 +55,37 @@ describe('ExplainShabadChip', () => {
     expect(screen.queryByText('Explain this Shabad')).not.toBeInTheDocument();
   });
 
-  it('shows on mobile whenever a shabad is open, since there is no split layout there', () => {
+  it('hides on mobile, where the chat overlay covers the shabad (the actions menu offers it there)', () => {
     mockIsSmallScreen = true;
-    mockLayout = 'full';
     render(<ExplainShabadChip />);
-    expect(screen.getByText('Explain this Shabad')).toBeInTheDocument();
-  });
-
-  it('still hides on mobile when no shabad has loaded', () => {
-    mockIsSmallScreen = true;
-    mockShabadData = null;
+    expect(screen.queryByText('Explain this Shabad')).not.toBeInTheDocument();
+    mockLayout = 'full';
     render(<ExplainShabadChip />);
     expect(screen.queryByText('Explain this Shabad')).not.toBeInTheDocument();
   });
 
-  it('posts the explain turn with just the shabad id', () => {
+  it('posts the explain turn with the shabad id, shown by its verse', () => {
     render(<ExplainShabadChip />);
     fireEvent.click(screen.getByText('Explain this Shabad'));
-    expect(mockExplainShabad).toHaveBeenCalledWith(189);
+    expect(mockExplainShabad).toHaveBeenCalledWith(189, 'ਸਤਿਗੁਰ');
+  });
+
+  it('shows the highlighted verse, else the first past the headings', () => {
+    const verses = [
+      { verseId: 1, verse: { unicode: 'ਸੋਰਠਿ ਮਹਲਾ ੧ ਘਰੁ ੧ ਚਉਪਦੇ ॥' } },
+      { verseId: 2, verse: { unicode: 'ਸਭਨਾ ਮਰਣਾ ਆਇਆ ਵੇਛੋੜਾ ਸਭਨਾਹ ॥' } },
+      { verseId: 3, verse: { unicode: 'ਪੁਛਹੁ ਜਾਇ ਸਿਆਣਿਆ ਆਗੈ ਮਿਲਣੁ ਕਿਨਾਹ ॥' } },
+    ];
+    mockShabadData = { type: 'shabad', info: { shabadId: 2267 }, gurbani: verses };
+    const { unmount } = render(<ExplainShabadChip />);
+    fireEvent.click(screen.getByText('Explain this Shabad'));
+    expect(mockExplainShabad).toHaveBeenLastCalledWith(2267, 'ਸਭਨਾ ਮਰਣਾ ਆਇਆ ਵੇਛੋੜਾ ਸਭਨਾਹ ॥');
+    unmount();
+
+    mockShabadData = { ...mockShabadData, highlight: 3 };
+    render(<ExplainShabadChip />);
+    fireEvent.click(screen.getByText('Explain this Shabad'));
+    expect(mockExplainShabad).toHaveBeenLastCalledWith(2267, 'ਪੁਛਹੁ ਜਾਇ ਸਿਆਣਿਆ ਆਗੈ ਮਿਲਣੁ ਕਿਨਾਹ ॥');
   });
 
   it('hides before the shabad has loaded', () => {

@@ -18,6 +18,7 @@ import {
   getShabadId,
   toAngURL,
 } from '@/util';
+import { getAiSourceField } from '@/util/api/shabad';
 import { MAX_ANGS } from '@/constants';
 import { ROUTES } from '@/routes';
 import { ViewerShortcuts, ViewerShortcutHanders } from '../../Shortcuts';
@@ -29,6 +30,10 @@ import type {
 } from '@/types/ai-translations';
 
 type ShabadContentType = 'shabad' | 'ang' | 'hukamnama' | 'sync';
+
+// The longest a shabad waits for its AI translations before it shows
+// without them (they're merged in when they arrive).
+const AI_TRANSLATION_WAIT_MS = 3000;
 
 // Passed to /api/ai-translations: "shabad" for a normal shabad,
 // "bani" when the content is a Sundar Gutka baani.
@@ -94,6 +99,8 @@ const ShabadContent: React.FC<ShabadContentProps> = ({
   // verses, so it holds in multi-page (ang) mode too, where the merge lands in
   // `processedPages` and the context's `gurbani` never carries it.
   const [aiSources, setAiSources] = useState<AiSources | undefined>(undefined);
+  // The verse ids whose AI translations have arrived, failed or timed out.
+  const [aiSettledKey, setAiSettledKey] = useState('');
 
   // AI translations arrive as a flat array per verse, each entry tagged with a
   // `type`:
@@ -185,6 +192,8 @@ const ShabadContent: React.FC<ShabadContentProps> = ({
     if (!verseIds.length) return;
 
     let cancelled = false;
+    const settle = () => setAiSettledKey(verseIdsKey);
+    const waitTimer = setTimeout(settle, AI_TRANSLATION_WAIT_MS);
     fetch('/api/ai-translations', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -193,7 +202,11 @@ const ShabadContent: React.FC<ShabadContentProps> = ({
     })
       .then((res) => res.json())
       .then((data: AiTranslationsResponse) => {
-        if (cancelled || !data?.verses) return;
+        if (cancelled) return;
+        if (!data?.verses) {
+          settle();
+          return;
+        }
         const fullTranslation = Object.values(data.verses).filter(
           (entries: AiTranslationEntry[]) =>
             Array.isArray(entries) &&
@@ -237,13 +250,16 @@ const ShabadContent: React.FC<ShabadContentProps> = ({
         // strict-mode cancelled fetch leaves the ref untouched and the
         // next pass actually fires the fetch again.
         lastMergedVerseIdsRef.current = verseIdsKey;
+        settle();
       })
       .catch((error) => {
         console.error('Error fetching AI translations:', error);
+        if (!cancelled) settle();
       });
 
     return () => {
       cancelled = true;
+      clearTimeout(waitTimer);
     };
   }, [gurbani, pages, isMultiPage, baniType]);
 
@@ -364,11 +380,22 @@ const ShabadContent: React.FC<ShabadContentProps> = ({
   const isParagraphMode = paragraphMode && isSundarGutkaRoute;
   const isShowFooterNav = !isMultiPage && type !== 'shabad' && type !== 'ang' && type !== 'hukamnama';
   const isShowRelatedShabads = !isAmritKeertanRoute && !isSundarGutkaRoute && !fullScreenMode;
+  // With an AI English translation selected, a shabad waits for it before it
+  // shows. Otherwise it arrives after the scroll to the highlighted verse and
+  // pushes that verse out of view. Ang pages don't wait: loading the next ang
+  // mustn't blank the pages already on screen.
+  const gurbaniKey = (gurbani || []).map((verse) => verse.verseId).join(',');
+  const showsAiTranslation = (englishTranslationLanguages || []).some((source: string) =>
+    getAiSourceField('english', source),
+  );
+  const isWaitingForAi =
+    !isMultiPage && showsAiTranslation && !!gurbaniKey && gurbaniKey !== aiSettledKey;
+
   // Don't render the next/prev arrows until the shabad text is actually
   // on screen — otherwise they sit alone above the spinner during fetch.
   const hasRenderedShabad = isMultiPage
     ? !!(processedPages && processedPages.length > 0)
-    : !!(processedGurbani && processedGurbani.length > 0);
+    : !isWaitingForAi && !!(processedGurbani && processedGurbani.length > 0);
 
   return (
     <GlobalHotKeys
@@ -392,19 +419,21 @@ const ShabadContent: React.FC<ShabadContentProps> = ({
                   {getContinueButton()}
                 </>
               ) : (
-                <Baani
-                  {...baniProps}
-                  sgBaaniLength={sgBaaniLength}
-                  isSundarGutkaRoute={isSundarGutkaRoute}
-                  isParagraphMode={isParagraphMode}
-                  isReadingMode={readingMode}
-                />
+                !isWaitingForAi && (
+                  <Baani
+                    {...baniProps}
+                    sgBaaniLength={sgBaaniLength}
+                    isSundarGutkaRoute={isSundarGutkaRoute}
+                    isParagraphMode={isParagraphMode}
+                    isReadingMode={readingMode}
+                  />
+                )
               )}
             </div>
             </DeepDiveFrame>
             {/* Hide the standalone skeleton once the load-next button is on
                 screen — the button takes over the loading indicator. */}
-            {isLoadingContent && !(isMultiPage && pages && pages.length > 0) && (
+            {(isWaitingForAi || (isLoadingContent && !(isMultiPage && pages && pages.length > 0))) && (
               <ShabadSkeleton label="Loading Gurbani" shabadCount={1} />
             )}
 
