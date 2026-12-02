@@ -4,17 +4,12 @@
 // check what a reader gets: the text on screen, the text on the clipboard,
 // the link. If one fails after a change, the change is what needs fixing.
 
-import { expect, test, type Page } from '@playwright/test';
+import { type Page } from '@playwright/test';
 
 import { SEARCH_QUERY, SHABAD, VERSE } from './banidb-fixtures';
+import { clipboardText, expect, highlightedLine, test } from './app';
 
 const SHABAD_URL = `/shabad?id=${SHABAD.id}&highlight=${VERSE.id}`;
-
-// The line the page opens at. sikhi-ui marks it with this class only; it has
-// no role or label to find it by.
-const highlightedLine = (page: Page) => page.locator('.sui-gurbani-active-verse').first();
-
-const clipboardText = (page: Page) => page.evaluate(() => navigator.clipboard.readText());
 
 test('search finds a shabad and opens it at the matching line', async ({ page }) => {
   await page.goto('/');
