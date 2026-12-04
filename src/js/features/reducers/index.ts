@@ -115,7 +115,8 @@ import type { AnyAction } from 'redux';
 // `undefined` on init and several tests pass partial states, so a proper fix
 // needs a default-param (state = <flat initial state>) plus test updates.
 // Tracked as a follow-up.
-export default function reducer(state, action: AnyAction) {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export default function reducer(state: any, action: AnyAction) {
   switch (action.type) {
     case SET_MAHANKOSH_TOOLTIP_EXPLAINATION: {
       return {

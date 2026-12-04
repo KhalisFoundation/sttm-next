@@ -11,6 +11,7 @@
     "env:check": "node scripts/validate-env.mts",
     "env:example": "node scripts/generate-env-example.mts",
     "env:example:check": "node scripts/generate-env-example.mts --check",
+    "typecheck": "tsc --noEmit -p .",
     "predev": "node scripts/validate-env.mts",
     "dev": "next dev",
     "prebuild": "node scripts/validate-env.mts --prod",
@@ -27,7 +28,7 @@
     "test": "npm-run-all test:*",
     "test:lint": "run-p test:lint:*",
     "test:lint:js": "run-p test:lint:js:*",
-    "test:lint:js:eslint": "eslint common/",
+    "test:lint:js:eslint": "eslint src app common middleware.ts",
     "test:unit": "NODE_ENV=test jest --no-cache --config jest.config.js",
     "updatetest": "NODE_ENV=test jest --no-cache --config jest.config.js --updateSnapshot",
     "prepare": "husky install"

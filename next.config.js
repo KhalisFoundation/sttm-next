@@ -15,14 +15,11 @@ const nextConfig = {
   // Disable strict mode initially for legacy compatibility
   reactStrictMode: false,
 
-  // Skip ESLint during builds — legacy codebase has pre-existing violations
+  // Lint runs in the PR checks (.github/workflows/pr-checks.yml), not in
+  // `next build`: `next lint` is deprecated and there is no Next eslint config.
+  // Type errors do fail the build.
   eslint: {
     ignoreDuringBuilds: true,
-  },
-
-  // Skip TypeScript errors during builds — legacy codebase has pre-existing violations
-  typescript: {
-    ignoreBuildErrors: true,
   },
 
   // BaniDB / STTM endpoints inlined into the client bundle (all browser-read,

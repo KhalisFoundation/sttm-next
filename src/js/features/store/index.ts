@@ -268,7 +268,9 @@ export const initialState = {
 // Compose legacy flat reducer with the new shortcuts slice.
 // Legacy state keys (darkMode, showMultiViewPanel, etc.) stay at the root,
 // while the shortcuts slice lives under state.shortcuts.
-function rootReducer(state, action: AnyAction) {
+// The legacy reducer is untyped (see features/reducers); typed with RootState below.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function rootReducer(state: any, action: AnyAction) {
   const legacyState = reducer(state, action);
   return {
     ...legacyState,

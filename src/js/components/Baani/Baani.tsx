@@ -498,7 +498,9 @@ const Baani: React.FC<BaaniProps> = (props) => {
           onWordHover: handleMahankoshWordHover,
           onWordClick: handleMahankoshWordClick,
           onWordLeave: handleMahankoshWordLeave,
-          tooltipAttrs: mahankoshTooltipAttrs,
+          // sikhi-ui spreads these onto each word (handlers and style too); its
+          // type only allows string attributes.
+          tooltipAttrs: mahankoshTooltipAttrs as unknown as (content: string) => Record<string, string>,
           selectedLine,
           selectedWordIndex,
           isDarkMode,
