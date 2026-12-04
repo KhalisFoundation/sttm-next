@@ -21,11 +21,15 @@ jest.mock('../../../util/analytics', () => ({
   },
 }));
 
+const mockShowToast = jest.fn();
+jest.mock('@/util', () => ({ showToast: (...args: unknown[]) => mockShowToast(...args) }));
+
 jest.mock('../../../constants', () => ({
   TEXTS: { SYNC_DISCONNECT: 'Disconnect?' },
 }));
 
 interface FakeSocket {
+  connected?: boolean;
   emit: jest.Mock;
   on: jest.Mock;
   disconnect: jest.Mock;
@@ -357,6 +361,35 @@ describe('useControllerSocket', () => {
     fakeSocket.emit.mockClear();
     result.current.socket?.emit('data', { ping: 2 });
     expect(fakeSocket.emit).not.toHaveBeenCalled();
+  });
+
+  it('drops taps made while the socket is disconnected instead of sending them on reconnect', async () => {
+    (global as any).fetch = jest
+      .fn()
+      .mockResolvedValue({ json: () => Promise.resolve({ data: { namespaceString: 'abc-123' } }) });
+    const { result } = mountHook();
+    await act(async () => {
+      result.current.connect('ABC-123', '4321');
+    });
+    await waitFor(() => expect((window as any).io).toHaveBeenCalled());
+    act(() => {
+      fakeSocket.fire('data', { type: 'response-control', success: true });
+    });
+    fakeSocket.emit.mockClear();
+    mockShowToast.mockClear();
+
+    // The network drops: Socket.IO would queue these and send them all later.
+    fakeSocket.connected = false;
+    result.current.socket?.emit('data', { type: 'shabad', id: 1 });
+    result.current.socket?.emit('data', { type: 'shabad', id: 2 });
+    expect(fakeSocket.emit).not.toHaveBeenCalled();
+    // One message for a burst of taps, not one per tap.
+    expect(mockShowToast).toHaveBeenCalledTimes(1);
+
+    // Back online: taps go through again.
+    fakeSocket.connected = true;
+    result.current.socket?.emit('data', { type: 'shabad', id: 3 });
+    expect(fakeSocket.emit).toHaveBeenCalledWith('data', { type: 'shabad', id: 3 });
   });
 
   it('disconnects when redux disconnectRequested is dispatched', async () => {

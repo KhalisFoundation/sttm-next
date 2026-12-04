@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 
 import { TEXTS } from '../../constants';
+import { showToast } from '@/util';
 import { ROUTES } from '@/routes';
 import { pageView, clickEvent, errorEvent, ACTIONS } from '../../util/analytics';
 import {
@@ -137,9 +138,23 @@ export function useControllerSocket({
   const isPausedRef = useRef(false);
   useEffect(() => { isPausedRef.current = isPaused; }, [isPaused]);
 
+  // Socket.IO queues whatever is sent while the socket is disconnected and
+  // sends it all once it reconnects, so taps made offline arrived late, all at
+  // once, and jumped the projector. Drop them instead, and say so (at most
+  // once every few seconds, not once per tap).
+  const lastOfflineToastAtRef = useRef(0);
+  const OFFLINE_TOAST_GAP_MS = 4000;
+
   const wrapSocket = (raw: ControllerSocket): ControllerSocket => ({
     emit: (event, payload) => {
       if (isPausedRef.current) {
+        return;
+      }
+      if ((raw as { connected?: boolean }).connected === false) {
+        if (Date.now() - lastOfflineToastAtRef.current > OFFLINE_TOAST_GAP_MS) {
+          lastOfflineToastAtRef.current = Date.now();
+          showToast(TEXTS.CONTROLLER_OFFLINE_TAP, 3000, 'warning');
+        }
         return;
       }
       const pType = (payload as { type?: string } | undefined)?.type;
