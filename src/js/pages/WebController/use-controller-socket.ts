@@ -9,6 +9,7 @@ import {
   resetController,
   clearControllerDisconnect,
 } from '@/features/controller/controllerSlice';
+import { injectSocketIoScript, loadSocketIo } from '@/util/socket-io';
 
 export interface ControllerSocket {
   emit: (event: string, payload: unknown) => void;
@@ -16,9 +17,9 @@ export interface ControllerSocket {
   disconnect?: () => void;
 }
 
-interface SocketWindow {
-  io?: (url: string) => ControllerSocket;
-}
+// How long to wait for the desktop to answer a PIN. A desktop whose own
+// socket never opened (it can show a code and PIN anyway) never answers.
+export const DESKTOP_ANSWER_TIMEOUT_MS = 20000;
 
 export type HistoryWireKind = 'shabad' | 'bani' | 'ceremony';
 export type HistoryWireAction = 'sync' | 'add' | 'remove' | 'clear';
@@ -118,6 +119,13 @@ export function useControllerSocket({
 
   const socketRef = useRef<ControllerSocket | null>(null);
   const rawSocketRef = useRef<ControllerSocket | null>(null);
+  // The current socket's "desktop never answered" timer. It must not outlive
+  // the socket or the page: cleared when either goes away.
+  const noAnswerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearNoAnswerTimer = () => {
+    if (noAnswerTimerRef.current !== null) clearTimeout(noAnswerTimerRef.current);
+    noAnswerTimerRef.current = null;
+  };
   const connectedRef = useRef(false);
   const handlersRef = useRef({ onShabad, onCeremony, onBani, onSettings, onHistory, onDisconnect });
 
@@ -163,17 +171,19 @@ export function useControllerSocket({
     dispatch(connected && namespaceString ? setControllerNamespace(namespaceString) : resetController());
   }, [connected, namespaceString, dispatch]);
 
-  useEffect(() => () => { dispatch(resetController()); }, [dispatch]);
+  // Leaving the page leaves the session too, so the old socket doesn't stay
+  // joined and keep firing the handlers.
+  useEffect(() => () => {
+    clearNoAnswerTimer();
+    dispatch(resetController());
+    rawSocketRef.current?.disconnect?.();
+    rawSocketRef.current = null;
+  }, [dispatch]);
 
   // Load socket.io script + page-view + before-unload prompt
   useEffect(() => {
     pageView(ROUTES.CONTROLLER);
-    const src = `${process.env.SYNC_API_URL}socket.io/socket.io.js`;
-    if (document.querySelector(`script[src="${src}"]`) === null) {
-      const script = document.createElement('script');
-      script.src = src;
-      document.body.appendChild(script);
-    }
+    injectSocketIoScript();
     const alertOnExit = (e: BeforeUnloadEvent) => {
       if (connectedRef.current) {
         return (e.returnValue = TEXTS.SYNC_DISCONNECT);
@@ -193,6 +203,7 @@ export function useControllerSocket({
   useEffect(() => {
     if (!disconnectRequested) return;
     const sock = rawSocketRef.current as unknown as { close?: () => void; disconnect?: () => void } | null;
+    clearNoAnswerTimer();
     sock?.disconnect?.();
     sock?.close?.();
     rawSocketRef.current = null;
@@ -222,113 +233,137 @@ export function useControllerSocket({
         }
 
         const ns = data.namespaceString;
-        const ioFactory = (window as unknown as SocketWindow).io;
-        if (!ns || typeof ioFactory !== 'function') {
-          return;
-        }
+        if (!ns) throw new Error('The sync server sent no session name');
+        // Wait for the socket.io client; it rejects (and the catch below shows
+        // an error) rather than leaving the spinner up forever.
+        return loadSocketIo().then((ioFactory) => {
+          // Never two sockets on a session from one page.
+          clearNoAnswerTimer();
+          rawSocketRef.current?.disconnect?.();
+          const newSocket = ioFactory(`${process.env.SYNC_API_URL}${ns}`) as unknown as ControllerSocket;
+          rawSocketRef.current = newSocket;
+          const wrapped = wrapSocket(newSocket);
+          socketRef.current = wrapped;
 
-        const newSocket = ioFactory(`${process.env.SYNC_API_URL}${ns}`);
-        rawSocketRef.current = newSocket;
-        const wrapped = wrapSocket(newSocket);
-        socketRef.current = wrapped;
+          // request-control should always go through (it's the join handshake, not a sync event)
+          newSocket.emit('data', {
+            host: 'sttm-web',
+            type: 'request-control',
+            pin,
+          });
 
-        // request-control should always go through (it's the join handshake, not a sync event)
-        newSocket.emit('data', {
-          host: 'sttm-web',
-          type: 'request-control',
-          pin,
-        });
-
-        newSocket.on('close', () => {
-          setConnected(false);
-          setError(false);
-          setNamespaceString('');
-          setSocket(null);
-          handlersRef.current.onDisconnect?.();
-        });
-
-        // Everyone on the session hears the desktop's answer to anyone's PIN,
-        // so only the first answer after this socket asked is its own.
-        let awaitingAnswer = true;
-
-        newSocket.on('data', (d) => {
-          if (d.type === 'response-control') {
+          // Everyone on the session hears the desktop's answer to anyone's PIN,
+          // so only the first answer after this socket asked is its own.
+          let awaitingAnswer = true;
+          const noAnswer = setTimeout(() => {
+            noAnswerTimerRef.current = null;
             if (!awaitingAnswer) return;
             awaitingAnswer = false;
-            if (d.success) {
-              clickEvent({ action: ACTIONS.CONTROLLER_CONNECTED, label: ns });
-              setConnected(true);
-              setNamespaceString(ns);
-              setControllerPin(parseInt(pin, 10));
-              setSocket(wrapped);
-              setPinError(false);
-              setCodeError(false);
-              setDesktopSettings(d.settings || null);
-              setLoading(false);
-            } else {
-              errorEvent({ action: ACTIONS.CONTROLLER_CONNECT_FAILED, label: 'pin' });
-              setConnected(false);
-              setError(true);
-              setPinError(true);
-              setCodeError(false);
-              setLoading(false);
-              // Refused: leave the session rather than keep listening to it.
-              newSocket.disconnect?.();
-            }
-            return;
-          }
+            errorEvent({ action: ACTIONS.CONTROLLER_CONNECT_FAILED, label: 'no-answer' });
+            setConnected(false);
+            setError(true);
+            setPinError(false);
+            setCodeError(false);
+            setLoading(false);
+            newSocket.disconnect?.();
+          }, DESKTOP_ANSWER_TIMEOUT_MS);
+          noAnswerTimerRef.current = noAnswer;
+          // Clears this socket's timer only, never a newer socket's.
+          const stopNoAnswer = () => {
+            clearTimeout(noAnswer);
+            if (noAnswerTimerRef.current === noAnswer) noAnswerTimerRef.current = null;
+          };
 
-          if (d.verseChange || d.host === 'sttm-web') {
-            return;
-          }
+          newSocket.on('close', () => {
+            stopNoAnswer();
+            awaitingAnswer = false;
+            setConnected(false);
+            setError(false);
+            setNamespaceString('');
+            setSocket(null);
+            handlersRef.current.onDisconnect?.();
+          });
 
-          const h = handlersRef.current;
-          if (d.type === 'shabad' && d.id !== undefined) {
-            h.onShabad?.(d.id, d.highlight, d.homeId);
-          }
-          // Prefer `verseId` (BaniDB-global) over `highlight` (which the
-          // desktop emits as its Realm-local crossPlatformId — that field
-          // never matches anything on web).
-          const sinceWebNav = Date.now() - lastWebNavAtRef.current;
-          const echoSuppressed = sinceWebNav < ECHO_SUPPRESS_MS;
-          // Ignore the desktop's own bani/ceremony echo for a short window after
-          // we drove nav, so its lagging verse doesn't drag our highlight back.
-          if (d.type === 'ceremony' && d.id !== undefined && !echoSuppressed) {
-            h.onCeremony?.(d.id, d.verseId ?? d.highlight, d.lineCount);
-          }
-          if (d.type === 'bani' && d.id !== undefined && !echoSuppressed) {
-            h.onBani?.(d.id, d.verseId ?? d.highlight, d.baniLength, d.mangalPosition, d.lineCount);
-          }
-          if (d.type === 'history' && d.action) {
-            h.onHistory?.({
-              action: d.action,
-              entries: d.entries,
-              entry: d.entry,
-            });
-          }
-          if (d.type === 'settings' && d.settings) {
-            // Merge instead of replace so a partial payload (or one where the
-            // desktop emits NaN for fields it can't resolve) doesn't blow away
-            // the rest of the settings we already had from response-control.
-            setDesktopSettings((prev) => {
-              const incoming = d.settings as Record<string, unknown>;
-              const merged: Record<string, unknown> = { ...(prev ?? {}), ...incoming };
-              const incomingFontSizes = incoming.fontSizes as Record<string, unknown> | undefined;
-              if (incomingFontSizes && typeof incomingFontSizes === 'object') {
-                const prevFontSizes = (prev?.fontSizes as Record<string, unknown>) ?? {};
-                const mergedFontSizes: Record<string, unknown> = { ...prevFontSizes };
-                Object.entries(incomingFontSizes).forEach(([key, value]) => {
-                  // Drop NaN — desktop occasionally emits NaN when its
-                  // saved-settings lookup uses a key not in the schema.
-                  if (typeof value === 'number' && Number.isNaN(value)) return;
-                  mergedFontSizes[key] = value;
-                });
-                merged.fontSizes = mergedFontSizes;
+          newSocket.on('data', (d) => {
+            if (d.type === 'response-control') {
+              if (!awaitingAnswer) return;
+              awaitingAnswer = false;
+              stopNoAnswer();
+              if (d.success) {
+                clickEvent({ action: ACTIONS.CONTROLLER_CONNECTED, label: ns });
+                setConnected(true);
+                setNamespaceString(ns);
+                setControllerPin(parseInt(pin, 10));
+                setSocket(wrapped);
+                setPinError(false);
+                setCodeError(false);
+                setDesktopSettings(d.settings || null);
+                setLoading(false);
+              } else {
+                errorEvent({ action: ACTIONS.CONTROLLER_CONNECT_FAILED, label: 'pin' });
+                setConnected(false);
+                setError(true);
+                setPinError(true);
+                setCodeError(false);
+                setLoading(false);
+                // Refused: leave the session rather than keep listening to it.
+                newSocket.disconnect?.();
               }
-              return merged;
-            });
-            h.onSettings?.(d.settings);
-          }
+              return;
+            }
+
+            if (d.verseChange || d.host === 'sttm-web') {
+              return;
+            }
+
+            const h = handlersRef.current;
+            if (d.type === 'shabad' && d.id !== undefined) {
+              h.onShabad?.(d.id, d.highlight, d.homeId);
+            }
+            // Prefer `verseId` (BaniDB-global) over `highlight` (which the
+            // desktop emits as its Realm-local crossPlatformId — that field
+            // never matches anything on web).
+            const sinceWebNav = Date.now() - lastWebNavAtRef.current;
+            const echoSuppressed = sinceWebNav < ECHO_SUPPRESS_MS;
+            // Ignore the desktop's own bani/ceremony echo for a short window after
+            // we drove nav, so its lagging verse doesn't drag our highlight back.
+            if (d.type === 'ceremony' && d.id !== undefined && !echoSuppressed) {
+              h.onCeremony?.(d.id, d.verseId ?? d.highlight, d.lineCount);
+            }
+            if (d.type === 'bani' && d.id !== undefined && !echoSuppressed) {
+              h.onBani?.(d.id, d.verseId ?? d.highlight, d.baniLength, d.mangalPosition, d.lineCount);
+            }
+            if (d.type === 'history' && d.action) {
+              h.onHistory?.({
+                action: d.action,
+                entries: d.entries,
+                entry: d.entry,
+              });
+            }
+            if (d.type === 'settings' && d.settings) {
+              // Merge instead of replace so a partial payload (or one where the
+              // desktop emits NaN for fields it can't resolve) doesn't blow away
+              // the rest of the settings we already had from response-control.
+              setDesktopSettings((prev) => {
+                const incoming = d.settings as Record<string, unknown>;
+                const merged: Record<string, unknown> = { ...(prev ?? {}), ...incoming };
+                const incomingFontSizes = incoming.fontSizes as Record<string, unknown> | undefined;
+                if (incomingFontSizes && typeof incomingFontSizes === 'object') {
+                  const prevFontSizes = (prev?.fontSizes as Record<string, unknown>) ?? {};
+                  const mergedFontSizes: Record<string, unknown> = { ...prevFontSizes };
+                  Object.entries(incomingFontSizes).forEach(([key, value]) => {
+                    // Drop NaN — desktop occasionally emits NaN when its
+                    // saved-settings lookup uses a key not in the schema.
+                    if (typeof value === 'number' && Number.isNaN(value)) return;
+                    mergedFontSizes[key] = value;
+                  });
+                  merged.fontSizes = mergedFontSizes;
+                }
+                return merged;
+              });
+              h.onSettings?.(d.settings);
+            }
+          });
         });
       })
       .catch((err: unknown) => {

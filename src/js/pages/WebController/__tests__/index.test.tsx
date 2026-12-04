@@ -220,9 +220,10 @@ jest.mock('../search-input', () => {
   return { __esModule: true, default: Mock };
 });
 jest.mock('../shabad', () => {
-  const Mock = ({ onActiveVerseChange }: any) => (
+  const Mock = ({ onActiveVerseChange, highlight }: any) => (
     <button
       data-testid="controller-shabad"
+      data-highlight={highlight}
       onClick={() => onActiveVerseChange && onActiveVerseChange(42)}
     />
   );
@@ -632,6 +633,36 @@ describe('WebControllerPage', () => {
         shabadId: 555,
       })
     );
+  });
+
+  it('moves the highlight without refetching when the desktop changes line in the loaded shabad', async () => {
+    mockSocketState.connected = true;
+    mockSocketState.socket = { emit: jest.fn() };
+    mockSocketState.controllerPin = 1111;
+    (global as any).fetch = jest.fn().mockResolvedValue({
+      json: () =>
+        Promise.resolve({
+          verses: [
+            { verseId: 10, shabadId: 555, verse: { gurmukhi: 'A' } },
+            { verseId: 11, shabadId: 555, verse: { gurmukhi: 'B' } },
+          ],
+        }),
+    });
+    renderWithStore(WebControllerPage);
+    await act(async () => {
+      mockSocketState.capturedOptions.onShabad(555, 10);
+    });
+    await waitFor(() =>
+      expect(screen.getByTestId('controller-shabad')).toHaveAttribute('data-highlight', '10')
+    );
+    expect((global as any).fetch).toHaveBeenCalledTimes(1);
+
+    // The desktop moves to the next line: it sends the same shabad again.
+    await act(async () => {
+      mockSocketState.capturedOptions.onShabad(555, 11);
+    });
+    expect(screen.getByTestId('controller-shabad')).toHaveAttribute('data-highlight', '11');
+    expect((global as any).fetch).toHaveBeenCalledTimes(1);
   });
 
   it('keeps the searched verse as home when the desktop echoes a foreign homeId', async () => {

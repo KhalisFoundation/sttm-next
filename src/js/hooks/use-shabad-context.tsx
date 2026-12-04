@@ -13,6 +13,7 @@ import {
   errorEvent,
 } from '@/util';
 import { buildVerseBlock } from '@/util/shabad/verse-copy';
+import { filterGurbaniOnSgBaaniLength } from '@/util/sundar-gutka/filter-by-baani-length';
 import { explainableShabad, isSundarGutkaPath } from '@/util/shabad/explainable-shabad';
 import { TEXTS } from '@/constants';
 import {
@@ -178,13 +179,16 @@ export const ShabadProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const englishTranslationLanguages = useSelector((state: { englishTranslationLanguages: string[] }) => state.englishTranslationLanguages);
   const hindiTranslationLanguages = useSelector((state: { hindiTranslationLanguages: string[] }) => state.hindiTranslationLanguages);
   const steekLanguages = useSelector((state: { steekLanguages: string[] }) => state.steekLanguages);
+  const sgBaaniLength = useSelector((state: { sgBaaniLength: string | null }) => state.sgBaaniLength);
 
   // Build the copy text from the source data (gurmukhi as native unicode +
   // the user's enabled translations/transliterations/steek) rather than
   // scraping the DOM — DOM text is font-coupled ASCII for legacy fonts
   // (Anmol Lipi, Gurbani Akhar, …), which would copy as latin characters.
   const handleCopyAll = useCallback(() => {
-    const verses = shabadData?.gurbani ?? [];
+    // A Sundar Gutka bani: only the verses in the chosen bani length, as shown.
+    const all = shabadData?.gurbani ?? [];
+    const verses = isSundarGutka ? filterGurbaniOnSgBaaniLength(all, sgBaaniLength) : all;
     const text = verses
       .map((verse) =>
         buildVerseBlock(verse, {
@@ -210,6 +214,8 @@ export const ShabadProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       );
   }, [
     shabadData,
+    isSundarGutka,
+    sgBaaniLength,
     translationLanguages,
     transliterationLanguages,
     englishTranslationLanguages,

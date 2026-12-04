@@ -17,6 +17,7 @@ import BaaniPageLayout from '@/components/BaaniPageLayout';
 import { SyncConnectLayout } from '@/components/SyncConnectLayout';
 import { SyncCodeInput } from '@/components/SyncCodeInput';
 import { isValidSyncCode } from '@/util/sync-code';
+import { injectSocketIoScript, loadSocketIo, type SyncSocket } from '@/util/socket-io';
 import { ROUTES } from '@/routes';
 
 interface SyncFormProps {
@@ -120,7 +121,7 @@ const Sync: React.FC<SyncProps> = ({ initialCode }) => {
   const [data, setData] = useState<Record<string, unknown>>({});
 
   const mountedRef = useRef(false);
-  const socketRef = useRef<unknown>(null);
+  const socketRef = useRef<SyncSocket | null>(null);
   const connectedRef = useRef(false);
   // Mirrors `syncPaused` so the socket callback can read it without
   // re-subscribing every time the user toggles pause.
@@ -144,31 +145,22 @@ const Sync: React.FC<SyncProps> = ({ initialCode }) => {
     if (mountedRef.current) setter(value);
   };
 
+  // Leaves the session: the server stops counting this viewer, and no old
+  // socket keeps updating the page.
+  const closeSocket = () => {
+    socketRef.current?.disconnect?.();
+    socketRef.current = null;
+  };
+
   useEffect(() => {
     mountedRef.current = true;
-    const src = `${process.env.SYNC_API_URL}socket.io/socket.io.js`;
-    let script = document.querySelector<HTMLScriptElement>(`script[src="${src}"]`);
-    if (script === null) {
-      script = document.createElement('script');
-      script.src = src;
-      document.body.appendChild(script);
-    }
+    // Start loading the socket.io client now, so it's usually there by the
+    // time someone presses Connect (handleSubmit waits for it either way).
+    injectSocketIoScript();
 
-    // Auto-connect when the code came from the URL. The socket.io client
-    // script loads asynchronously, so wait for `window.io` before joining.
+    // Auto-connect when the code came from the URL.
     const autoCode = normalizeSyncCode(initialCode);
-    const connectFromUrl = () => {
-      if (mountedRef.current && autoCode) handleSubmit(autoCode);
-    };
-    if (autoCode) {
-      if ((window as unknown as { io?: unknown }).io !== undefined) {
-        connectFromUrl();
-      } else {
-        script.addEventListener('load', connectFromUrl, { once: true });
-        // Still try to join if the script fails; handleSubmit surfaces errors.
-        script.addEventListener('error', connectFromUrl, { once: true });
-      }
-    }
+    if (autoCode) handleSubmit(autoCode);
 
     const alertOnExit = (e: BeforeUnloadEvent) => {
       if (connectedRef.current) {
@@ -181,14 +173,14 @@ const Sync: React.FC<SyncProps> = ({ initialCode }) => {
     return () => {
       mountedRef.current = false;
       window.removeEventListener('beforeunload', alertOnExit);
-      script?.removeEventListener('load', connectFromUrl);
-      script?.removeEventListener('error', connectFromUrl);
+      closeSocket();
     };
   }, []);
 
 
   const stopSync = () => {
     clickEvent({ action: ACTIONS.SYNC_EXITED });
+    closeSocket();
     setConnected(false);
     setNamespaceString('');
     pendingDataRef.current = null;
@@ -228,43 +220,46 @@ const Sync: React.FC<SyncProps> = ({ initialCode }) => {
     clickEvent({ action: ACTIONS.SYNC_CONNECT_ATTEMPT, label: code });
     fetch(`${process.env.SYNC_API_URL}sync/join/${code}`)
       .then(r => r.json())
-      .then(({ data: respData, error: respError }) => {
+      .then(async ({ data: respData, error: respError }) => {
         if (respError || respData === undefined) {
           errorEvent({ action: ACTIONS.SYNC_CONNECT_FAILED, label: code });
           safeSet(setError, respError);
-          safeSet(setData, respData);
+          // Not the error answer itself: a later code that connects would
+          // show it as the viewer's data (or crash, if it had no data).
+          safeSet(setData, {});
           safeSet(setConnected, false);
-        } else {
-          const { namespaceString: ns } = respData;
-          clickEvent({ action: ACTIONS.SYNC_CONNECTED, label: ns });
-          safeSet(setConnected, true);
-          safeSet(setNamespaceString, ns);
-
-          saveToLocalStorage(LOCAL_STORAGE_KEY_FOR_SYNC_CODE, code);
-
-          const io = (window as unknown as { io?: (url: string) => { on: (event: string, cb: (d: unknown) => void) => void } }).io;
-          if (io !== undefined) {
-            const socket = io(`${process.env.SYNC_API_URL}${ns}`);
-            socketRef.current = socket;
-
-            socket.on('data', (d: unknown) => {
-              const message = (d as Record<string, unknown>) || {};
-              if (pausedRef.current) {
-                // Hold the latest payload until the user resumes.
-                pendingDataRef.current =
-                  viewerData(pendingDataRef.current ?? {}, message) ?? pendingDataRef.current;
-                return;
-              }
-              safeSet(setData, (shown: Record<string, unknown>) => viewerData(shown, message) ?? shown);
-            });
-            socket.on('close', () => {
-              safeSet(setConnected, false);
-              safeSet(setData, {});
-              safeSet(setError, null);
-              safeSet(setNamespaceString, '');
-            });
-          }
+          return;
         }
+        const { namespaceString: ns } = respData;
+        // Only "connected" once there is a socket: wait for the client script.
+        const io = await loadSocketIo();
+        if (!mountedRef.current) return;
+        closeSocket();
+        const socket = io(`${process.env.SYNC_API_URL}${ns}`);
+        socketRef.current = socket;
+        clickEvent({ action: ACTIONS.SYNC_CONNECTED, label: ns });
+        safeSet(setConnected, true);
+        safeSet(setNamespaceString, ns);
+        saveToLocalStorage(LOCAL_STORAGE_KEY_FOR_SYNC_CODE, code);
+
+        socket.on('data', (d: unknown) => {
+          const message = (d as Record<string, unknown>) || {};
+          if (pausedRef.current) {
+            // Hold the latest payload until the user resumes.
+            pendingDataRef.current =
+              viewerData(pendingDataRef.current ?? {}, message) ?? pendingDataRef.current;
+            return;
+          }
+          safeSet(setData, (shown: Record<string, unknown>) => viewerData(shown, message) ?? shown);
+        });
+        socket.on('close', () => {
+          // The desktop ended the session; the server disconnects us.
+          socketRef.current = null;
+          safeSet(setConnected, false);
+          safeSet(setData, {});
+          safeSet(setError, null);
+          safeSet(setNamespaceString, '');
+        });
       })
       .catch((err: unknown) => {
         errorEvent({ action: ACTIONS.SYNC_CONNECT_FAILED, label: code });
