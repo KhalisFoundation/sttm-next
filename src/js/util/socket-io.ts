@@ -57,8 +57,17 @@ export function loadSocketIo(timeoutMs = LOAD_TIMEOUT_MS): Promise<SocketIoFacto
       clearTimeout(timer);
       script.removeEventListener('load', onLoad);
       script.removeEventListener('error', onError);
-      if (result instanceof Error) reject(result);
-      else resolve(result);
+      if (result instanceof Error) {
+        // A failed <script> fires no more events, so leaving it in the page
+        // would make every later call wait the whole timeout and fail again.
+        // Remove it, so the next call adds a fresh one and really retries.
+        // (A script that failed before we started listening shows up only as
+        // the timeout, so that case removes it too.)
+        script.remove();
+        reject(result);
+      } else {
+        resolve(result);
+      }
     }
 
     script.addEventListener('load', onLoad);

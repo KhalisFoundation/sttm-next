@@ -41,6 +41,22 @@ describe('loadSocketIo', () => {
     await expect(loading).rejects.toThrow('failed to load');
   });
 
+  it('tries again after a failed load, instead of failing at once until a reload', async () => {
+    const first = loadSocketIo();
+    script()!.dispatchEvent(new Event('error'));
+    await expect(first).rejects.toThrow('failed to load');
+    // The failed script is gone, so the next call adds a fresh one...
+    expect(script()).toBeNull();
+
+    const second = loadSocketIo();
+    expect(document.querySelectorAll('script')).toHaveLength(1);
+    // ...which can still load.
+    const io = jest.fn();
+    (window as unknown as { io: unknown }).io = io;
+    script()!.dispatchEvent(new Event('load'));
+    await expect(second).resolves.toBe(io);
+  });
+
   it('rejects when socket.io never arrives', async () => {
     jest.useFakeTimers();
     const loading = loadSocketIo(1000);

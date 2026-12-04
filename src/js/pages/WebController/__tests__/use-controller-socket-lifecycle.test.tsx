@@ -140,6 +140,51 @@ describe('useControllerSocket: socket lifecycle', () => {
     expect(socket.disconnect).not.toHaveBeenCalled();
   });
 
+  it('reports nothing once the page has gone away while waiting for the desktop', async () => {
+    jest.useFakeTimers();
+    const { errorEvent } = jest.requireMock('../../../util/analytics');
+    errorEvent.mockClear();
+    const socket = fakeSocket();
+    (window as unknown as { io: unknown }).io = jest.fn().mockReturnValue(socket);
+    const { result, unmount } = mount();
+
+    await act(async () => {
+      result.current.connect('ABC-DEF', '1234');
+    });
+    await waitFor(() => expect(socket.emit).toHaveBeenCalled());
+    // Leave before the desktop answers.
+    unmount();
+    jest.advanceTimersByTime(DESKTOP_ANSWER_TIMEOUT_MS);
+    expect(errorEvent).not.toHaveBeenCalled();
+  });
+
+  it("doesn't let a replaced socket's timer report a failure", async () => {
+    jest.useFakeTimers();
+    const { errorEvent } = jest.requireMock('../../../util/analytics');
+    errorEvent.mockClear();
+    const first = fakeSocket();
+    const second = fakeSocket();
+    (window as unknown as { io: unknown }).io = jest.fn().mockReturnValueOnce(first).mockReturnValueOnce(second);
+    const { result } = mount();
+
+    await act(async () => {
+      result.current.connect('ABC-DEF', '1234');
+    });
+    await waitFor(() => expect(first.emit).toHaveBeenCalled());
+    // Connect again (e.g. a retry) before the desktop answered the first one.
+    await act(async () => {
+      result.current.connect('ABC-DEF', '1234');
+    });
+    await waitFor(() => expect(second.emit).toHaveBeenCalled());
+    act(() => second.fire('data', { type: 'response-control', success: true }));
+
+    await act(async () => {
+      jest.advanceTimersByTime(DESKTOP_ANSWER_TIMEOUT_MS);
+    });
+    expect(errorEvent).not.toHaveBeenCalled();
+    expect(result.current.connected).toBe(true);
+  });
+
   it('leaves the session when the page goes away', async () => {
     const socket = fakeSocket();
     (window as unknown as { io: unknown }).io = jest.fn().mockReturnValue(socket);

@@ -119,6 +119,13 @@ export function useControllerSocket({
 
   const socketRef = useRef<ControllerSocket | null>(null);
   const rawSocketRef = useRef<ControllerSocket | null>(null);
+  // The current socket's "desktop never answered" timer. It must not outlive
+  // the socket or the page: cleared when either goes away.
+  const noAnswerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearNoAnswerTimer = () => {
+    if (noAnswerTimerRef.current !== null) clearTimeout(noAnswerTimerRef.current);
+    noAnswerTimerRef.current = null;
+  };
   const connectedRef = useRef(false);
   const handlersRef = useRef({ onShabad, onCeremony, onBani, onSettings, onHistory, onDisconnect });
 
@@ -167,6 +174,7 @@ export function useControllerSocket({
   // Leaving the page leaves the session too, so the old socket doesn't stay
   // joined and keep firing the handlers.
   useEffect(() => () => {
+    clearNoAnswerTimer();
     dispatch(resetController());
     rawSocketRef.current?.disconnect?.();
     rawSocketRef.current = null;
@@ -195,6 +203,7 @@ export function useControllerSocket({
   useEffect(() => {
     if (!disconnectRequested) return;
     const sock = rawSocketRef.current as unknown as { close?: () => void; disconnect?: () => void } | null;
+    clearNoAnswerTimer();
     sock?.disconnect?.();
     sock?.close?.();
     rawSocketRef.current = null;
@@ -229,6 +238,7 @@ export function useControllerSocket({
         // an error) rather than leaving the spinner up forever.
         return loadSocketIo().then((ioFactory) => {
           // Never two sockets on a session from one page.
+          clearNoAnswerTimer();
           rawSocketRef.current?.disconnect?.();
           const newSocket = ioFactory(`${process.env.SYNC_API_URL}${ns}`) as unknown as ControllerSocket;
           rawSocketRef.current = newSocket;
@@ -242,20 +252,11 @@ export function useControllerSocket({
             pin,
           });
 
-          newSocket.on('close', () => {
-            clearTimeout(noAnswer);
-            awaitingAnswer = false;
-            setConnected(false);
-            setError(false);
-            setNamespaceString('');
-            setSocket(null);
-            handlersRef.current.onDisconnect?.();
-          });
-
           // Everyone on the session hears the desktop's answer to anyone's PIN,
           // so only the first answer after this socket asked is its own.
           let awaitingAnswer = true;
           const noAnswer = setTimeout(() => {
+            noAnswerTimerRef.current = null;
             if (!awaitingAnswer) return;
             awaitingAnswer = false;
             errorEvent({ action: ACTIONS.CONTROLLER_CONNECT_FAILED, label: 'no-answer' });
@@ -266,12 +267,28 @@ export function useControllerSocket({
             setLoading(false);
             newSocket.disconnect?.();
           }, DESKTOP_ANSWER_TIMEOUT_MS);
+          noAnswerTimerRef.current = noAnswer;
+          // Clears this socket's timer only, never a newer socket's.
+          const stopNoAnswer = () => {
+            clearTimeout(noAnswer);
+            if (noAnswerTimerRef.current === noAnswer) noAnswerTimerRef.current = null;
+          };
+
+          newSocket.on('close', () => {
+            stopNoAnswer();
+            awaitingAnswer = false;
+            setConnected(false);
+            setError(false);
+            setNamespaceString('');
+            setSocket(null);
+            handlersRef.current.onDisconnect?.();
+          });
 
           newSocket.on('data', (d) => {
             if (d.type === 'response-control') {
               if (!awaitingAnswer) return;
               awaitingAnswer = false;
-              clearTimeout(noAnswer);
+              stopNoAnswer();
               if (d.success) {
                 clickEvent({ action: ACTIONS.CONTROLLER_CONNECTED, label: ns });
                 setConnected(true);
