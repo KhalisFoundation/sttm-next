@@ -22,6 +22,8 @@
     "next:start": "next start",
     "next:lint": "next lint",
     "gen:user-store-types": "openapi-typescript ${KHALIS_USER_STORE_API:-http://localhost:3500}/openapi.json -o src/js/util/api/khalis-user-store/types.gen.ts",
+    "e2e": "npm --prefix e2e test",
+    "e2e:core": "npm --prefix e2e run test:core",
     "cypress:open": "cypress open",
     "cypress:record": "cypress run --record",
     "test": "npm-run-all test:*",
