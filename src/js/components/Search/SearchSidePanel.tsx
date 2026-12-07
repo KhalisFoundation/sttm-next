@@ -822,7 +822,9 @@ const FindResults: React.FC<{ turn: ConversationTurn; found: FoundShabad[]; busy
   );
   return (
     <>
-      {turn.routedToFind && (
+      {/* A question about the Shabad ("what raag is … in") is answered here,
+          so the note that it was taken as a search doesn't apply. */}
+      {turn.routedToFind && !turn.findAnswer && (
         // The message read as a search, not a question: say so, and let the
         // reader have it answered instead.
         <div className="khalis-ai-chat__routed-find">
@@ -842,6 +844,7 @@ const FindResults: React.FC<{ turn: ConversationTurn; found: FoundShabad[]; busy
           </PrimaryButton>
         </div>
       )}
+      {turn.findAnswer && <p className="khalis-ai-chat__find-answer">{turn.findAnswer}</p>}
       <p className="search-side-panel__other-answers">
         {found.length === 1 ? 'The Shabad that matches:' : 'Shabads that match, best first:'}
       </p>

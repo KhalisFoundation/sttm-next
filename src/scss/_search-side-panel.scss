@@ -534,6 +534,16 @@
     }
   }
 
+  // A find that asked about the Shabad ("what raag is … in"): the short
+  // answer, above the Shabads, in the answer's own text style.
+  &__find-answer {
+    margin: 0;
+    padding-bottom: var(--sui-spacing-2);
+    font-size: var(--sui-typography-font-sizes-base);
+    line-height: var(--sui-typography-line-heights-base);
+    color: var(--sui-semantic-foreground-default);
+  }
+
   // The same pill as the composer's command chip, since it asks the same
   // thing of Khalis AI.
   &__explain {

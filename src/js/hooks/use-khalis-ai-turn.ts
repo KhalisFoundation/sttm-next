@@ -84,6 +84,9 @@ export interface KhalisAiTurnState {
   // Set only on a `/find <description>` turn: the Shabads the description
   // matched, best first. The first is also the turn's selectedShabadId.
   foundShabads?: FoundShabad[] | null;
+  // Set on a find turn that asked about the Shabad ("what raag is … in"): a
+  // short sentence answering it, shown above the Shabads.
+  findAnswer?: string | null;
   // Set when a plain message was routed to /find because it reads as a search
   // for a Shabad or Bani rather than a question. The reader can still ask for
   // an answer instead.
@@ -671,7 +674,7 @@ export function useKhalisAiConversation(
     controllersRef.current.set(id, controller);
 
     findShabads(query, controller.signal)
-      .then((found) => {
+      .then(({ shabads: found, answer }) => {
         if (found.length === 0 && otherwise) {
           otherwise();
           return;
@@ -688,6 +691,7 @@ export function useKhalisAiConversation(
                     ...t,
                     status: 'answered',
                     foundShabads: found,
+                    findAnswer: answer,
                     selectedShabadId: found[0].shabadId,
                     groundedVerseId: found[0].verseId ? Number(found[0].verseId) : null,
                     groundedVerseIds: found[0].verseId ? [Number(found[0].verseId)] : [],
