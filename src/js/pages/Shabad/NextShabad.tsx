@@ -2,25 +2,14 @@
 
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { GlobalHotKeys, configure } from 'react-hotkeys';
 import { buildApiUrl } from '@sttm/banidb';
 import Layout from '@/components/Layout';
 import Shabad from '@/pages/Shabad';
-import { AppSidebar } from '@/components/AppSidebar';
-import { Notifier } from '@/components/Notifier';
-import { GlobalHandlers, GlobalShortcuts } from '@/Shortcuts';
 import { useShabadNavigation } from '@/hooks';
 import BaaniPageLayout from '@/components/BaaniPageLayout';
 import { clickEvent, ACTIONS } from '@/util/analytics';
 import { ROUTES } from '@/routes';
 import { SEARCH_TYPES } from '@/constants';
-
-configure({
-  defaultKeyEvent: 'keydown',
-  defaultComponent: 'div',
-  ignoreTags: ['input', 'dialog', 'textarea'],
-  defaultTabIndex: -1,
-});
 
 export default function NextShabad() {
   const searchParams = useSearchParams();
@@ -80,32 +69,24 @@ export default function NextShabad() {
   }
 
   return (
-    <div id="app-root">
-      <GlobalHotKeys keyMap={GlobalShortcuts} handlers={GlobalHandlers}>
-        <div className="app-main-content">
-          <Layout defaultQuery={isAISearch ? '' : q} title="Shabad - SikhiToTheMax">
-            <BaaniPageLayout defaultQuery={q}>
-              <Shabad
-                random={false}
-                id={id}
-                q={q}
-                type={type}
-                highlight={highlight as string | number}
-                navArrows={{
-                  hasPrevious,
-                  hasNext,
-                  onPrevious: () => { clickEvent({ action: ACTIONS.SHABAD_NAVIGATION, label: 'previous' }); goToPrevious(); },
-                  onNext: () => { clickEvent({ action: ACTIONS.SHABAD_NAVIGATION, label: 'next' }); goToNext(); },
-                  previousLabel: 'Previous Shabad',
-                  nextLabel: 'Next Shabad',
-                }}
-              />
-            </BaaniPageLayout>
-          </Layout>
-          <Notifier />
-        </div>
-        <AppSidebar />
-      </GlobalHotKeys>
-    </div>
+    <Layout defaultQuery={isAISearch ? '' : q} title="Shabad - SikhiToTheMax">
+      <BaaniPageLayout defaultQuery={q}>
+        <Shabad
+          random={false}
+          id={id}
+          q={q}
+          type={type}
+          highlight={highlight as string | number}
+          navArrows={{
+            hasPrevious,
+            hasNext,
+            onPrevious: () => { clickEvent({ action: ACTIONS.SHABAD_NAVIGATION, label: 'previous' }); goToPrevious(); },
+            onNext: () => { clickEvent({ action: ACTIONS.SHABAD_NAVIGATION, label: 'next' }); goToNext(); },
+            previousLabel: 'Previous Shabad',
+            nextLabel: 'Next Shabad',
+          }}
+        />
+      </BaaniPageLayout>
+    </Layout>
   );
 }
