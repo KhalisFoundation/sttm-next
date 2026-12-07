@@ -846,7 +846,12 @@ const FindResults: React.FC<{ turn: ConversationTurn; found: FoundShabad[]; busy
       )}
       {turn.findAnswer && <p className="khalis-ai-chat__find-answer">{turn.findAnswer}</p>}
       <p className="search-side-panel__other-answers">
-        {found.length === 1 ? 'The Shabad that matches:' : 'Shabads that match, best first:'}
+        {/* After an answer the card is where to read the whole Shabad. */}
+        {turn.findAnswer && found.length === 1
+          ? 'Read the full Shabad:'
+          : found.length === 1
+            ? 'The Shabad that matches:'
+            : 'Shabads that match, best first:'}
       </p>
       <div className="khalis-ai-chat__related">
         {found.map((result, index) => (
