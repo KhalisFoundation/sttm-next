@@ -1,8 +1,13 @@
 import reducer from '../index';
 import { TOGGLE_IMMERSIVE_READING } from '@/features/actions';
 import { LOCAL_STORAGE_KEY_FOR_IMMERSIVE_READING } from '@/constants';
+import type { UnknownAction } from '@reduxjs/toolkit';
+import type { LegacyState } from '../initial-state';
+import { createLegacyTestStore } from '../legacy-test-store';
 
-// Post-GA4 the reducer reports through gtag (window.gtag('event', name, params))
+// The reducer only computes state; the store's side-effects middleware saves
+// and reports, so those tests dispatch through createLegacyTestStore.
+// Post-GA4 the toggle reports through gtag (window.gtag('event', name, params))
 // rather than the legacy `ga('send', ...)` global. Stub gtag and run rAF
 // synchronously so the persistence/side-effects are observable within the test.
 const gtag = jest.fn();
@@ -22,8 +27,18 @@ beforeEach(() => {
   localStorage.clear();
 });
 
+// The reducer with a partial state, as these tests use it.
+const reduce = (state: object, action: UnknownAction) =>
+  reducer(state as LegacyState, action) as LegacyState & Record<string, unknown>;
+
 const toggle = (state: { immersiveReading: boolean }) =>
-  reducer(state, { type: TOGGLE_IMMERSIVE_READING });
+  reduce(state, { type: TOGGLE_IMMERSIVE_READING });
+
+const toggleInStore = (state: { immersiveReading: boolean }) => {
+  const store = createLegacyTestStore(state);
+  store.dispatch({ type: TOGGLE_IMMERSIVE_READING });
+  return store.getState();
+};
 
 describe('reducer: TOGGLE_IMMERSIVE_READING', () => {
   it('flips immersiveReading from false to true', () => {
@@ -43,7 +58,7 @@ describe('reducer: TOGGLE_IMMERSIVE_READING', () => {
   });
 
   it('preserves the rest of the state', () => {
-    const next = reducer(
+    const next = reduce(
       { immersiveReading: false, larivaar: true, fontSize: 24 },
       { type: TOGGLE_IMMERSIVE_READING }
     );
@@ -51,15 +66,15 @@ describe('reducer: TOGGLE_IMMERSIVE_READING', () => {
   });
 
   it('persists the new value to localStorage', () => {
-    toggle({ immersiveReading: false });
+    toggleInStore({ immersiveReading: false });
     expect(localStorage.getItem(LOCAL_STORAGE_KEY_FOR_IMMERSIVE_READING)).toBe('true');
 
-    toggle({ immersiveReading: true });
+    toggleInStore({ immersiveReading: true });
     expect(localStorage.getItem(LOCAL_STORAGE_KEY_FOR_IMMERSIVE_READING)).toBe('false');
   });
 
   it('reports the toggle to analytics', () => {
-    toggle({ immersiveReading: false });
+    toggleInStore({ immersiveReading: false });
     expect(gtag).toHaveBeenCalledWith(
       'event',
       TOGGLE_IMMERSIVE_READING,

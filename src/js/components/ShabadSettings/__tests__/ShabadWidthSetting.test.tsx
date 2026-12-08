@@ -2,9 +2,8 @@ import React from 'react';
 import { render, fireEvent, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { Provider } from 'react-redux';
-import { createStore } from 'redux';
 
-import reducer from '@/features/reducers';
+import { createLegacyTestStore } from '@/features/reducers/legacy-test-store';
 import { ShabadWidthSetting } from '../ShabadWidthSetting';
 
 const mockIsMobile = jest.fn(() => false);
@@ -41,7 +40,7 @@ beforeEach(() => {
 });
 
 const renderSetting = (shabadWidth = 'compact') => {
-  const store = createStore(reducer, { shabadWidth });
+  const store = createLegacyTestStore({ shabadWidth });
   render(
     <Provider store={store}>
       <ShabadWidthSetting />
