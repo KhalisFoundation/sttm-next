@@ -5,7 +5,6 @@ import storage from 'redux-persist/lib/storage';
 
 import reducer from '../reducers';
 import { initialState, type LegacyState } from '../reducers/initial-state';
-import { createLegacySideEffectsMiddleware } from '../reducers/side-effects';
 import shortcutsReducer from '../shortcuts/shortcutsSlice';
 import searchReducer, { type SearchState } from '../search/searchSlice';
 import foldersReducer from '../folders/foldersSlice';
@@ -41,7 +40,7 @@ function rootReducer(
   action: UnknownAction,
 ): LegacyState & SliceStates {
   return {
-    ...reducer(state, action),
+    ...(reducer(state, action) as LegacyState),
     shortcuts: shortcutsReducer(state?.shortcuts, action),
     search: searchReducer(state?.search, action),
     folders: foldersReducer(state?.folders, action),
@@ -85,7 +84,7 @@ const store = configureStore({
       immutableCheck: false,
       serializableCheck: false,
       actionCreatorCheck: false,
-    }).prepend(createDebounce(), createLegacySideEffectsMiddleware()),
+    }).prepend(createDebounce()),
 });
 
 export const persistor = persistStore(store);

@@ -1,8 +1,9 @@
 import React from 'react';
 import { render, fireEvent, screen } from '@testing-library/react';
 import { Provider } from 'react-redux';
+import { createStore } from 'redux';
 
-import { createLegacyTestStore } from '@/features/reducers/legacy-test-store';
+import reducer from '@/features/reducers';
 import { ReadingMode } from '../ReadingMode';
 
 jest.mock('next/navigation', () => ({
@@ -45,7 +46,7 @@ const baseState = {
 };
 
 const renderReadingMode = (overrides: Partial<typeof baseState> = {}) => {
-  const store = createLegacyTestStore({ ...baseState, ...overrides });
+  const store = createStore(reducer, { ...baseState, ...overrides });
   render(
     <Provider store={store}>
       <ReadingMode />

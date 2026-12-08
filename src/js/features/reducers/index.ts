@@ -66,26 +66,57 @@ import {
   SET_SHABAD_AUDIO_PLAYER,
 } from '../actions';
 import {
+  LOCAL_STORAGE_KEY_FOR_SPLIT_VIEW,
+  LOCAL_STORAGE_KEY_FOR_READING_MODE,
+  LOCAL_STORAGE_KEY_FOR_UNICODE,
+  LOCAL_STORAGE_KEY_FOR_LARIVAAR,
+  LOCAL_STORAGE_KEY_FOR_LARIVAAR_ASSIST,
+  LOCAL_STORAGE_KEY_FOR_LARIVAAR_ASSIST_STRENGTH,
+  LOCAL_STORAGE_KEY_FOR_DARK_MODE,
+  LOCAL_STORAGE_KEY_FOR_AUTO_SCROLL_MODE,
+  LOCAL_STORAGE_KEY_FOR_PARAGRAPH_MODE,
+  LOCAL_STORAGE_KEY_FOR_VISRAAMS,
+  LOCAL_STORAGE_KEY_FOR_IMMERSIVE_READING,
+  LOCAL_STORAGE_KEY_FOR_VISRAAM_SOURCE,
+  LOCAL_STORAGE_KEY_FOR_VISRAAMS_STYLE,
+  LOCAL_STORAGE_KEY_FOR_FONT_SIZE,
+  LOCAL_STORAGE_KEY_FOR_TRANSLATION_FONT_SIZE,
+  LOCAL_STORAGE_KEY_FOR_TRANSLITERATION_FONT_SIZE,
+  LOCAL_STORAGE_KEY_FOR_LINE_HEIGHT,
+  LOCAL_STORAGE_KEY_FOR_FONT_FAMILY,
+  LOCAL_STORAGE_KEY_FOR_TRANSLATION_LANGUAGES,
+  LOCAL_STORAGE_KEY_FOR_STEEK_LANGUAGES,
+  LOCAL_STORAGE_KEY_FOR_TRANSLITERATION_LANGUAGES,
+  LOCAL_STORAGE_KEY_FOR_CENTER_ALIGN_VIEW,
+  LOCAL_STORAGE_KEY_FOR_RIGHT_ALIGN_VIEW,
+  LOCAL_STORAGE_KEY_FOR_SHABAD_WIDTH,
   toShabadWidth,
+  LOCAL_STORAGE_KEY_FOR_SEHAJ_PAATH_MODE,
+  LOCAL_STORAGE_KEY_FOR_SG_BAANI_LENGTH,
+  LOCAL_STORAGE_KEY_FOR_PRESENT_VERSES_PER_PAGE,
+  LOCAL_STORAGE_KEY_FOR_MULTIPLE_SHABADS,
+  LOCAL_STORAGE_KEY_FOR_ENGLISH_TRANSLATION_LANGUAGES,
+  LOCAL_STORAGE_KEY_FOR_HINDI_TRANSLATION_LANGUAGES,
   PUNJABI_LANGUAGE,
   HINDI_LANGUAGE,
   ENGLISH_LANGUAGE,
+  LOCAL_STORAGE_KEY_FOR_CARTOONIFIED_PAGES,
+  LOCAL_STORAGE_KEY_FOR_SHABAD_AUDIO_PLAYER,
+  LOCAL_STORAGE_KEY_FOR_MAHAAN_KOSH_TOOLTIP,
 } from '@/constants';
-import type { UnknownAction } from '@reduxjs/toolkit';
+import {
+  saveToLocalStorage,
+  clickEvent,
+} from '@/util';
+import type { AnyAction } from 'redux';
 
-import { initialState, type LegacyState } from './initial-state';
-
-/**
- * The legacy flat settings reducer. It only computes the next state: the
- * localStorage writes and analytics events for these actions run from
- * `createLegacySideEffectsMiddleware` (./side-effects.ts) in the store.
- */
-export default function reducer(
-  state: LegacyState = initialState,
-  // Legacy actions carry an untyped payload.
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  action: UnknownAction & { payload?: any },
-): LegacyState {
+// NOTE: `action` is typed; `state` is intentionally left untyped for now.
+// Typing `state` as RootState cascades — redux calls this reducer with
+// `undefined` on init and several tests pass partial states, so a proper fix
+// needs a default-param (state = <flat initial state>) plus test updates.
+// Tracked as a follow-up.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export default function reducer(state: any, action: AnyAction) {
   switch (action.type) {
     case SET_MAHANKOSH_TOOLTIP_EXPLAINATION: {
       return {
@@ -128,6 +159,10 @@ export default function reducer(
 
     case TOGGLE_TRANSLITERATION_OPTIONS: {
       const showTransliterationOptions = !state.showTransliterationOptions;
+      clickEvent({
+        action: TOGGLE_TRANSLITERATION_OPTIONS,
+        label: showTransliterationOptions ? 1 : 0,
+      });
       return {
         ...state,
         showTransliterationOptions,
@@ -135,6 +170,10 @@ export default function reducer(
     }
     case TOGGLE_TRANSLATION_OPTIONS: {
       const showTranslationOptions = !state.showTranslationOptions;
+      clickEvent({
+        action: TOGGLE_TRANSLATION_OPTIONS,
+        label: showTranslationOptions ? 1 : 0,
+      });
       return {
         ...state,
         showTranslationOptions,
@@ -142,6 +181,10 @@ export default function reducer(
     }
     case TOGGLE_ADVANCED_OPTIONS: {
       const showAdvancedOptions = !state.showAdvancedOptions;
+      clickEvent({
+        action: TOGGLE_ADVANCED_OPTIONS,
+        label: showAdvancedOptions ? 1 : 0,
+      });
       return {
         ...state,
         showAdvancedOptions,
@@ -149,6 +192,10 @@ export default function reducer(
     }
     case TOGGLE_SETTINGS_PANEL: {
       const showSettingsPanel = !state.showSettingsPanel;
+      clickEvent({
+        action: TOGGLE_SETTINGS_PANEL,
+        label: showSettingsPanel ? 1 : 0,
+      });
       return {
         ...state,
         showSettingsPanel,
@@ -168,6 +215,10 @@ export default function reducer(
     }
     case TOGGLE_KEYBOARD_SHORTCUTS_PANEL: {
       const showKeyboardShortcutsPanel = !state.showKeyboardShortcutsPanel;
+      clickEvent({
+        action: TOGGLE_KEYBOARD_SHORTCUTS_PANEL,
+        label: showKeyboardShortcutsPanel ? 1 : 0,
+      });
       return {
         ...state,
         showKeyboardShortcutsPanel,
@@ -177,6 +228,10 @@ export default function reducer(
     // dispatches this; it just bumps a nonce that ThemeBridge turns into a
     // setTheme() call (which then mirrors back into `darkMode` via SET_DARK_MODE).
     case TOGGLE_DARK_MODE: {
+      clickEvent({
+        action: TOGGLE_DARK_MODE,
+        label: 'shortcut',
+      });
       return {
         ...state,
         themeToggleNonce: (state.themeToggleNonce || 0) + 1,
@@ -185,7 +240,15 @@ export default function reducer(
 
     case TOGGLE_MAHAAN_KOSH_TOOLTIP: {
       const mahaanKoshTooltip = !state.mahaanKoshTooltip;
+      clickEvent({
+        action: TOGGLE_MAHAAN_KOSH_TOOLTIP,
+        label: mahaanKoshTooltip ? 1 : 0,
+      });
 
+      saveToLocalStorage(
+        LOCAL_STORAGE_KEY_FOR_MAHAAN_KOSH_TOOLTIP,
+        mahaanKoshTooltip
+      );
       return {
         ...state,
         mahaanKoshTooltip,
@@ -194,7 +257,12 @@ export default function reducer(
 
     case TOGGLE_CARTOONIFIED_PAGES: {
       const showCartoonifiedPages = !state.showCartoonifiedPages;
+      clickEvent({
+        action: TOGGLE_CARTOONIFIED_PAGES,
+        label: showCartoonifiedPages ? 1 : 0,
+      });
 
+      saveToLocalStorage(LOCAL_STORAGE_KEY_FOR_CARTOONIFIED_PAGES, showCartoonifiedPages);
       return {
         ...state,
         showCartoonifiedPages,
@@ -203,7 +271,12 @@ export default function reducer(
 
     case TOGGLE_SHABAD_AUDIO_PLAYER: {
       const showShabadAudioPlayer = !state.showShabadAudioPlayer;
+      clickEvent({
+        action: TOGGLE_SHABAD_AUDIO_PLAYER,
+        label: showShabadAudioPlayer ? 1 : 0,
+      });
 
+      saveToLocalStorage(LOCAL_STORAGE_KEY_FOR_SHABAD_AUDIO_PLAYER, showShabadAudioPlayer);
       return {
         ...state,
         showShabadAudioPlayer,
@@ -212,7 +285,15 @@ export default function reducer(
 
     case TOGGLE_AUTO_SCROLL_MODE: {
       const autoScrollMode = !state.autoScrollMode;
+      clickEvent({
+        action: TOGGLE_AUTO_SCROLL_MODE,
+        label: autoScrollMode ? 1 : 0,
+      });
 
+      saveToLocalStorage(
+        LOCAL_STORAGE_KEY_FOR_AUTO_SCROLL_MODE,
+        autoScrollMode
+      );
 
       return {
         ...state,
@@ -223,7 +304,15 @@ export default function reducer(
     case SET_SEHAJ_PAATH_MODE: {
       const sehajPaathMode = action.payload;
 
+      clickEvent({
+        action: SET_SEHAJ_PAATH_MODE,
+        label: sehajPaathMode,
+      });
 
+      saveToLocalStorage(
+        LOCAL_STORAGE_KEY_FOR_SEHAJ_PAATH_MODE,
+        sehajPaathMode
+      );
       return {
         ...state,
         sehajPaathMode,
@@ -233,7 +322,15 @@ export default function reducer(
     case TOGGLE_SEHAJ_PAATH_MODE: {
       const sehajPaathMode = !state.sehajPaathMode;
 
+      clickEvent({
+        action: TOGGLE_SEHAJ_PAATH_MODE,
+        label: sehajPaathMode ? 1 : 0,
+      });
 
+      saveToLocalStorage(
+        LOCAL_STORAGE_KEY_FOR_SEHAJ_PAATH_MODE,
+        sehajPaathMode
+      );
       return {
         ...state,
         sehajPaathMode,
@@ -243,7 +340,12 @@ export default function reducer(
     case TOGGLE_PARAGRAPH_MODE: {
       const paragraphMode = !state.paragraphMode;
 
+      clickEvent({
+        action: TOGGLE_PARAGRAPH_MODE,
+        label: paragraphMode ? 1 : 0,
+      });
 
+      saveToLocalStorage(LOCAL_STORAGE_KEY_FOR_PARAGRAPH_MODE, paragraphMode);
       return {
         ...state,
         paragraphMode,
@@ -253,7 +355,12 @@ export default function reducer(
     case TOGGLE_READING_MODE: {
       const readingMode = !state.readingMode;
 
+      clickEvent({
+        action: TOGGLE_READING_MODE,
+        label: readingMode ? 1 : 0,
+      });
 
+      saveToLocalStorage(LOCAL_STORAGE_KEY_FOR_READING_MODE, readingMode);
       return {
         ...state,
         readingMode,
@@ -262,7 +369,12 @@ export default function reducer(
 
     case TOGGLE_VISRAAMS: {
       const visraams = !state.visraams;
+      clickEvent({
+        action: TOGGLE_VISRAAMS,
+        label: visraams ? 1 : 0,
+      });
 
+      saveToLocalStorage(LOCAL_STORAGE_KEY_FOR_VISRAAMS, visraams);
 
       return {
         ...state,
@@ -271,7 +383,12 @@ export default function reducer(
     }
     case TOGGLE_IMMERSIVE_READING: {
       const immersiveReading = !state.immersiveReading;
+      clickEvent({
+        action: TOGGLE_IMMERSIVE_READING,
+        label: immersiveReading ? 1 : 0,
+      });
 
+      saveToLocalStorage(LOCAL_STORAGE_KEY_FOR_IMMERSIVE_READING, immersiveReading);
 
       return {
         ...state,
@@ -280,6 +397,7 @@ export default function reducer(
     }
     case SET_VISRAAM_SOURCE: {
       const visraamSource = action.payload;
+      saveToLocalStorage(LOCAL_STORAGE_KEY_FOR_VISRAAM_SOURCE, visraamSource);
       return {
         ...state,
         visraamSource,
@@ -288,6 +406,7 @@ export default function reducer(
 
     case SET_VISRAAM_STYLE: {
       const visraamStyle = action.payload;
+      saveToLocalStorage(LOCAL_STORAGE_KEY_FOR_VISRAAMS_STYLE, visraamStyle);
       return {
         ...state,
         visraamStyle,
@@ -295,7 +414,12 @@ export default function reducer(
     }
     case TOGGLE_SPLIT_VIEW_OPTION: {
       const splitView = !state.splitView;
+      clickEvent({
+        action: TOGGLE_SPLIT_VIEW_OPTION,
+        label: splitView ? 1 : 0,
+      });
 
+      saveToLocalStorage(LOCAL_STORAGE_KEY_FOR_SPLIT_VIEW, splitView);
       return {
         ...state,
         splitView,
@@ -304,6 +428,12 @@ export default function reducer(
     case TOGGLE_LARIVAAR_OPTION: {
       const larivaarAssist = state.larivaarAssist && false;
       const larivaar = !state.larivaar;
+      clickEvent({
+        action: TOGGLE_LARIVAAR_OPTION,
+        label: larivaar ? 1 : 0,
+      });
+      saveToLocalStorage(LOCAL_STORAGE_KEY_FOR_LARIVAAR_ASSIST, larivaarAssist);
+      saveToLocalStorage(LOCAL_STORAGE_KEY_FOR_LARIVAAR, larivaar);
       return {
         ...state,
         larivaar,
@@ -316,7 +446,12 @@ export default function reducer(
       if (!larivaar) larivaar = !larivaar;
 
       const larivaarAssist = !state.larivaarAssist;
+      clickEvent({
+        action: TOGGLE_LARIVAAR_ASSIST_OPTION,
+        label: larivaarAssist ? 1 : 0,
+      });
 
+      saveToLocalStorage(LOCAL_STORAGE_KEY_FOR_LARIVAAR_ASSIST, larivaarAssist);
 
       return {
         ...state,
@@ -334,6 +469,11 @@ export default function reducer(
 
     case SET_UNICODE: {
       const unicode = action.payload || false;
+      clickEvent({
+        action: SET_UNICODE,
+        label: unicode ? true : false,
+      });
+      saveToLocalStorage(LOCAL_STORAGE_KEY_FOR_UNICODE, unicode);
       return {
         ...state,
         unicode,
@@ -344,6 +484,7 @@ export default function reducer(
 
       if (fontSize === state.fontSize) return state;
 
+      saveToLocalStorage(LOCAL_STORAGE_KEY_FOR_FONT_SIZE, action.payload);
       return {
         ...state,
         fontSize,
@@ -354,6 +495,10 @@ export default function reducer(
 
       if (translationFontSize === state.translationFontSize) return state;
 
+      saveToLocalStorage(
+        LOCAL_STORAGE_KEY_FOR_TRANSLATION_FONT_SIZE,
+        action.payload
+      );
       return {
         ...state,
         translationFontSize,
@@ -365,6 +510,10 @@ export default function reducer(
       if (transliterationFontSize === state.transliterationFontSize)
         return state;
 
+      saveToLocalStorage(
+        LOCAL_STORAGE_KEY_FOR_TRANSLITERATION_FONT_SIZE,
+        action.payload
+      );
       return {
         ...state,
         transliterationFontSize,
@@ -375,6 +524,7 @@ export default function reducer(
 
       if (lineHeight === state.lineHeight) return state;
 
+      saveToLocalStorage(LOCAL_STORAGE_KEY_FOR_LINE_HEIGHT, action.payload);
       return {
         ...state,
         lineHeight,
@@ -386,7 +536,12 @@ export default function reducer(
     case SET_PRESENT_VERSES_PER_PAGE: {
       const presentVersesPerPage = action.payload;
 
+      clickEvent({
+        action: SET_PRESENT_VERSES_PER_PAGE,
+        label: JSON.stringify(presentVersesPerPage),
+      });
 
+      saveToLocalStorage(LOCAL_STORAGE_KEY_FOR_PRESENT_VERSES_PER_PAGE, presentVersesPerPage);
 
       return {
         ...state,
@@ -397,7 +552,12 @@ export default function reducer(
     case SET_SG_BAANI_LENGTH: {
       const sgBaaniLength = action.payload;
 
+      clickEvent({
+        action: SET_SG_BAANI_LENGTH,
+        label: JSON.stringify(sgBaaniLength),
+      });
 
+      saveToLocalStorage(LOCAL_STORAGE_KEY_FOR_SG_BAANI_LENGTH, sgBaaniLength);
 
       return {
         ...state,
@@ -408,6 +568,8 @@ export default function reducer(
     case CHANGE_FONT: {
       const fontFamily = action.payload;
       const unicode = fontFamily === 'unicode_font' || fontFamily === 'Baloo Paaji 2';
+      saveToLocalStorage(LOCAL_STORAGE_KEY_FOR_UNICODE, unicode);
+      saveToLocalStorage(LOCAL_STORAGE_KEY_FOR_FONT_FAMILY, fontFamily);
       return {
         ...state,
         unicode,
@@ -452,11 +614,31 @@ export default function reducer(
         }
       }
 
+      clickEvent({
+        action: SET_TRANSLATION_LANGUAGES,
+        label: JSON.stringify(translationLanguages),
+      });
 
+      saveToLocalStorage(
+        LOCAL_STORAGE_KEY_FOR_TRANSLATION_LANGUAGES,
+        JSON.stringify(translationLanguages)
+      );
 
       // save steeks as well to local storage
+      saveToLocalStorage(
+        LOCAL_STORAGE_KEY_FOR_STEEK_LANGUAGES,
+        JSON.stringify(steekLanguages)
+      );
 
+      saveToLocalStorage(
+        LOCAL_STORAGE_KEY_FOR_ENGLISH_TRANSLATION_LANGUAGES,
+        JSON.stringify(englishTranslationLanguages)
+      );
 
+      saveToLocalStorage(
+        LOCAL_STORAGE_KEY_FOR_HINDI_TRANSLATION_LANGUAGES,
+        JSON.stringify(hindiTranslationLanguages)
+      );
 
       return {
         ...state,
@@ -483,8 +665,20 @@ export default function reducer(
         );
       }
 
+      clickEvent({
+        action: SET_STEEK_LANGUAGES,
+        label: JSON.stringify(steekLanguages),
+      });
 
+      saveToLocalStorage(
+        LOCAL_STORAGE_KEY_FOR_TRANSLATION_LANGUAGES,
+        JSON.stringify(translationLanguages)
+      );
 
+      saveToLocalStorage(
+        LOCAL_STORAGE_KEY_FOR_STEEK_LANGUAGES,
+        JSON.stringify(steekLanguages)
+      );
 
       return {
         ...state,
@@ -509,8 +703,20 @@ export default function reducer(
         );
       }
 
+      clickEvent({
+        action: LOCAL_STORAGE_KEY_FOR_ENGLISH_TRANSLATION_LANGUAGES,
+        label: JSON.stringify(englishTranslationLanguages),
+      });
 
+      saveToLocalStorage(
+        LOCAL_STORAGE_KEY_FOR_TRANSLATION_LANGUAGES,
+        JSON.stringify(translationLanguages)
+      );
 
+      saveToLocalStorage(
+        LOCAL_STORAGE_KEY_FOR_ENGLISH_TRANSLATION_LANGUAGES,
+        JSON.stringify(englishTranslationLanguages)
+      );
 
       return {
         ...state,
@@ -535,8 +741,20 @@ export default function reducer(
         );
       }
 
+      clickEvent({
+        action: LOCAL_STORAGE_KEY_FOR_HINDI_TRANSLATION_LANGUAGES,
+        label: JSON.stringify(hindiTranslationLanguages),
+      });
 
+      saveToLocalStorage(
+        LOCAL_STORAGE_KEY_FOR_TRANSLATION_LANGUAGES,
+        JSON.stringify(translationLanguages)
+      );
 
+      saveToLocalStorage(
+        LOCAL_STORAGE_KEY_FOR_HINDI_TRANSLATION_LANGUAGES,
+        JSON.stringify(hindiTranslationLanguages)
+      );
 
       return {
         ...state,
@@ -548,6 +766,10 @@ export default function reducer(
     case SET_LARIVAAR_ASSIST_STRENGTH: {
       const larivaarAssistStrength = action.payload;
 
+      saveToLocalStorage(
+        LOCAL_STORAGE_KEY_FOR_LARIVAAR_ASSIST_STRENGTH,
+        JSON.stringify(larivaarAssistStrength)
+      );
 
       return {
         ...state,
@@ -557,6 +779,14 @@ export default function reducer(
 
     case SET_TRANSLITERATION_LANGUAGES: {
       const transliterationLanguages = action.payload || [];
+      clickEvent({
+        action: SET_TRANSLITERATION_LANGUAGES,
+        label: JSON.stringify(transliterationLanguages),
+      });
+      saveToLocalStorage(
+        LOCAL_STORAGE_KEY_FOR_TRANSLITERATION_LANGUAGES,
+        JSON.stringify(transliterationLanguages)
+      );
       return {
         ...state,
         transliterationLanguages,
@@ -565,6 +795,11 @@ export default function reducer(
     case SET_PARAGRAPH_MODE: {
       const paragraphMode = action.payload;
 
+      clickEvent({
+        action: SET_PARAGRAPH_MODE,
+        label: paragraphMode ? true : false,
+      });
+      saveToLocalStorage(LOCAL_STORAGE_KEY_FOR_PARAGRAPH_MODE, paragraphMode);
       return {
         ...state,
         paragraphMode,
@@ -572,6 +807,11 @@ export default function reducer(
     }
     case SET_DARK_MODE: {
       const darkMode = action.payload || false;
+      clickEvent({
+        action: SET_DARK_MODE,
+        label: darkMode ? true : false,
+      });
+      saveToLocalStorage(LOCAL_STORAGE_KEY_FOR_DARK_MODE, darkMode);
       return {
         ...state,
         darkMode,
@@ -580,6 +820,11 @@ export default function reducer(
 
     case SET_CARTOONIFIED_PAGES: {
       const showCartoonifiedPages = action.payload || false;
+      clickEvent({
+        action: SET_CARTOONIFIED_PAGES,
+        label: showCartoonifiedPages ? true : false,
+      });
+      saveToLocalStorage(LOCAL_STORAGE_KEY_FOR_CARTOONIFIED_PAGES, showCartoonifiedPages);
       return {
         ...state,
         showCartoonifiedPages,
@@ -588,6 +833,11 @@ export default function reducer(
 
     case SET_SHABAD_AUDIO_PLAYER: {
       const showShabadAudioPlayer = action.payload || false;
+      clickEvent({
+        action: SET_SHABAD_AUDIO_PLAYER,
+        label: showShabadAudioPlayer ? true : false,
+      });
+      saveToLocalStorage(LOCAL_STORAGE_KEY_FOR_SHABAD_AUDIO_PLAYER, showShabadAudioPlayer);
       return {
         ...state,
         showShabadAudioPlayer,
@@ -596,6 +846,14 @@ export default function reducer(
 
     case SET_AUTO_SCROLL_MODE: {
       const autoScrollMode = action.payload || false;
+      clickEvent({
+        action: SET_AUTO_SCROLL_MODE,
+        label: autoScrollMode ? true : false,
+      });
+      saveToLocalStorage(
+        LOCAL_STORAGE_KEY_FOR_AUTO_SCROLL_MODE,
+        autoScrollMode
+      );
       return {
         ...state,
         autoScrollMode,
@@ -603,6 +861,11 @@ export default function reducer(
     }
     case SET_VISRAAMS: {
       const visraams = action.payload || false;
+      clickEvent({
+        action: SET_VISRAAMS,
+        label: visraams ? true : false,
+      });
+      saveToLocalStorage(LOCAL_STORAGE_KEY_FOR_VISRAAMS, visraams);
       return {
         ...state,
         visraams,
@@ -610,6 +873,11 @@ export default function reducer(
     }
     case SET_SPLIT_VIEW: {
       const splitView = action.payload || false;
+      clickEvent({
+        action: SET_SPLIT_VIEW,
+        label: splitView ? true : false,
+      });
+      saveToLocalStorage(LOCAL_STORAGE_KEY_FOR_SPLIT_VIEW, splitView);
       return {
         ...state,
         splitView,
@@ -618,8 +886,15 @@ export default function reducer(
     case SET_CENTER_ALIGN_OPTION: {
       const centerAlignGurbani = action.payload;
 
+      saveToLocalStorage(
+        LOCAL_STORAGE_KEY_FOR_CENTER_ALIGN_VIEW,
+        centerAlignGurbani
+      );
       // Center and right alignment are mutually exclusive.
       const rightAlignGurbani = centerAlignGurbani ? false : state.rightAlignGurbani;
+      if (centerAlignGurbani) {
+        saveToLocalStorage(LOCAL_STORAGE_KEY_FOR_RIGHT_ALIGN_VIEW, false);
+      }
       return {
         ...state,
         centerAlignGurbani,
@@ -629,8 +904,15 @@ export default function reducer(
     case SET_RIGHT_ALIGN_OPTION: {
       const rightAlignGurbani = action.payload;
 
+      saveToLocalStorage(
+        LOCAL_STORAGE_KEY_FOR_RIGHT_ALIGN_VIEW,
+        rightAlignGurbani
+      );
       // Center and right alignment are mutually exclusive.
       const centerAlignGurbani = rightAlignGurbani ? false : state.centerAlignGurbani;
+      if (rightAlignGurbani) {
+        saveToLocalStorage(LOCAL_STORAGE_KEY_FOR_CENTER_ALIGN_VIEW, false);
+      }
       return {
         ...state,
         rightAlignGurbani,
@@ -639,6 +921,7 @@ export default function reducer(
     }
     case SET_SHABAD_WIDTH: {
       const shabadWidth = toShabadWidth(action.payload);
+      saveToLocalStorage(LOCAL_STORAGE_KEY_FOR_SHABAD_WIDTH, shabadWidth);
       return {
         ...state,
         shabadWidth,
@@ -657,6 +940,10 @@ export default function reducer(
           ? [...state.multipleShabads, newShabad]
           : [...state.multipleShabads];
 
+      saveToLocalStorage(
+        LOCAL_STORAGE_KEY_FOR_MULTIPLE_SHABADS,
+        JSON.stringify(multipleShabads)
+      );
 
       return {
         ...state,
@@ -676,6 +963,10 @@ export default function reducer(
         (item: { type?: string; id?: number }) => !((item.type ?? 'shabad') === targetType && item.id === targetId),
       );
 
+      saveToLocalStorage(
+        LOCAL_STORAGE_KEY_FOR_MULTIPLE_SHABADS,
+        JSON.stringify(multipleShabads)
+      );
 
       return {
         ...state,
@@ -686,6 +977,10 @@ export default function reducer(
     case CLEAR_MULTIPLE_SHABADS: {
       const multipleShabads: { type?: string; id?: number }[] = [];
 
+      saveToLocalStorage(
+        LOCAL_STORAGE_KEY_FOR_MULTIPLE_SHABADS,
+        JSON.stringify(multipleShabads)
+      );
       return {
         ...state,
         multipleShabads,
@@ -748,6 +1043,11 @@ export default function reducer(
 
     case SET_READING_MODE: {
       const readingMode = action.payload || false;
+      clickEvent({
+        action: SET_READING_MODE,
+        label: readingMode ? true : false,
+      });
+      saveToLocalStorage(LOCAL_STORAGE_KEY_FOR_READING_MODE, readingMode);
       return {
         ...state,
         readingMode,
