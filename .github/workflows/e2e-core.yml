@@ -1,0 +1,80 @@
+# Runs the core browser tests (e2e/core/) on every pull request into dev or
+# main, against a production build of the pull request. These are the reader
+# journeys every release must keep working; see e2e/README.md.
+name: Core browser tests
+
+on:
+  pull_request:
+    branches: [dev, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-core-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e-core:
+    name: Core browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+      # The production env check needs these four. The core tests don't use
+      # Khalis AI or quotas, so placeholders are enough and no secrets are read.
+      KHALIS_AI_API: http://127.0.0.1:9
+      KHALIS_AI_ORIGIN: http://localhost:3000
+      KHALIS_USER_STORE_API: http://127.0.0.1:9
+      QUOTA_INTERNAL_SECRET: e2e-placeholder
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            e2e/package-lock.json
+
+      # Same install as the Dockerfile. NPM_TOKEN reads the private
+      # @khalisfoundation packages (.npmrc); it isn't available to PRs from forks.
+      - name: Install the app
+        run: npm install --legacy-peer-deps
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          CYPRESS_INSTALL_BINARY: 0
+
+      - name: Install Playwright and Chromium
+        run: |
+          npm --prefix e2e ci
+          npx --prefix e2e playwright install --with-deps chromium
+
+      - name: Build
+        run: npm run build
+        env:
+          NODE_ENV: production
+
+      - name: Start the app
+        run: |
+          npm start -- -p 3000 > app.log 2>&1 &
+          timeout 60 bash -c 'until curl -sf -o /dev/null http://localhost:3000; do sleep 2; done'
+        env:
+          NODE_ENV: production
+
+      - name: Core browser tests
+        run: npm run e2e:core
+        env:
+          E2E_BASE_URL: http://localhost:3000
+
+      - name: Upload traces and the app log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-core-results
+          path: |
+            e2e/test-results/
+            app.log
+          retention-days: 7

@@ -12,6 +12,8 @@ npm run e2e:core                    # from the repo root
 
 They start `next dev` on port 3000, or use a server already running there. To test a deployment instead, set `E2E_BASE_URL`, for example `E2E_BASE_URL=https://dev.sikhitothemax.org npm run e2e:core`.
 
+On every pull request into `dev` or `main`, the **Core browser tests** workflow (`.github/workflows/e2e-core.yml`) runs `core/` against a production build of the pull request. If it fails, its traces and the app's log are attached to the run.
+
 ## What `core/` covers
 
 | File | Journeys |
