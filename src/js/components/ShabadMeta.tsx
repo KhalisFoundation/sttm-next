@@ -8,7 +8,7 @@ import { useSundarGutka } from '@/pages/SundarGutka/use-sundar-gutka';
 import { baaniNameToIdMapper } from '@/pages/SundarGutka/utils';
 
 const ShabadMeta = () => {
-  const { shabadData, isRephrasedTranslationLoading, rephrasedTranslation } = useShabadContext();
+  const { shabadData, isRephrasedTranslationLoading, rephrasedTranslation, termAnnotationsPhase } = useShabadContext();
   const fullScreenMode = useAppSelector((state) => state.fullScreenMode);
   const unicode = useAppSelector((state) => state.unicode);
   const translationLanguages = useAppSelector((state) => state.translationLanguages);
@@ -51,6 +51,7 @@ const ShabadMeta = () => {
       type={type}
       baniTitle={baniTitle}
       showBaaniLengthSelector={hasMultipleBaaniLengths}
+      termAnnotationsPhase={termAnnotationsPhase}
       translationLanguages={translationLanguages}
       transliterationLanguages={transliterationLanguages}
     />
