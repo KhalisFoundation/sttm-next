@@ -55,3 +55,4 @@ jobs:
             AUDIO_TRANSCRIPTION_KEY=${{ secrets.AUDIO_TRANSCRIPTION_KEY }}
             QUOTA_INTERNAL_SECRET=${{ secrets.QUOTA_INTERNAL_SECRET }}
             NEXT_PUBLIC_GA_ID=${{ secrets.NEXT_PUBLIC_GA_ID }}
+            NEXT_PUBLIC_TERM_ANNOTATIONS=true

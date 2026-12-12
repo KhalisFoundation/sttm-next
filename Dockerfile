@@ -18,6 +18,10 @@
 #   QUOTA_INTERNAL_SECRET     shared secret for anonymous quota — server-only,
 #                             never inlined; needed in BOTH stages because the
 #                             prebuild/prestart env check requires it in prod
+#   NEXT_PUBLIC_TERM_ANNOTATIONS
+#                             `true` turns on the phrase underlines on the
+#                             shabad page; inlined into the bundle at build
+#                             time — builder stage only. Defaults to false.
 
 # ---- deps: install this app's node_modules ----
 FROM node:22-bookworm-slim AS deps
@@ -42,6 +46,7 @@ ARG AUDIO_TRANSCRIPTION_URL
 ARG AUDIO_TRANSCRIPTION_KEY
 ARG QUOTA_INTERNAL_SECRET
 ARG NEXT_PUBLIC_GA_ID
+ARG NEXT_PUBLIC_TERM_ANNOTATIONS=false
 ENV NODE_ENV=$NODE_ENV \
     BANIDB_API=$BANIDB_API \
     KHALIS_USER_STORE_API=$KHALIS_USER_STORE_API \
@@ -50,7 +55,8 @@ ENV NODE_ENV=$NODE_ENV \
     AUDIO_TRANSCRIPTION_URL=$AUDIO_TRANSCRIPTION_URL \
     AUDIO_TRANSCRIPTION_KEY=$AUDIO_TRANSCRIPTION_KEY \
     QUOTA_INTERNAL_SECRET=$QUOTA_INTERNAL_SECRET \
-    NEXT_PUBLIC_GA_ID=$NEXT_PUBLIC_GA_ID
+    NEXT_PUBLIC_GA_ID=$NEXT_PUBLIC_GA_ID \
+    NEXT_PUBLIC_TERM_ANNOTATIONS=$NEXT_PUBLIC_TERM_ANNOTATIONS
 
 RUN npm run build
 
