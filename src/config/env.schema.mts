@@ -19,7 +19,7 @@ export const schema: EnvSchema = {
   SODH_API: { type: 'url', default: 'https://sodh-api.banidb.com', desc: 'Sodh API (AI translations + shabad review/feedback).' },
   APP_ENV: { type: 'string', default: '', desc: '`dev` in development, unset in production. Sent to Sodh as `node_env` (AI translations) and enables the localhost API origins. Set to `dev` by the dev deploy workflow.' },
   SP_API: { type: 'url', default: 'https://serviceprovider.khalis.net', inline: true, desc: 'Khalis SSO / service provider base URL (read in the browser).' },
-  CHANGE_PASSWORD_URL: { type: 'url', default: 'https://sso.khalis.net/lostpassword/', inline: true, desc: 'Where the "forgot password" link points (read in the browser).' },
+  CHANGE_PASSWORD_URL: { type: 'url', default: 'https://sso.khalis.net/profile/?redirect_url=https://www.sikhitothemax.org', inline: true, desc: 'Where the "Change password" button in account settings points (read in the browser). Include `redirect_url` so the SSO page can send the reader back to this site.' },
 
   // --- Analytics (optional) ---
   NEXT_PUBLIC_GA_ID: {
