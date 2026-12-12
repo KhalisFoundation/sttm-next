@@ -445,6 +445,22 @@ const WebControllerPage: React.FC<WebControllerPageProps> = (props) => {
     }
     setIsAnnouncementMode(false);
     setActiveAnnouncement(null);
+    // The desktop sends every line change as a `shabad` message. For the
+    // shabad already on screen, only move the highlight: no refetch, no
+    // spinner, and the list keeps its scroll position.
+    const current = shabadDataRef.current;
+    const loadedShabadId = current?.type === 'shabad' ? current.verses?.[0]?.shabadId : undefined;
+    if (fromEcho && loadedShabadId != null && Number(loadedShabadId) === Number(shabadId)) {
+      // Like a fetch that answered at once: one still in flight for another
+      // shabad must not replace this one.
+      ++navSeqRef.current;
+      setLoading(false);
+      const verseIds = new Set(current?.verses?.map((v) => v.verseId));
+      if (highlight !== undefined && verseIds.has(highlight)) {
+        setShabadData((prev) => (prev ? { ...prev, highlight } : prev));
+      }
+      return;
+    }
     setLoading(true);
     const seq = ++navSeqRef.current;
     const url = encodeURI(buildApiUrl({ id: Number(shabadId), API_URL: process.env.API_URL }));

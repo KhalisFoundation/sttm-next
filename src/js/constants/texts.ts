@@ -49,6 +49,8 @@ export const TEXTS = {
   HUKAMNAMA: 'Daily Hukamnama',
   HUKAMNAMA_HEADING: 'Daily Hukamnama Sri Harmandir Sahib, Amritsar',
   ANG_NOT_FOUND: `Sorry, we couldn't find the requested ang (page).`,
+  BAANI_NOT_FOUND: `Sorry, we couldn't find this bani.`,
+  BAANI_NOT_FOUND_DESCRIPTION: 'Check the link, or pick the bani again from the list.',
   ANG_NOT_FOUND_DESCRIPTION: (ang: string, source: string) =>
     `Ang (page) "${ang}" was not found in "${source}". Make sure ang (page) ${ang} is actually present in the selected source. If you still cannot find your shabad, head over to `,
   NO_RESULTS_FOUND: `Sorry, we couldn't find results for your query`,
