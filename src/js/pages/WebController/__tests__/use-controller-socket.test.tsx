@@ -478,4 +478,43 @@ describe('useControllerSocket', () => {
     expect(result.current.socket).toBeNull();
     expect(onDisconnect).toHaveBeenCalledTimes(1);
   });
+  it('opens no socket when the page is left while the join request is in flight', async () => {
+    let answerJoin: (value: unknown) => void = () => {};
+    (global as any).fetch = jest.fn().mockReturnValue(new Promise((resolve) => { answerJoin = resolve; }));
+    const { result, unmount } = mountHook();
+    act(() => {
+      result.current.connect('ABC-123', '4321');
+    });
+    unmount();
+    await act(async () => {
+      answerJoin({ json: () => Promise.resolve({ data: { namespaceString: 'abc-123' } }) });
+    });
+    expect((window as any).io).not.toHaveBeenCalled();
+    expect(fakeSocket.emit).not.toHaveBeenCalled();
+  });
+
+  it('opens no socket when the page is left while socket.io is still loading', async () => {
+    jest.useFakeTimers();
+    try {
+      const io = (window as any).io;
+      delete (window as any).io;
+      (global as any).fetch = jest
+        .fn()
+        .mockResolvedValue({ json: () => Promise.resolve({ data: { namespaceString: 'abc-123' } }) });
+      const { result, unmount } = mountHook();
+      await act(async () => {
+        result.current.connect('ABC-123', '4321');
+      });
+      unmount();
+      // socket.io finishes loading after the page is gone.
+      (window as any).io = io;
+      await act(async () => {
+        jest.advanceTimersByTime(1000);
+      });
+      expect(io).not.toHaveBeenCalled();
+      expect(fakeSocket.emit).not.toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 });

@@ -127,6 +127,8 @@ export function useControllerSocket({
     noAnswerTimerRef.current = null;
   };
   const connectedRef = useRef(false);
+  // False once the page is left (see the unmount effect below).
+  const mountedRef = useRef(true);
   const handlersRef = useRef({ onShabad, onCeremony, onBani, onSettings, onHistory, onDisconnect });
 
   // The desktop echoes every applied change back to us. For bani/ceremony that
@@ -172,12 +174,18 @@ export function useControllerSocket({
   }, [connected, namespaceString, dispatch]);
 
   // Leaving the page leaves the session too, so the old socket doesn't stay
-  // joined and keep firing the handlers.
-  useEffect(() => () => {
-    clearNoAnswerTimer();
-    dispatch(resetController());
-    rawSocketRef.current?.disconnect?.();
-    rawSocketRef.current = null;
+  // joined and keep firing the handlers. A join still in flight (the join
+  // request, or socket.io still loading) checks `mountedRef` when it lands,
+  // so it can't open a socket after this has run.
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      clearNoAnswerTimer();
+      dispatch(resetController());
+      rawSocketRef.current?.disconnect?.();
+      rawSocketRef.current = null;
+    };
   }, [dispatch]);
 
   // Load socket.io script + page-view + before-unload prompt
@@ -222,6 +230,7 @@ export function useControllerSocket({
     fetch(joinUrl)
       .then((r) => r.json())
       .then(({ data, error: err }: JoinResponse) => {
+        if (!mountedRef.current) return;
         if (err || data === undefined) {
           errorEvent({ action: ACTIONS.CONTROLLER_CONNECT_FAILED, label: 'code' });
           setError(err);
@@ -237,6 +246,8 @@ export function useControllerSocket({
         // Wait for the socket.io client; it rejects (and the catch below shows
         // an error) rather than leaving the spinner up forever.
         return loadSocketIo().then((ioFactory) => {
+          // The page was left while socket.io loaded: don't join.
+          if (!mountedRef.current) return;
           // Never two sockets on a session from one page.
           clearNoAnswerTimer();
           rawSocketRef.current?.disconnect?.();
@@ -367,6 +378,7 @@ export function useControllerSocket({
         });
       })
       .catch((err: unknown) => {
+        if (!mountedRef.current) return;
         // eslint-disable-next-line no-console
         console.error('Controller connect network error:', err);
         errorEvent({ action: ACTIONS.CONTROLLER_CONNECT_FAILED, label: 'network' });
