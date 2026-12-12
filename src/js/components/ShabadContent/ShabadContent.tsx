@@ -12,6 +12,7 @@ import { ShabadNavArrowLeft, ShabadNavArrowRight } from '@/components/ShabadNavA
 import { MultiPageBaani } from './MultiPageBaani';
 import ShabadSkeleton from '@/pages/Shabad/ShabadSkeleton';
 import { useShabadContext } from '@/hooks';
+import { useTermAnnotations } from '@/hooks/use-term-annotations';
 import type { AiSources } from '@/hooks/use-shabad-context';
 
 import {
@@ -86,7 +87,7 @@ const ShabadContent: React.FC<ShabadContentProps> = ({
 }) => {
   const router = useRouter();
   const pathname = usePathname();
-  const { setShabadData, setReviewEligibility } = useShabadContext();
+  const { setShabadData, setReviewEligibility, setTermAnnotationsPhase } = useShabadContext();
 
   // Original gurbani / pages are augmented with an `ai` translation
   // block once /api/ai-translations resolves. We hold the augmented
@@ -284,6 +285,20 @@ const ShabadContent: React.FC<ShabadContentProps> = ({
   // doesn't leave a stale shabad driving the layout header + full-screen (#153).
   useEffect(() => () => setShabadData(null), [setShabadData]);
 
+  // Term Annotations: underlines the phrases in Prof Sahib Singh's English
+  // that need explaining, on a single shabad (not ang pages or banis).
+  const shabadContentRef = useRef<HTMLDivElement>(null);
+  const termAnnotations = useTermAnnotations(
+    info ? getShabadId(info) : undefined,
+    shabadContentRef,
+    type === 'shabad' && !isMultiPage && baniType === 'shabad',
+  );
+  // The meta row shows how far the underlines have got.
+  useEffect(() => {
+    setTermAnnotationsPhase(termAnnotations.phase);
+  }, [termAnnotations.phase, setTermAnnotationsPhase]);
+  useEffect(() => () => setTermAnnotationsPhase(null), [setTermAnnotationsPhase]);
+
   // Display settings from Redux
   const splitView = useAppSelector((state) => state.splitView);
   const translationLanguages = useAppSelector((state) => state.translationLanguages);
@@ -407,7 +422,7 @@ const ShabadContent: React.FC<ShabadContentProps> = ({
           <div className="shabad-container">
             {/* `shabad-content` is the scrape target for handleCopyAll. */}
             <DeepDiveFrame>
-            <div className="shabad-content">
+            <div className="shabad-content" ref={shabadContentRef}>
               {isMultiPage ? (
                 <>
                   <MultiPageBaani
@@ -431,6 +446,7 @@ const ShabadContent: React.FC<ShabadContentProps> = ({
               )}
             </div>
             </DeepDiveFrame>
+            {termAnnotations.popover}
             {/* Hide the standalone skeleton once the load-next button is on
                 screen — the button takes over the loading indicator. */}
             {(isWaitingForAi || (isLoadingContent && !(isMultiPage && pages && pages.length > 0))) && (

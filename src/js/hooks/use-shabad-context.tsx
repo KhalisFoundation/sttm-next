@@ -22,6 +22,7 @@ import {
 import type { TurnFeedback } from '@/util/khalis-ai-api';
 
 import type { GurbaniVerse } from '@/types/shabad';
+import type { AnnotationPhase } from '@/util/annotate-api';
 
 type ShabadContentType = 'shabad' | 'ang' | 'hukamnama' | 'sync';
 
@@ -94,6 +95,10 @@ interface ShabadContextValue {
    *  between the actions menu, the banner announcing the mode and Baani. */
   isDeepDivePicking: boolean;
   setDeepDivePicking: (picking: boolean) => void;
+  /** How far the shabad's phrase underlines (Term Annotations) have got: set
+   *  by the shabad content, shown by the meta row's loading indicator. */
+  termAnnotationsPhase: AnnotationPhase | null;
+  setTermAnnotationsPhase: (phase: AnnotationPhase | null) => void;
   // Khalis AI chat as a growing thread, shared between the shabad section (main
   // reading pane follows the newest turn) and the side panel (renders the whole
   // thread + composer). `startConversation` begins a fresh chat; `askFollowUp`
@@ -130,6 +135,8 @@ const ShabadContext = createContext<ShabadContextValue>({
   setReviewEligibility: () => {},
   isDeepDivePicking: false,
   setDeepDivePicking: () => {},
+  termAnnotationsPhase: null,
+  setTermAnnotationsPhase: () => {},
   conversation: [],
   currentTurn: null,
   conversationHydrated: false,
@@ -150,6 +157,7 @@ export const ShabadProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     DEFAULT_REVIEW_ELIGIBILITY,
   );
   const [isDeepDivePicking, setDeepDivePicking] = useState(false);
+  const [termAnnotationsPhase, setTermAnnotationsPhase] = useState<AnnotationPhase | null>(null);
   // The shabad open on the page, which a bare `/explain` typed into the chat
   // explains. Read through a ref so the chat's callbacks stay stable.
   const pathname = usePathname();
@@ -256,6 +264,8 @@ export const ShabadProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setReviewEligibility,
     isDeepDivePicking,
     setDeepDivePicking,
+    termAnnotationsPhase,
+    setTermAnnotationsPhase,
     conversation,
     currentTurn,
     conversationHydrated,
@@ -266,7 +276,7 @@ export const ShabadProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     regenerateForShabad,
     rateTurn,
     answerInstead,
-  }), [shabadData, handleCopyAll, handleEmbed, rephrasedTranslation, isRephrasedTranslationLoading, reviewEligibility, isDeepDivePicking, conversation, currentTurn, conversationHydrated, startConversation, askFollowUp, resetConversation, explainShabad, regenerateForShabad, rateTurn, answerInstead]);
+  }), [shabadData, handleCopyAll, handleEmbed, rephrasedTranslation, isRephrasedTranslationLoading, reviewEligibility, isDeepDivePicking, termAnnotationsPhase, conversation, currentTurn, conversationHydrated, startConversation, askFollowUp, resetConversation, explainShabad, regenerateForShabad, rateTurn, answerInstead]);
 
   return (
     <ShabadContext.Provider value={value}>
