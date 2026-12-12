@@ -6,9 +6,7 @@
 import { NextRequest } from 'next/server';
 
 process.env.SODH_API = 'https://sodh.example';
-// eslint-disable-next-line import/first
 import { POST as submit } from '../route';
-// eslint-disable-next-line import/first
 import { POST as lookup } from '../[shabadId]/route';
 
 // An allowlisted origin in every environment.

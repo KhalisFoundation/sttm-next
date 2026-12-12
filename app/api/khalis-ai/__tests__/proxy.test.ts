@@ -17,7 +17,6 @@ jest.mock('@/util/khalis-ai-quota', () => ({
   quotaUnavailableResponse: () => new Response('{"error":"quota_unavailable"}', { status: 503 }),
 }));
 
-// eslint-disable-next-line import/first
 import { GET, POST } from '../[...path]/route';
 
 // An allowlisted origin in every environment.
