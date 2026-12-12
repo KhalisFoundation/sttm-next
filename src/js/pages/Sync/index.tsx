@@ -17,15 +17,18 @@ import BaaniPageLayout from '@/components/BaaniPageLayout';
 import { SyncConnectLayout } from '@/components/SyncConnectLayout';
 import { SyncCodeInput } from '@/components/SyncCodeInput';
 import { isValidSyncCode } from '@/util/sync-code';
+import { joinSyncSession, SYNC_SOCKET_OPTIONS, isSessionGone } from '@/util/sync-join';
 import { ROUTES } from '@/routes';
 
 interface SyncFormProps {
   onSubmit: (code: string) => void;
   error: unknown;
+  // The server is busy or unreachable; trying again.
+  retrying?: boolean;
   getCode: () => string;
 }
 
-const SyncForm: React.FC<SyncFormProps> = ({ onSubmit, error, getCode }) => {
+const SyncForm: React.FC<SyncFormProps> = ({ onSubmit, error, retrying, getCode }) => {
   const [code, setCode] = useState('');
   const isValid = isValidSyncCode(code);
   const isMobile = useIsMobile();
@@ -60,7 +63,11 @@ const SyncForm: React.FC<SyncFormProps> = ({ onSubmit, error, getCode }) => {
             </PrimaryButton>
           ) : ''}
         </Box>
-        {!!error && <p className="sync-form-error">{TEXTS.SYNC_ERROR}</p>}
+        {retrying ? (
+          <p className="sync-form-error">{TEXTS.SYNC_RETRYING}</p>
+        ) : (
+          !!error && <p className="sync-form-error">{error === 'ended' ? TEXTS.SYNC_ENDED : TEXTS.SYNC_ERROR}</p>
+        )}
         <PrimaryButton
           className="sync-form__connect-btn"
           type="submit"
@@ -87,6 +94,11 @@ const SyncForm: React.FC<SyncFormProps> = ({ onSubmit, error, getCode }) => {
 };
 
 // Sync codes look like `ABC-DEF` (the dash is optional in the URL).
+interface SyncSocket {
+  on: (event: string, cb: (d: unknown) => void) => void;
+  disconnect: () => void;
+}
+
 const SYNC_CODE_REGEX = /^([A-Za-z0-9]{3})-?([A-Za-z0-9]{3})$/;
 
 /** Normalizes a code from the URL to `ABC-DEF`, or returns '' if invalid. */
@@ -118,9 +130,18 @@ const Sync: React.FC<SyncProps> = ({ initialCode }) => {
   // isn't rewritten to `/sync` before that attempt finishes.
   const [autoConnecting, setAutoConnecting] = useState(() => Boolean(normalizeSyncCode(initialCode)));
   const [data, setData] = useState<Record<string, unknown>>({});
+  const [retrying, setRetrying] = useState(false);
+  // Each join gets a number; an older one still retrying gives up when a
+  // newer one starts or the page is left.
+  const joinIdRef = useRef(0);
 
   const mountedRef = useRef(false);
-  const socketRef = useRef<unknown>(null);
+  const socketRef = useRef<SyncSocket | null>(null);
+
+  const closeSocket = () => {
+    socketRef.current?.disconnect();
+    socketRef.current = null;
+  };
   const connectedRef = useRef(false);
   // Mirrors `syncPaused` so the socket callback can read it without
   // re-subscribing every time the user toggles pause.
@@ -180,6 +201,9 @@ const Sync: React.FC<SyncProps> = ({ initialCode }) => {
 
     return () => {
       mountedRef.current = false;
+      joinIdRef.current++;
+      // Nothing on this page can use the socket once it's left.
+      closeSocket();
       window.removeEventListener('beforeunload', alertOnExit);
       script?.removeEventListener('load', connectFromUrl);
       script?.removeEventListener('error', connectFromUrl);
@@ -189,6 +213,7 @@ const Sync: React.FC<SyncProps> = ({ initialCode }) => {
 
   const stopSync = () => {
     clickEvent({ action: ACTIONS.SYNC_EXITED });
+    closeSocket();
     setConnected(false);
     setNamespaceString('');
     pendingDataRef.current = null;
@@ -224,55 +249,67 @@ const Sync: React.FC<SyncProps> = ({ initialCode }) => {
 
   const getPrevCode = () => getStringFromLocalStorage(LOCAL_STORAGE_KEY_FOR_SYNC_CODE) || '';
 
-  const handleSubmit = (code: string) => {
+  const handleSubmit = async (code: string) => {
     clickEvent({ action: ACTIONS.SYNC_CONNECT_ATTEMPT, label: code });
-    fetch(`${process.env.SYNC_API_URL}sync/join/${code}`)
-      .then(r => r.json())
-      .then(({ data: respData, error: respError }) => {
-        if (respError || respData === undefined) {
-          errorEvent({ action: ACTIONS.SYNC_CONNECT_FAILED, label: code });
-          safeSet(setError, respError);
-          safeSet(setData, respData);
-          safeSet(setConnected, false);
-        } else {
-          const { namespaceString: ns } = respData;
-          clickEvent({ action: ACTIONS.SYNC_CONNECTED, label: ns });
-          safeSet(setConnected, true);
-          safeSet(setNamespaceString, ns);
+    const joinId = ++joinIdRef.current;
+    const current = () => mountedRef.current && joinId === joinIdRef.current;
+    safeSet(setError, null);
+    safeSet(setRetrying, false);
 
-          saveToLocalStorage(LOCAL_STORAGE_KEY_FOR_SYNC_CODE, code);
+    const result = await joinSyncSession(process.env.SYNC_API_URL ?? '', code, {
+      // A busy server (a whole hall joining at once) or a restart: keep
+      // trying for a couple of minutes instead of asking people to.
+      onRetry: () => current() && setRetrying(true),
+      isCancelled: () => !current(),
+    });
+    if (!current() || (!result.ok && result.reason === 'cancelled')) return;
+    setRetrying(false);
+    setAutoConnecting(false);
 
-          const io = (window as unknown as { io?: (url: string) => { on: (event: string, cb: (d: unknown) => void) => void } }).io;
-          if (io !== undefined) {
-            const socket = io(`${process.env.SYNC_API_URL}${ns}`);
-            socketRef.current = socket;
+    const io = (window as unknown as { io?: (url: string, opts: object) => SyncSocket }).io;
+    if (!result.ok || io === undefined) {
+      errorEvent({ action: ACTIONS.SYNC_CONNECT_FAILED, label: code });
+      setError(result.ok ? 'unavailable' : result.reason);
+      setData({});
+      setConnected(false);
+      return;
+    }
 
-            socket.on('data', (d: unknown) => {
-              const message = (d as Record<string, unknown>) || {};
-              if (pausedRef.current) {
-                // Hold the latest payload until the user resumes.
-                pendingDataRef.current =
-                  viewerData(pendingDataRef.current ?? {}, message) ?? pendingDataRef.current;
-                return;
-              }
-              safeSet(setData, (shown: Record<string, unknown>) => viewerData(shown, message) ?? shown);
-            });
-            socket.on('close', () => {
-              safeSet(setConnected, false);
-              safeSet(setData, {});
-              safeSet(setError, null);
-              safeSet(setNamespaceString, '');
-            });
-          }
-        }
-      })
-      .catch((err: unknown) => {
-        errorEvent({ action: ACTIONS.SYNC_CONNECT_FAILED, label: code });
-        safeSet(setError, err);
-        safeSet(setData, {});
-        safeSet(setConnected, false);
-      })
-      .finally(() => safeSet(setAutoConnecting, false));
+    const ns = result.namespaceString;
+    clickEvent({ action: ACTIONS.SYNC_CONNECTED, label: ns });
+    setConnected(true);
+    setNamespaceString(ns);
+    saveToLocalStorage(LOCAL_STORAGE_KEY_FOR_SYNC_CODE, code);
+
+    closeSocket();
+    const socket = io(`${process.env.SYNC_API_URL}${ns}`, SYNC_SOCKET_OPTIONS);
+    socketRef.current = socket;
+
+    socket.on('data', (d: unknown) => {
+      const message = (d as Record<string, unknown>) || {};
+      if (pausedRef.current) {
+        // Hold the latest payload until the user resumes.
+        pendingDataRef.current =
+          viewerData(pendingDataRef.current ?? {}, message) ?? pendingDataRef.current;
+        return;
+      }
+      safeSet(setData, (shown: Record<string, unknown>) => viewerData(shown, message) ?? shown);
+    });
+    // The desktop ended the session (or it timed out).
+    const ended = () => {
+      if (socket !== socketRef.current) return;
+      closeSocket();
+      safeSet(setConnected, false);
+      safeSet(setData, {});
+      safeSet(setError, 'ended');
+      safeSet(setNamespaceString, '');
+    };
+    socket.on('close', ended);
+    // Reconnecting after a drop or a server restart works by itself while
+    // the session is open; once it has ended the server refuses the socket.
+    socket.on('connect_error', (err: unknown) => {
+      if (isSessionGone(err)) ended();
+    });
   };
 
   // Whenever the code form is showing, keep the URL at plain `/sync` so a
@@ -310,7 +347,7 @@ const Sync: React.FC<SyncProps> = ({ initialCode }) => {
       </div>
     </BaaniPageLayout>
   ) : (
-    <SyncForm onSubmit={handleSubmit} error={error} getCode={getPrevCode} />
+    <SyncForm onSubmit={handleSubmit} error={error} retrying={retrying} getCode={getPrevCode} />
   );
 };
 

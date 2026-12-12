@@ -394,7 +394,11 @@ const ShabadContent: React.FC<ShabadContentProps> = ({
   const isAmritKeertanRoute = pathname.includes(ROUTES.AMRIT_KEERTAN);
   const isParagraphMode = paragraphMode && isSundarGutkaRoute;
   const isShowFooterNav = !isMultiPage && type !== 'shabad' && type !== 'ang' && type !== 'hukamnama';
-  const isShowRelatedShabads = !isAmritKeertanRoute && !isSundarGutkaRoute && !fullScreenMode;
+  // Not on Sangat Sync: every phone in the hall would look them up on each
+  // shabad change (a burst of identical requests from one network), and the
+  // page follows the desktop: opening one would leave the session.
+  const isSyncRoute = pathname.startsWith(ROUTES.SYNC);
+  const isShowRelatedShabads = !isAmritKeertanRoute && !isSundarGutkaRoute && !isSyncRoute && !fullScreenMode;
   // With an AI English translation selected, a shabad waits for it before it
   // shows. Otherwise it arrives after the scroll to the highlighted verse and
   // pushes that verse out of view. Ang pages don't wait: loading the next ang

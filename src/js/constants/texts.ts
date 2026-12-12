@@ -36,6 +36,8 @@ export const TEXTS = {
   SYNC_NOTIFICATION: (code: string) =>
     `You're now connected to ${code}. Tap to dismiss.`,
   SYNC_WAITING_FOR_SHABAD: 'Please wait for Shabads to show up here',
+  SYNC_RETRYING: `The sync server is busy. Connecting again…`,
+  SYNC_ENDED: `This session has ended. Enter the new code shown on the desktop.`,
   SYNC_DISCONNECT: `Are you sure you want to disconnect now? You can re-connect by entering the same code later.`,
   OFFLINE: `It seems you aren't connected to internet`,
   OFFLINE_DESCRIPTION: `Unfortunately we don't support offline mode at present. Please connect to the internet to use our website and search Gurbani.`,

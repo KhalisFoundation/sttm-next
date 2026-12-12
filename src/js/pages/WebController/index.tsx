@@ -595,6 +595,7 @@ const WebControllerPage: React.FC<WebControllerPageProps> = (props) => {
     setNamespaceString,
     loading,
     setLoading,
+    retrying,
     pinError,
     codeError,
     error,
@@ -678,6 +679,7 @@ const WebControllerPage: React.FC<WebControllerPageProps> = (props) => {
   if (loading && !connected) return (
     <div className="controller-loading">
       <Spinner />
+      {retrying && <p className="sync-form-error">{TEXTS.SYNC_RETRYING}</p>}
     </div>
   );
 
