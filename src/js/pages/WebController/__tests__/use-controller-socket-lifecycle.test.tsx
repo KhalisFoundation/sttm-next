@@ -81,7 +81,9 @@ describe('useControllerSocket: socket lifecycle', () => {
       document.querySelector('script')!.dispatchEvent(new Event('load'));
     });
 
-    await waitFor(() => expect(io).toHaveBeenCalledWith('https://sync/ABC-DEF'));
+    await waitFor(() =>
+      expect(io).toHaveBeenCalledWith('https://sync/ABC-DEF', expect.objectContaining({ withCredentials: true })),
+    );
     expect(socket.emit).toHaveBeenCalledWith('data', expect.objectContaining({ type: 'request-control', pin: '1234' }));
   });
 
