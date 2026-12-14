@@ -4,6 +4,8 @@ import { usePathname } from 'next/navigation';
 import ShabadContent from '../ShabadContent';
 import Fetch from '../Fetch';
 import ShabadSkeleton from '@/pages/Shabad/ShabadSkeleton';
+import GenericError, { BalpreetSingh } from '@/components/GenericError';
+import { TEXTS } from '@/constants/texts';
 import { pageView } from '../../util/analytics';
 import { getBaaniUrl, getRouteValue, getPageView, getGurbani } from './utils';
 import { routes } from './constants';
@@ -35,9 +37,20 @@ export const RenderShabads: React.FC<IRenderShabadsProps> = ({
 
   return (
     <Fetch url={`${baaniUrl}`}>
-      {({ data, loading }) => {
+      {({ data, loading, error }) => {
         if (loading) {
           return <ShabadSkeleton label="Loading Gurbani" shabadCount={1} />;
+        }
+        // No id (an unknown bani name), a failed request, or an answer with no
+        // verses: say so, instead of crashing on the missing data.
+        if (!id || error || !Array.isArray(data?.verses)) {
+          return (
+            <GenericError
+              title={TEXTS.BAANI_NOT_FOUND}
+              description={TEXTS.BAANI_NOT_FOUND_DESCRIPTION}
+              image={BalpreetSingh}
+            />
+          );
         }
 
         return (

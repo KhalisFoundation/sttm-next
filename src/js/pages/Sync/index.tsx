@@ -18,6 +18,7 @@ import { SyncConnectLayout } from '@/components/SyncConnectLayout';
 import { SyncCodeInput } from '@/components/SyncCodeInput';
 import { isValidSyncCode } from '@/util/sync-code';
 import { joinSyncSession, SYNC_SOCKET_OPTIONS, isSessionGone } from '@/util/sync-join';
+import { injectSocketIoScript, loadSocketIo, type SocketIoFactory, type SyncSocket } from '@/util/socket-io';
 import { ROUTES } from '@/routes';
 
 interface SyncFormProps {
@@ -94,11 +95,6 @@ const SyncForm: React.FC<SyncFormProps> = ({ onSubmit, error, retrying, getCode 
 };
 
 // Sync codes look like `ABC-DEF` (the dash is optional in the URL).
-interface SyncSocket {
-  on: (event: string, cb: (d: unknown) => void) => void;
-  disconnect: () => void;
-}
-
 const SYNC_CODE_REGEX = /^([A-Za-z0-9]{3})-?([A-Za-z0-9]{3})$/;
 
 /** Normalizes a code from the URL to `ABC-DEF`, or returns '' if invalid. */
@@ -137,11 +133,6 @@ const Sync: React.FC<SyncProps> = ({ initialCode }) => {
 
   const mountedRef = useRef(false);
   const socketRef = useRef<SyncSocket | null>(null);
-
-  const closeSocket = () => {
-    socketRef.current?.disconnect();
-    socketRef.current = null;
-  };
   const connectedRef = useRef(false);
   // Mirrors `syncPaused` so the socket callback can read it without
   // re-subscribing every time the user toggles pause.
@@ -165,31 +156,22 @@ const Sync: React.FC<SyncProps> = ({ initialCode }) => {
     if (mountedRef.current) setter(value);
   };
 
+  // Leaves the session: the server stops counting this viewer, and no old
+  // socket keeps updating the page.
+  const closeSocket = () => {
+    socketRef.current?.disconnect?.();
+    socketRef.current = null;
+  };
+
   useEffect(() => {
     mountedRef.current = true;
-    const src = `${process.env.SYNC_API_URL}socket.io/socket.io.js`;
-    let script = document.querySelector<HTMLScriptElement>(`script[src="${src}"]`);
-    if (script === null) {
-      script = document.createElement('script');
-      script.src = src;
-      document.body.appendChild(script);
-    }
+    // Start loading the socket.io client now, so it's usually there by the
+    // time someone presses Connect (handleSubmit waits for it either way).
+    injectSocketIoScript();
 
-    // Auto-connect when the code came from the URL. The socket.io client
-    // script loads asynchronously, so wait for `window.io` before joining.
+    // Auto-connect when the code came from the URL.
     const autoCode = normalizeSyncCode(initialCode);
-    const connectFromUrl = () => {
-      if (mountedRef.current && autoCode) handleSubmit(autoCode);
-    };
-    if (autoCode) {
-      if ((window as unknown as { io?: unknown }).io !== undefined) {
-        connectFromUrl();
-      } else {
-        script.addEventListener('load', connectFromUrl, { once: true });
-        // Still try to join if the script fails; handleSubmit surfaces errors.
-        script.addEventListener('error', connectFromUrl, { once: true });
-      }
-    }
+    if (autoCode) handleSubmit(autoCode);
 
     const alertOnExit = (e: BeforeUnloadEvent) => {
       if (connectedRef.current) {
@@ -201,12 +183,11 @@ const Sync: React.FC<SyncProps> = ({ initialCode }) => {
 
     return () => {
       mountedRef.current = false;
+      // A join still retrying gives up, and nothing on this page can use the
+      // socket once it's left.
       joinIdRef.current++;
-      // Nothing on this page can use the socket once it's left.
-      closeSocket();
       window.removeEventListener('beforeunload', alertOnExit);
-      script?.removeEventListener('load', connectFromUrl);
-      script?.removeEventListener('error', connectFromUrl);
+      closeSocket();
     };
   }, []);
 
@@ -264,12 +245,17 @@ const Sync: React.FC<SyncProps> = ({ initialCode }) => {
     });
     if (!current() || (!result.ok && result.reason === 'cancelled')) return;
     setRetrying(false);
+    // Only "connected" once there is a socket: wait for the client script.
+    let io: SocketIoFactory | undefined;
+    if (result.ok) io = await loadSocketIo().catch(() => undefined);
+    if (!current()) return;
     setAutoConnecting(false);
 
-    const io = (window as unknown as { io?: (url: string, opts: object) => SyncSocket }).io;
     if (!result.ok || io === undefined) {
       errorEvent({ action: ACTIONS.SYNC_CONNECT_FAILED, label: code });
       setError(result.ok ? 'unavailable' : result.reason);
+      // Not the error answer itself: a later code that connects would show
+      // it as the viewer's data (or crash, if it had no data).
       setData({});
       setConnected(false);
       return;

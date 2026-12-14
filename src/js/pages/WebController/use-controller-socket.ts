@@ -11,6 +11,7 @@ import {
   resetController,
   clearControllerDisconnect,
 } from '@/features/controller/controllerSlice';
+import { injectSocketIoScript, loadSocketIo } from '@/util/socket-io';
 
 export interface ControllerSocket {
   emit: (event: string, payload: unknown) => void;
@@ -18,9 +19,9 @@ export interface ControllerSocket {
   disconnect?: () => void;
 }
 
-interface SocketWindow {
-  io?: (url: string, opts?: object) => ControllerSocket;
-}
+// How long to wait for the desktop to answer a PIN. A desktop whose own
+// socket never opened (it can show a code and PIN anyway) never answers.
+export const DESKTOP_ANSWER_TIMEOUT_MS = 20000;
 
 export type HistoryWireKind = 'shabad' | 'bani' | 'ceremony';
 export type HistoryWireAction = 'sync' | 'add' | 'remove' | 'clear';
@@ -62,7 +63,6 @@ export interface SocketMessage {
   entry?: HistoryWireEntry;
 }
 
-
 export interface UseControllerSocketOptions {
   initialNamespace?: string;
   onShabad?: (id: number | string, highlight?: number, homeId?: number) => void;
@@ -86,13 +86,13 @@ export interface UseControllerSocketReturn {
   setNamespaceString: (ns: string) => void;
   loading: boolean;
   setLoading: (loading: boolean) => void;
-  /** The sync server is busy or unreachable; joining is being tried again. */
-  retrying: boolean;
   error: unknown;
   pinError: boolean;
   codeError: boolean;
   desktopSettings: Record<string, unknown> | null;
   controllerPin: number;
+  /** The sync server is busy or unreachable; joining is being tried again. */
+  retrying: boolean;
   connect: (code: string, pin: string) => void;
 }
 
@@ -114,16 +114,24 @@ export function useControllerSocket({
   const [pinError, setPinError] = useState(false);
   const [codeError, setCodeError] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [desktopSettings, setDesktopSettings] = useState<Record<string, unknown> | null>({});
   const [retrying, setRetrying] = useState(false);
   // Each join gets a number; an older one still retrying gives up when a
   // newer one starts or the page is left.
   const joinIdRef = useRef(0);
-  const mountedRef = useRef(true);
-  const [desktopSettings, setDesktopSettings] = useState<Record<string, unknown> | null>({});
 
   const socketRef = useRef<ControllerSocket | null>(null);
   const rawSocketRef = useRef<ControllerSocket | null>(null);
+  // The current socket's "desktop never answered" timer. It must not outlive
+  // the socket or the page: cleared when either goes away.
+  const noAnswerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearNoAnswerTimer = () => {
+    if (noAnswerTimerRef.current !== null) clearTimeout(noAnswerTimerRef.current);
+    noAnswerTimerRef.current = null;
+  };
   const connectedRef = useRef(false);
+  // False once the page is left (see the unmount effect below).
+  const mountedRef = useRef(true);
   const handlersRef = useRef({ onShabad, onCeremony, onBani, onSettings, onHistory, onDisconnect });
 
   // The desktop echoes every applied change back to us. For bani/ceremony that
@@ -182,17 +190,26 @@ export function useControllerSocket({
     dispatch(connected && namespaceString ? setControllerNamespace(namespaceString) : resetController());
   }, [connected, namespaceString, dispatch]);
 
-  useEffect(() => () => { dispatch(resetController()); }, [dispatch]);
+  // Leaving the page leaves the session too, so the old socket doesn't stay
+  // joined and keep firing the handlers. A join still in flight (the join
+  // request, or socket.io still loading) checks `mountedRef` when it lands,
+  // so it can't open a socket after this has run.
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      joinIdRef.current++;
+      clearNoAnswerTimer();
+      dispatch(resetController());
+      rawSocketRef.current?.disconnect?.();
+      rawSocketRef.current = null;
+    };
+  }, [dispatch]);
 
   // Load socket.io script + page-view + before-unload prompt
   useEffect(() => {
     pageView(ROUTES.CONTROLLER);
-    const src = `${process.env.SYNC_API_URL}socket.io/socket.io.js`;
-    if (document.querySelector(`script[src="${src}"]`) === null) {
-      const script = document.createElement('script');
-      script.src = src;
-      document.body.appendChild(script);
-    }
+    injectSocketIoScript();
     const alertOnExit = (e: BeforeUnloadEvent) => {
       if (connectedRef.current) {
         return (e.returnValue = TEXTS.SYNC_DISCONNECT);
@@ -200,15 +217,7 @@ export function useControllerSocket({
       return null;
     };
     window.addEventListener('beforeunload', alertOnExit);
-    mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-      joinIdRef.current++;
-      // Nothing can use the socket once the page is left.
-      rawSocketRef.current?.disconnect?.();
-      rawSocketRef.current = null;
-      window.removeEventListener('beforeunload', alertOnExit);
-    };
+    return () => window.removeEventListener('beforeunload', alertOnExit);
   }, []);
 
   // Listen for redux-driven disconnect requests (e.g. from header pill)
@@ -220,6 +229,7 @@ export function useControllerSocket({
   useEffect(() => {
     if (!disconnectRequested) return;
     const sock = rawSocketRef.current as unknown as { close?: () => void; disconnect?: () => void } | null;
+    clearNoAnswerTimer();
     sock?.disconnect?.();
     sock?.close?.();
     rawSocketRef.current = null;
@@ -256,17 +266,29 @@ export function useControllerSocket({
     }
 
     const ns = result.namespaceString;
-    const ioFactory = (window as unknown as SocketWindow).io;
-    if (typeof ioFactory !== 'function') {
-      setError(new Error('The sync client did not load'));
-      setCodeError(false);
+    // Wait for the socket.io client; it rejects (and this shows an error)
+    // rather than leaving the spinner up forever.
+    let ioFactory: Awaited<ReturnType<typeof loadSocketIo>>;
+    try {
+      ioFactory = await loadSocketIo();
+    } catch (err) {
+      if (!current()) return;
+      // eslint-disable-next-line no-console
+      console.error('Controller connect network error:', err);
+      errorEvent({ action: ACTIONS.CONTROLLER_CONNECT_FAILED, label: 'network' });
+      setError(err);
       setPinError(false);
+      setCodeError(false);
+      setConnected(false);
       setLoading(false);
       return;
     }
-
+    // The page was left (or another code entered) while socket.io loaded.
+    if (!current()) return;
+    // Never two sockets on a session from one page.
+    clearNoAnswerTimer();
     rawSocketRef.current?.disconnect?.();
-    const newSocket = ioFactory(`${process.env.SYNC_API_URL}${ns}`, SYNC_SOCKET_OPTIONS);
+    const newSocket = ioFactory(`${process.env.SYNC_API_URL}${ns}`, SYNC_SOCKET_OPTIONS) as unknown as ControllerSocket;
     rawSocketRef.current = newSocket;
     const wrapped = wrapSocket(newSocket);
     socketRef.current = wrapped;
@@ -278,8 +300,32 @@ export function useControllerSocket({
       pin,
     });
 
+    // Everyone on the session hears the desktop's answer to anyone's PIN,
+    // so only the first answer after this socket asked is its own.
+    let awaitingAnswer = true;
+    const noAnswer = setTimeout(() => {
+      noAnswerTimerRef.current = null;
+      if (!awaitingAnswer) return;
+      awaitingAnswer = false;
+      errorEvent({ action: ACTIONS.CONTROLLER_CONNECT_FAILED, label: 'no-answer' });
+      setConnected(false);
+      setError(true);
+      setPinError(false);
+      setCodeError(false);
+      setLoading(false);
+      newSocket.disconnect?.();
+    }, DESKTOP_ANSWER_TIMEOUT_MS);
+    noAnswerTimerRef.current = noAnswer;
+    // Clears this socket's timer only, never a newer socket's.
+    const stopNoAnswer = () => {
+      clearTimeout(noAnswer);
+      if (noAnswerTimerRef.current === noAnswer) noAnswerTimerRef.current = null;
+    };
+
     // The desktop ended the session (or it timed out).
     const ended = () => {
+      stopNoAnswer();
+      awaitingAnswer = false;
       if (rawSocketRef.current !== newSocket) return;
       newSocket.disconnect?.();
       rawSocketRef.current = null;
@@ -298,14 +344,11 @@ export function useControllerSocket({
       if (isSessionGone(err)) ended();
     });
 
-    // Everyone on the session hears the desktop's answer to anyone's PIN,
-    // so only the first answer after this socket asked is its own.
-    let awaitingAnswer = true;
-
     newSocket.on('data', (d) => {
       if (d.type === 'response-control') {
         if (!awaitingAnswer) return;
         awaitingAnswer = false;
+        stopNoAnswer();
         if (d.success) {
           clickEvent({ action: ACTIONS.CONTROLLER_CONNECTED, label: ns });
           setConnected(true);
@@ -390,12 +433,12 @@ export function useControllerSocket({
     setNamespaceString,
     loading,
     setLoading,
-    retrying,
     error,
     pinError,
     codeError,
     desktopSettings,
     controllerPin,
+    retrying,
     connect,
   };
 }
