@@ -3,7 +3,9 @@
 // Reached through the same-origin proxy at /api/khalis-ai/* like explain-api:
 // the path here is just `find`, which lands on the backend's
 // /api/khalis-ai/v1/find. The backend searches BaniDB for the description and
-// returns ids only; each result is rendered from BaniDB here.
+// returns ids only; each result is rendered from BaniDB here. When the reader
+// asked about the Shabad (its raag, Ang or writer), it also returns a short
+// sentence answering that, written from BaniDB's details.
 
 const BASE = '/api/khalis-ai';
 
@@ -32,7 +34,19 @@ export function toFoundShabads(data: unknown): FoundShabad[] {
   });
 }
 
-export async function findShabads(query: string, signal?: AbortSignal): Promise<FoundShabad[]> {
+/** What a find returns: the matching Shabads, and the answer sentence when the reader asked about the Shabad. */
+export interface FindResult {
+  shabads: FoundShabad[];
+  answer: string | null;
+}
+
+/** The endpoint's answer sentence, or null when it sent none. */
+export function toFindAnswer(data: unknown): string | null {
+  const answer = (data as { answer?: unknown } | null)?.answer;
+  return typeof answer === 'string' && answer.trim() !== '' ? answer.trim() : null;
+}
+
+export async function findShabads(query: string, signal?: AbortSignal): Promise<FindResult> {
   const res = await fetch(`${BASE}/find`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -47,5 +61,6 @@ export async function findShabads(query: string, signal?: AbortSignal): Promise<
     throw new Error(message ? `${message} (${res.status})` : `find request failed: ${res.status}`);
   }
 
-  return toFoundShabads(await res.json());
+  const data = await res.json();
+  return { shabads: toFoundShabads(data), answer: toFindAnswer(data) };
 }
