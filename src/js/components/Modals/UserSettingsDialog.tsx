@@ -2,6 +2,7 @@ import React from 'react';
 import { useQuery, useQueryClient } from 'react-query';
 import { fetchProfile, updateProfile, uploadAvatar, deleteAvatar } from '@/util/profile-api';
 import { useGetUser } from '@/hooks';
+import { changePasswordUrl } from '@/util/change-password-url';
 import { IUser } from '@/types/user';
 import { UserSettingsModal } from './UserSettingsModal';
 
@@ -53,7 +54,10 @@ export const UserSettingsDialog: React.FC<UserSettingsDialogProps> = ({ isOpen, 
         }
         await queryClient.invalidateQueries(PROFILE_QUERY_KEY);
       }}
-      changePasswordUrl={process.env.CHANGE_PASSWORD_URL || ''}
+      changePasswordUrl={changePasswordUrl(
+        process.env.CHANGE_PASSWORD_URL,
+        typeof window === 'undefined' ? undefined : window.location.origin,
+      )}
     />
   );
 };
