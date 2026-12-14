@@ -5,17 +5,20 @@ import { useQuery } from 'react-query';
 
 export const useGetUser = <D>() => {
   const { token } = getQueryParams();
+  // Prefer the `?token=` from the URL: after a password change the SSO
+  // withdraws the stored token and returns the reader with a new one here.
   const userToken =
-    window.localStorage.getItem(LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN) || token;
+    token || window.localStorage.getItem(LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN);
 
   const { data: user, isLoading } = useQuery<D>({
-    queryKey: 'favourite-shabads',
+    // The token is part of the key so a new token gets its own check
+    // instead of reusing the answer for the previous one.
+    queryKey: ['favourite-shabads', 'user', userToken],
     // Authenticate with the same token `enabled` gates on. On an SSO return the
     // token first arrives as a `?token=` query param; Layout.processAuth writes
     // it to localStorage in componentDidMount, but this query can fire first —
     // reading only localStorage would then send an unauthenticated /user call,
-    // 401, and (below) wipe the token, so login-driven sync never runs. Prefer
-    // localStorage, fall back to the query-param token.
+    // 401, and (below) wipe the token, so login-driven sync never runs.
     queryFn: async () => {
       const user = await apiClient(`${process.env.SP_API}/user`, {
         token: userToken,
@@ -33,7 +36,12 @@ export const useGetUser = <D>() => {
     onError: (e: unknown) => {
       // eslint-disable-next-line no-console
       console.log('Error: ' + (e instanceof Error ? e.message : String(e)));
-      localStorage.removeItem(LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN);
+      // Only sign out if the stored token is the one that failed. A check for
+      // an older, withdrawn token can fail after Layout.processAuth has already
+      // saved the new one, and that must not be deleted.
+      if (localStorage.getItem(LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN) === userToken) {
+        localStorage.removeItem(LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN);
+      }
     },
     enabled: !!userToken,
   });
