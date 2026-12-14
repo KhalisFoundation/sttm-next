@@ -3,7 +3,7 @@
 import React, { Suspense } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
-import NotFound from '../../not-found';
+import NotFound from '../../../not-found';
 import { parseVerseIds } from '@/pages/DeepDive/parse-verse-ids';
 
 const NextDeepDive = dynamic(() => import('@/pages/DeepDive/NextDeepDive'), {
