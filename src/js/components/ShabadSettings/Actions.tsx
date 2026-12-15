@@ -72,13 +72,22 @@ export const Actions: React.FC<ActionsProps> = ({ className }) => {
     addToPothi: handleAddBaaniToPothi,
   } = useSundarGutkaBaniActions('sundar-gutka-actions');
 
+  // Adding opens the Multi View panel, which sits under this dialog: close the
+  // dialog first so the panel is seen (as Present does), or adding looks like
+  // it did nothing.
   const handleMultiView = () => {
     if (!multiViewShabad) return;
     if (isInMultiView) {
       removeShabadFromMultiView(multiViewShabad.verseId);
     } else {
+      dispatch(closeSettingsPanel());
       addShabadToMultiView(multiViewShabad);
     }
+  };
+
+  const handleBaniMultiViewFromSettings = () => {
+    if (!isSgBaniInMultiView) dispatch(closeSettingsPanel());
+    handleBaaniMultiView();
   };
 
   const handleAddToPothi = () => {
@@ -140,7 +149,7 @@ export const Actions: React.FC<ActionsProps> = ({ className }) => {
             {
               name: isSgBaniInMultiView ? 'x-circle-solid' : 'plus-circle',
               label: isSgBaniInMultiView ? 'Remove from Multi View' : 'Add to Multi View',
-              onClick: handleBaaniMultiView,
+              onClick: handleBaniMultiViewFromSettings,
             },
           ]
         : [];
