@@ -9,8 +9,6 @@ let mockShabadInMultiView = false;
 let mockPathname = '/shabad';
 const mockBani = {
   baaniId: undefined as number | undefined,
-  isInMultiView: false,
-  toggleMultiView: jest.fn(),
   addToPothi: jest.fn(),
 };
 
@@ -69,7 +67,6 @@ describe('Settings dialog: Multi View', () => {
     mockShabadInMultiView = false;
     mockPathname = '/shabad';
     mockBani.baaniId = undefined;
-    mockBani.isInMultiView = false;
   });
 
   it('closes the dialog when adding a shabad, so the Multi View panel is seen', () => {
@@ -87,12 +84,12 @@ describe('Settings dialog: Multi View', () => {
     expect(mockDispatch).not.toHaveBeenCalledWith(CLOSE);
   });
 
-  it('closes the dialog when adding a Sundar Gutka bani', () => {
+  it("doesn't offer Multi View on a Sundar Gutka bani, only Add to Pothi", () => {
     mockPathname = '/sundar-gutka/2';
     mockBani.baaniId = 2;
     render(<Actions />);
-    fireEvent.click(screen.getByRole('button', { name: 'Add to Multi View' }));
-    expect(mockBani.toggleMultiView).toHaveBeenCalled();
-    expect(mockDispatch).toHaveBeenCalledWith(CLOSE);
+    expect(screen.queryByRole('button', { name: /Multi View/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Add to Pothi' }));
+    expect(mockBani.addToPothi).toHaveBeenCalled();
   });
 });

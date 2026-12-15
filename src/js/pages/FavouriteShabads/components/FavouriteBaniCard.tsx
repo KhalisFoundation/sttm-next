@@ -3,7 +3,6 @@ import { useAppSelector } from '@/features/store/hooks';
 import Link from 'next/link';
 import { ShabadCard, Icon, PrimaryButton } from '@khalisfoundation/sikhi-ui';
 
-import { useMultiView } from '@/hooks';
 import {
   DEFAULT_FONT_SIZE,
   DEFAULT_TRANSLATION_FONT_SIZE,
@@ -35,18 +34,7 @@ const FavouriteBaniCard: React.FC<Props> = ({ bani, onRemove }) => {
   const fontFamily = useAppSelector((state) => state.fontFamily);
   const lineHeight = useAppSelector((state) => state.lineHeight);
 
-  const { addBaniToMultiView, removeBaniFromMultiView, isBaniInMultiView } = useMultiView();
-  const isInMultiView = isBaniInMultiView(bani.baniId);
-
   const baniUrl = `${ROUTES.SUNDAR_GUTKA}/${bani.baniId}`;
-  const handleMultiView = (e: React.MouseEvent) => {
-    e.preventDefault();
-    if (isInMultiView) {
-      removeBaniFromMultiView(bani.baniId);
-    } else {
-      addBaniToMultiView({ baaniId: bani.baniId, title: bani.unicode || bani.english, url: baniUrl });
-    }
-  };
 
   return (
     <li className="search-result">
@@ -65,30 +53,18 @@ const FavouriteBaniCard: React.FC<Props> = ({ bani, onRemove }) => {
             transliterationFontSize: DEFAULT_TRANSLITERATION_FONT_SIZE / 16,
           }}
           actions={
-            <>
-              <PrimaryButton
-                variant="plain"
-                mode="icon"
-                size="xs"
-                aria-label="Remove favourite"
-                onClick={(e: React.MouseEvent) => {
-                  e.preventDefault();
-                  onRemove(bani.baniId);
-                }}
-              >
-                <Icon name="star-solid" className="sui-icon--base" />
-              </PrimaryButton>
-              <PrimaryButton
-                variant="plain"
-                mode="icon"
-                size="xs"
-                aria-label={isInMultiView ? 'Remove from multiview' : 'Add to multiview'}
-                title={isInMultiView ? 'Remove from multiview' : 'Add to multiview'}
-                onClick={handleMultiView}
-              >
-                <Icon name={isInMultiView ? 'x-circle-solid' : 'plus-circle'} className="sui-icon--base" />
-              </PrimaryButton>
-            </>
+            <PrimaryButton
+              variant="plain"
+              mode="icon"
+              size="xs"
+              aria-label="Remove favourite"
+              onClick={(e: React.MouseEvent) => {
+                e.preventDefault();
+                onRemove(bani.baniId);
+              }}
+            >
+              <Icon name="star-solid" className="sui-icon--base" />
+            </PrimaryButton>
           }
         />
       </Link>

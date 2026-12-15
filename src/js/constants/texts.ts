@@ -97,9 +97,7 @@ export const TEXTS = {
   SHABAD_ADDED_MESSAGE: 'Shabad has been added to your selection.',
   SHABAD_REMOVED_MESSAGE: 'Shabad removed.',
   SHABAD_ALREADY_ADDED_MESSAGE: 'Shabad has already been added to multiview list.',
-  BANI_ADDED_TO_POTHIVIEW_MESSAGE: 'Bani has been added to Multi View.',
   BANI_REMOVED_FROM_POTHIVIEW_MESSAGE: 'Bani removed from Multi View.',
-  BANI_ALREADY_IN_POTHIVIEW_MESSAGE: 'Bani is already in Multi View.',
   TRANSLATION_SOURCES: {
     'sahib singh': 'Prof Sahib Singh',
     'prof sahib singh': 'Prof Sahib Singh - Pad Arth (Word Meanings)',

@@ -15,8 +15,6 @@ let mockCanExplain = true;
 const mockBani = {
   isSundarGutka: false,
   baaniId: undefined as number | undefined,
-  isInMultiView: false,
-  toggleMultiView: jest.fn(),
   addToPothi: jest.fn(),
 };
 
@@ -125,23 +123,21 @@ describe('ShabadActions explain', () => {
 
 describe('ShabadActions on a Sundar Gutka bani', () => {
   beforeEach(() => {
-    Object.assign(mockBani, { isSundarGutka: true, baaniId: 2, isInMultiView: false });
-    mockBani.toggleMultiView.mockClear();
+    Object.assign(mockBani, { isSundarGutka: true, baaniId: 2 });
     mockBani.addToPothi.mockClear();
   });
   afterAll(() => Object.assign(mockBani, { isSundarGutka: false, baaniId: undefined }));
 
-  it('adds the bani to Multi View', () => {
-    render(<ShabadActions mode="icons" />);
-    fireEvent.click(screen.getByRole('button', { name: 'Add to Multi View' }));
-    expect(mockBani.toggleMultiView).toHaveBeenCalledTimes(1);
+  // Multi View holds shabads only, as on the previous site.
+  it.each(['menu', 'icons'] as const)("doesn't offer Multi View in the %s overflow", (mode) => {
+    render(<ShabadActions mode={mode} />);
+    expect(screen.queryByRole('button', { name: /Multi View/ })).not.toBeInTheDocument();
   });
 
-  it('offers to remove the bani once it is in Multi View', () => {
-    mockBani.isInMultiView = true;
+  it('still offers Multi View on a regular shabad', () => {
+    Object.assign(mockBani, { isSundarGutka: false, baaniId: undefined });
     render(<ShabadActions mode="icons" />);
-    fireEvent.click(screen.getByRole('button', { name: 'Remove from Multi View' }));
-    expect(mockBani.toggleMultiView).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: 'Add to Multi View' })).toBeInTheDocument();
   });
 
   it.each(['menu', 'icons'] as const)('adds the bani to a Pothi from the %s overflow', (mode) => {

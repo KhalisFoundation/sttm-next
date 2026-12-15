@@ -13,7 +13,6 @@ import { RenameFolderDialog } from './RenameFolderDialog';
 import { setStagedBani } from '@/features/pothi/pothiSlice';
 import { setModalOpen } from '@/features/actions';
 import { clickEvent, ACTIONS } from '@/util/analytics';
-import { useMultiView } from '@/hooks';
 
 type RowMenuItem = { key: string; label: string; danger?: boolean; onClick: () => void };
 
@@ -56,7 +55,6 @@ const RowMenu: React.FC<{ label: string; items: RowMenuItem[]; className?: strin
 const BaaniList: React.FC<{ query?: string }> = ({ query = '' }) => {
   const dispatch = useDispatch();
   const { baanies, isLoading } = useSundarGutka();
-  const { addBaniToMultiView } = useMultiView();
 
   if (isLoading) {
     return (
@@ -86,19 +84,6 @@ const BaaniList: React.FC<{ query?: string }> = ({ query = '' }) => {
     dispatch(setModalOpen('addToPothi'));
   };
 
-  const handleAddToPothiView = (
-    e: React.MouseEvent,
-    baani: { ID: number; gurmukhiUni: string; transliteration: string },
-  ) => {
-    e.preventDefault();
-    e.stopPropagation();
-    addBaniToMultiView({
-      baaniId: baani.ID,
-      title: baani.gurmukhiUni || baani.transliteration,
-      url: `${ROUTES.SUNDAR_GUTKA}/${sanitizeBaani(baani.transliteration).split(' ').join('-')}`,
-    });
-  };
-
   return (
     <>
       <h3 className="sundar-gutka-side-panel__list-header">All Banis:</h3>
@@ -119,15 +104,6 @@ const BaaniList: React.FC<{ query?: string }> = ({ query = '' }) => {
                   label: 'Add to Pothi',
                   onClick: () =>
                     handleAddToPothi(
-                      { preventDefault() { }, stopPropagation() { } } as React.MouseEvent,
-                      baani,
-                    ),
-                },
-                {
-                  key: 'add-to-multi-view',
-                  label: 'Add to Multi View',
-                  onClick: () =>
-                    handleAddToPothiView(
                       { preventDefault() { }, stopPropagation() { } } as React.MouseEvent,
                       baani,
                     ),
