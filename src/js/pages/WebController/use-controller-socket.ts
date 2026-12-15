@@ -141,6 +141,10 @@ export function useControllerSocket({
   // `host === 'sttm-web'` self-echo skip, but for the desktop's round-trip.
   const lastWebNavAtRef = useRef(0);
   const ECHO_SUPPRESS_MS = 2500;
+  // The shabad whose line we last picked, and when. Tapping lines quickly
+  // used to make the highlight jump back: the desktop's echo of an earlier
+  // tap arrived after the next tap and moved the highlight to it.
+  const lastWebShabadRef = useRef<{ id: string; at: number } | null>(null);
 
   const isPaused = useSelector(
     (state: { controller?: { isPaused?: boolean } }) => Boolean(state.controller?.isPaused)
@@ -172,6 +176,10 @@ export function useControllerSocket({
         // Remember we just drove a bani/ceremony change, so the desktop's echo
         // of it (arriving shortly) can be ignored instead of lagging our verse.
         lastWebNavAtRef.current = Date.now();
+      }
+      const pShabadId = (payload as { shabadId?: number | string } | undefined)?.shabadId;
+      if (pType === 'shabad' && pShabadId != null) {
+        lastWebShabadRef.current = { id: String(pShabadId), at: Date.now() };
       }
       raw.emit(event, payload);
     },
@@ -344,7 +352,14 @@ export function useControllerSocket({
 
             const h = handlersRef.current;
             if (d.type === 'shabad' && d.id !== undefined) {
-              h.onShabad?.(d.id, d.highlight, d.homeId);
+              // Skip the desktop's echo of a shabad we just drove: its line may
+              // be an earlier tap. Another shabad from the desktop still applies.
+              const lastShabad = lastWebShabadRef.current;
+              const isOwnEcho =
+                lastShabad !== null &&
+                lastShabad.id === String(d.id) &&
+                Date.now() - lastShabad.at < ECHO_SUPPRESS_MS;
+              if (!isOwnEcho) h.onShabad?.(d.id, d.highlight, d.homeId);
             }
             // Prefer `verseId` (BaniDB-global) over `highlight` (which the
             // desktop emits as its Realm-local crossPlatformId — that field

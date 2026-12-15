@@ -246,6 +246,37 @@ describe('useControllerSocket', () => {
     expect(result.current.desktopSettings).toEqual({ foo: 'bar' });
   });
 
+  it("ignores the desktop's late echo of a shabad line we just picked, but not another shabad", async () => {
+    (global as any).fetch = jest
+      .fn()
+      .mockResolvedValue({
+        json: () => Promise.resolve({ data: { namespaceString: 'abc-123' } }),
+      });
+    const onShabad = jest.fn();
+    const { result } = mountHook({ onShabad });
+    await act(async () => {
+      result.current.connect('ABC-123', '4321');
+    });
+    await waitFor(() => expect((window as any).io).toHaveBeenCalled());
+    act(() => {
+      fakeSocket.fire('data', { type: 'response-control', success: true, settings: {} });
+    });
+
+    // Two quick taps on lines of shabad 5; the echo of the first arrives after the second.
+    result.current.socket?.emit('data', { host: 'sttm-web', type: 'shabad', shabadId: 5, verseId: 101 });
+    result.current.socket?.emit('data', { host: 'sttm-web', type: 'shabad', shabadId: 5, verseId: 102 });
+    act(() => {
+      fakeSocket.fire('data', { type: 'shabad', id: 5, highlight: 101, homeId: 100, host: 'sttm-desktop' });
+    });
+    expect(onShabad).not.toHaveBeenCalled();
+
+    // The operator opening a different shabad on the desktop still comes through.
+    act(() => {
+      fakeSocket.fire('data', { type: 'shabad', id: 9, highlight: 900, homeId: 900, host: 'sttm-desktop' });
+    });
+    expect(onShabad).toHaveBeenCalledWith(9, 900, 900);
+  });
+
   it('routes incoming history events with action through onHistory', async () => {
     (global as any).fetch = jest
       .fn()
