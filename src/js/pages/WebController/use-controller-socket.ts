@@ -12,6 +12,7 @@ import {
   clearControllerDisconnect,
 } from '@/features/controller/controllerSlice';
 import { injectSocketIoScript, loadSocketIo } from '@/util/socket-io';
+import { LOCAL_SESSION, connectDirectFromUrl, type DirectSocket } from '@/util/direct-sync';
 
 export interface ControllerSocket {
   emit: (event: string, payload: unknown) => void;
@@ -247,48 +248,77 @@ export function useControllerSocket({
     const current = () => mountedRef.current && joinId === joinIdRef.current;
     setLoading(true);
     setRetrying(false);
-    const result = await joinSyncSession(process.env.SYNC_API_URL ?? '', code, {
-      // A busy server or a restart: keep trying for a couple of minutes.
-      onRetry: () => current() && setRetrying(true),
-      isCancelled: () => !current(),
-    });
-    if (!current() || (!result.ok && result.reason === 'cancelled')) return;
-    setRetrying(false);
-    if (!result.ok) {
-      const invalid = result.reason === 'invalid';
-      errorEvent({ action: ACTIONS.CONTROLLER_CONNECT_FAILED, label: invalid ? 'code' : 'network' });
-      setError(invalid ? true : new Error('The sync server is unreachable'));
-      setCodeError(invalid);
-      setPinError(false);
-      setConnected(false);
-      setLoading(false);
-      return;
-    }
+    let ns: string;
+    let newSocket: ControllerSocket;
+    if (code === LOCAL_SESSION) {
+      // Local network: straight to the desktop in the link, no sync server.
+      let direct: DirectSocket;
+      try {
+        direct = await connectDirectFromUrl();
+      } catch (err) {
+        if (!current()) return;
+        // eslint-disable-next-line no-console
+        console.error('Controller local connect failed:', err);
+        errorEvent({ action: ACTIONS.CONTROLLER_CONNECT_FAILED, label: 'local' });
+        setError(new Error("Couldn't reach the desktop on this network"));
+        setPinError(false);
+        setCodeError(false);
+        setConnected(false);
+        setLoading(false);
+        return;
+      }
+      if (!current()) {
+        direct.disconnect();
+        return;
+      }
+      clearNoAnswerTimer();
+      rawSocketRef.current?.disconnect?.();
+      ns = LOCAL_SESSION;
+      newSocket = direct as unknown as ControllerSocket;
+    } else {
+      const result = await joinSyncSession(process.env.SYNC_API_URL ?? '', code, {
+        // A busy server or a restart: keep trying for a couple of minutes.
+        onRetry: () => current() && setRetrying(true),
+        isCancelled: () => !current(),
+      });
+      if (!current() || (!result.ok && result.reason === 'cancelled')) return;
+      setRetrying(false);
+      if (!result.ok) {
+        const invalid = result.reason === 'invalid';
+        errorEvent({ action: ACTIONS.CONTROLLER_CONNECT_FAILED, label: invalid ? 'code' : 'network' });
+        setError(invalid ? true : new Error('The sync server is unreachable'));
+        setCodeError(invalid);
+        setPinError(false);
+        setConnected(false);
+        setLoading(false);
+        return;
+      }
 
-    const ns = result.namespaceString;
-    // Wait for the socket.io client; it rejects (and this shows an error)
-    // rather than leaving the spinner up forever.
-    let ioFactory: Awaited<ReturnType<typeof loadSocketIo>>;
-    try {
-      ioFactory = await loadSocketIo();
-    } catch (err) {
+      ns = result.namespaceString;
+      // Wait for the socket.io client; it rejects (and this shows an error)
+      // rather than leaving the spinner up forever.
+      let ioFactory: Awaited<ReturnType<typeof loadSocketIo>>;
+      try {
+        ioFactory = await loadSocketIo();
+      } catch (err) {
+        if (!current()) return;
+        // eslint-disable-next-line no-console
+        console.error('Controller connect network error:', err);
+        errorEvent({ action: ACTIONS.CONTROLLER_CONNECT_FAILED, label: 'network' });
+        setError(err);
+        setPinError(false);
+        setCodeError(false);
+        setConnected(false);
+        setLoading(false);
+        return;
+      }
+      // The page was left (or another code entered) while socket.io loaded.
       if (!current()) return;
-      // eslint-disable-next-line no-console
-      console.error('Controller connect network error:', err);
-      errorEvent({ action: ACTIONS.CONTROLLER_CONNECT_FAILED, label: 'network' });
-      setError(err);
-      setPinError(false);
-      setCodeError(false);
-      setConnected(false);
-      setLoading(false);
-      return;
+      // Never two sockets on a session from one page.
+      clearNoAnswerTimer();
+      rawSocketRef.current?.disconnect?.();
+      newSocket = ioFactory(`${process.env.SYNC_API_URL}${ns}`, SYNC_SOCKET_OPTIONS) as unknown as ControllerSocket;
     }
-    // The page was left (or another code entered) while socket.io loaded.
-    if (!current()) return;
-    // Never two sockets on a session from one page.
-    clearNoAnswerTimer();
-    rawSocketRef.current?.disconnect?.();
-    const newSocket = ioFactory(`${process.env.SYNC_API_URL}${ns}`, SYNC_SOCKET_OPTIONS) as unknown as ControllerSocket;
     rawSocketRef.current = newSocket;
     const wrapped = wrapSocket(newSocket);
     socketRef.current = wrapped;

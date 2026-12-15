@@ -7,6 +7,8 @@ import { clickEvent, ACTIONS } from '../../util/analytics';
 import { SyncConnectLayout } from '@/components/SyncConnectLayout';
 import { SyncCodeInput } from '@/components/SyncCodeInput';
 import { isValidSyncCode } from '@/util/sync-code';
+import { LOCAL_SESSION, normalizeDesktopName, setLocalNameInUrl } from '@/util/direct-sync';
+import { LocalNameInput, LocalNameToggle } from '@/components/LocalNameInput';
 
 export interface ControllerConnectFormProps {
   namespaceString: string;
@@ -15,6 +17,8 @@ export interface ControllerConnectFormProps {
   pinError?: boolean;
   onCodeChange: (code: string) => void;
   onSubmit: (code: string, pin: string, e?: React.FormEvent) => void;
+  /** The link points at a desktop on this network: no code to enter, just its local PIN. */
+  direct?: boolean;
 }
 
 const ControllerConnectForm: React.FC<ControllerConnectFormProps> = ({
@@ -24,12 +28,22 @@ const ControllerConnectForm: React.FC<ControllerConnectFormProps> = ({
   pinError,
   onCodeChange,
   onSubmit,
+  direct: directProp = false,
 }) => {
+  // Opened from a desktop's link. Kept from the first render: typing a name
+  // also puts it in the URL, and that shouldn't hide the back button.
+  const [directLink] = React.useState(directProp);
+  // Connecting by the desktop's local name (same Wi-Fi) instead of the online code.
+  const [byName, setByName] = React.useState(false);
+  const [name, setName] = React.useState('');
+  const localName = normalizeDesktopName(name);
+  // A local session: from a desktop's link, or by its typed name.
+  const direct = directLink || byName;
   const [code, setCode] = React.useState(namespaceString?.replace('-', '') || '');
   const [pin, setPin] = React.useState('');
-  const [step, setStep] = React.useState(1);
+  const [step, setStep] = React.useState(directLink ? 2 : 1);
   const isMobile = useIsMobile();
-  const isCodeValid = isValidSyncCode(code);
+  const isCodeValid = byName ? !!localName : isValidSyncCode(code);
   const isPinValid = pin.length === 4;
 
   React.useEffect(() => {
@@ -42,11 +56,17 @@ const ControllerConnectForm: React.FC<ControllerConnectFormProps> = ({
     e.preventDefault();
     if (step === 1) {
       if (!isCodeValid) return;
+      if (byName && localName) setLocalNameInUrl(localName);
       clickEvent({ action: ACTIONS.CONTROLLER_CODE_SUBMITTED, label: '' });
       setStep(2);
       return;
     }
     if (!isPinValid) return;
+    if (direct) {
+      clickEvent({ action: ACTIONS.CONTROLLER_CONNECT_ATTEMPT, label: LOCAL_SESSION });
+      onSubmit(LOCAL_SESSION, pin, e);
+      return;
+    }
     const formattedCode = `${code.slice(0, 3)}-${code.slice(3)}`;
     clickEvent({ action: ACTIONS.CONTROLLER_CONNECT_ATTEMPT, label: formattedCode });
     onSubmit(formattedCode, pin, e);
@@ -56,12 +76,12 @@ const ControllerConnectForm: React.FC<ControllerConnectFormProps> = ({
     <SyncConnectLayout
       activeTab="controller"
       title={TEXTS.CONTROLLER_TITLE}
-      subtitle={step === 2 ? '- Remotely control' : TEXTS.CONTROLLER_SUBTITLE}
+      subtitle={direct && step === 2 ? '- On this network' : step === 2 ? '- Remotely control' : TEXTS.CONTROLLER_SUBTITLE}
       description={TEXTS.CONTROLLER_DESC}
     >
       <form className="sync-form" onSubmit={handleSubmit}>
         <Box variant="warm" className="sync-form__otp-box">
-          {step === 2 && (
+          {step === 2 && !directLink && (
             <PrimaryButton
               type="button"
               variant="plain"
@@ -77,7 +97,9 @@ const ControllerConnectForm: React.FC<ControllerConnectFormProps> = ({
               <Icon name="arrow-left" className="sui-icon--base" />
             </PrimaryButton>
           )}
-          {step === 1 ? (
+          {step === 1 && byName ? (
+            <LocalNameInput value={name} onChange={setName} aria-label="Desktop's local name" />
+          ) : step === 1 ? (
             <SyncCodeInput
               key="controller-code"
               value={code}
@@ -90,7 +112,7 @@ const ControllerConnectForm: React.FC<ControllerConnectFormProps> = ({
             />
           ) : (
             <>
-              <p className="sync-form__otp-label">Enter your 4 digit PIN</p>
+              <p className="sync-form__otp-label">{direct ? "Enter the desktop's local network PIN" : 'Enter your 4 digit PIN'}</p>
               <OtpInput
                 key="controller-pin"
                 length={4}
@@ -128,6 +150,7 @@ const ControllerConnectForm: React.FC<ControllerConnectFormProps> = ({
         >
           {step === 1 ? 'Next' : 'Connect'}
         </PrimaryButton>
+        {step === 1 && <LocalNameToggle byName={byName} onToggle={() => setByName(!byName)} />}
       </form>
       <PrimaryButton
         variant="link"
