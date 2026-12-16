@@ -1,11 +1,15 @@
 import { useEffect } from 'react';
+import { usePathname, useSearchParams } from 'next/navigation';
 
-// The pages that open without internet (public/sw.js). Each gets its own
-// service worker registration, so no other page is ever controlled by it.
-export const OFFLINE_PAGE_SCOPES = ['/control', '/sync'] as const;
+// Scopes an earlier version registered the worker for; it covers the whole
+// site now.
+const OLD_SCOPES = ['/control', '/sync'];
 
 // Where a page's own files and fonts come from.
 const SAVED_ORIGINS = ['https://fonts.googleapis.com', 'https://fonts.gstatic.com'];
+
+// The dev server's files change on every edit.
+const enabled = () => process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator;
 
 // What this page loaded before the service worker took over (its first visit),
 // for the worker to save. Later loads go through the worker and are saved by it.
@@ -24,34 +28,57 @@ export function loadedAssets(entries: { name: string }[], origin: string): strin
     });
 }
 
+const save = (message: { page: string; assets?: string[] }) =>
+  navigator.serviceWorker.ready.then((registration) =>
+    registration.active?.postMessage({ type: 'save', ...message }),
+  );
+
 /**
- * Lets the Bani Controller and Sangat Sync pages open without internet, so a
- * phone on a Gurdwara's Wi-Fi can reach the desktop over the local network
- * even when the Wi-Fi has no internet. The page has to be opened once with
- * internet first. Production builds only: the dev server's files change on
- * every edit.
+ * Lets the site work without internet for what's been read on this device
+ * (public/sw.js), including the Bani Controller and Sangat Sync, so a phone on
+ * a Gurdwara's Wi-Fi can reach the desktop over the local network even when
+ * the Wi-Fi has no internet. A page has to be opened once with internet first.
+ * Production builds only.
  */
 export function useOfflinePages() {
   useEffect(() => {
-    if (process.env.NODE_ENV !== 'production' || !('serviceWorker' in navigator)) return;
-    const save = (registration: ServiceWorkerRegistration) => {
-      const page = `${location.origin}${location.pathname}`;
-      const assets = loadedAssets(performance.getEntriesByType('resource'), location.origin);
-      registration.active?.postMessage({ type: 'save', page, assets });
-    };
+    if (!enabled()) return;
     let later: ReturnType<typeof setTimeout> | undefined;
-    Promise.all(
-      OFFLINE_PAGE_SCOPES.map((scope) => navigator.serviceWorker.register('/sw.js', { scope })),
-    )
-      .then(() => navigator.serviceWorker.ready)
-      .then((registration) => {
-        save(registration);
+    const everything = () =>
+      save({
+        page: location.href,
+        assets: loadedAssets(performance.getEntriesByType('resource'), location.origin),
+      });
+    navigator.serviceWorker
+      .getRegistrations()
+      .then((registrations) =>
+        registrations
+          .filter((registration) => OLD_SCOPES.includes(new URL(registration.scope).pathname))
+          .forEach((registration) => void registration.unregister()),
+      )
+      .then(() => navigator.serviceWorker.register('/sw.js', { scope: '/' }))
+      .then(() => everything())
+      .then(() => {
         // Code the page loads lazily may still be on its way.
-        later = setTimeout(() => save(registration), 10_000);
+        later = setTimeout(() => void everything(), 10_000);
       })
       .catch(() => {
         // Offline use just isn't available (private browsing, old browser).
       });
     return () => clearTimeout(later);
   }, []);
+}
+
+/**
+ * Saves each page the reader moves to inside the site. Those moves don't load
+ * the page itself (only its data), so the worker wouldn't otherwise have it
+ * for opening directly without internet.
+ */
+export function useSaveVisitedPages() {
+  const pathname = usePathname();
+  const search = useSearchParams()?.toString();
+  useEffect(() => {
+    if (!enabled()) return;
+    void save({ page: `${location.origin}${pathname}${search ? `?${search}` : ''}` }).catch(() => {});
+  }, [pathname, search]);
 }

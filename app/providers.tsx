@@ -1,12 +1,16 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, useState, useEffect } from 'react';
 import { ThemeProvider, ToastHost } from '@khalisfoundation/sikhi-ui';
 
 import { PothiSyncManager } from '@/components/PothiSyncManager';
+import { useOfflinePages } from '@/hooks/use-offline-pages';
+import { SaveVisitedPages } from '@/components/SaveVisitedPages';
 
 // Lazy load all providers to ensure they only run on client
 export function Providers({ children }: { children: React.ReactNode }) {
+  // Pages already read keep working without internet (public/sw.js).
+  useOfflinePages();
   const [mounted, setMounted] = useState(false);
   const [ProvidersComponent, setProvidersComponent] = useState<React.ComponentType<{ children: React.ReactNode }> | null>(null);
 
@@ -62,6 +66,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
         <ProvidersComponent>{children}</ProvidersComponent>
       )}
       <ToastHost />
+      <Suspense fallback={null}>
+        <SaveVisitedPages />
+      </Suspense>
     </ThemeProvider>
   );
 }
