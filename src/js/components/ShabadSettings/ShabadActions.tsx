@@ -61,11 +61,11 @@ export const ShabadActions: React.FC<ShabadActionsProps> = ({ mode = 'icons', cl
   };
 
   // A Sundar Gutka bani has no `gurbani` verses (it spans several angs), so
-  // the shabad actions above do nothing there. Add to Pothi works on the bani
-  // instead, as in the settings panel's Actions. Multi View holds shabads
-  // only, so it isn't offered on a bani.
+  // the shabad actions above do nothing there. Add to Pothi and Multi View
+  // work on the bani instead, as in the settings panel's Actions.
   const sgBani = useSundarGutkaBaniActions('shabad-actions');
   const isBani = sgBani.baaniId != null;
+  const inMultiView = isBani ? sgBani.isInMultiView : isInMultiView;
 
   const handlePresent = () => {
     // Close the settings dialog (harmless no-op if it isn't open) before
@@ -183,15 +183,11 @@ export const ShabadActions: React.FC<ShabadActionsProps> = ({ mode = 'icons', cl
   // above, this one drops "Report a Problem" and adds Multi View / Present).
   const overflowActions: ActionItem[] = [
     pothiAction,
-    ...(isBani
-      ? []
-      : [
-          {
-            name: (isInMultiView ? 'x-circle-solid' : 'plus-circle') as IconName,
-            label: isInMultiView ? 'Remove from Multi View' : 'Add to Multi View',
-            onClick: handleMultiView,
-          },
-        ]),
+    {
+      name: inMultiView ? 'x-circle-solid' : 'plus-circle',
+      label: inMultiView ? 'Remove from Multi View' : 'Add to Multi View',
+      onClick: isBani ? sgBani.toggleMultiView : handleMultiView,
+    },
     ...(isSundarGutka
       ? []
       : [{ name: 'book-home' as IconName, label: 'Open Ang', onClick: handleOpenAng }]),

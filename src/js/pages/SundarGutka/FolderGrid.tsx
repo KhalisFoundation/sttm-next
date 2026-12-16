@@ -14,6 +14,7 @@ import { SG_BAANIS, SG_MULTIPLE_VERSION_BAANIS } from '@/constants';
 import { setSgBaaniLength, setModalOpen } from '@/features/actions';
 import { setStagedBani } from '@/features/pothi/pothiSlice';
 import { clickEvent, ACTIONS } from '@/util/analytics';
+import { useMultiView } from '@/hooks';
 
 interface FolderSectionProps {
   folderId: string;
@@ -25,6 +26,7 @@ const FolderSection: React.FC<FolderSectionProps> = ({ folderId, onBaniClick }) 
   const interactionMode = useInteractionMode();
   const { folders, deleteFolder, removeBaani } = useFolders();
   const { baanies } = useSundarGutka();
+  const { addBaniToMultiView } = useMultiView();
   const sgBaaniLength = useAppSelector((state) => state.sgBaaniLength);
   const lengthLabel = SG_BAANIS.find(({ length }) => length === sgBaaniLength)?.name;
   const [showPicker, setShowPicker] = useState(false);
@@ -54,6 +56,19 @@ const FolderSection: React.FC<FolderSectionProps> = ({ folderId, onBaniClick }) 
     );
     clickEvent({ action: ACTIONS.ADD_TO_POTHI_CLICKED, label: `sundar-gutka:bani:${baani.ID}` });
     dispatch(setModalOpen('addToPothi'));
+  };
+
+  const handleAddToPothiView = (
+    e: React.MouseEvent,
+    baani: { ID: number; gurmukhiUni: string; transliteration: string },
+  ) => {
+    e.preventDefault();
+    e.stopPropagation();
+    addBaniToMultiView({
+      baaniId: baani.ID,
+      title: baani.gurmukhiUni || baani.transliteration,
+      url: `${ROUTES.SUNDAR_GUTKA}/${sanitizeBaani(baani.transliteration).split(' ').join('-')}`,
+    });
   };
 
   const handleRemoveBaani = (e: React.MouseEvent, baaniId: number) => {
@@ -124,6 +139,15 @@ const FolderSection: React.FC<FolderSectionProps> = ({ folderId, onBaniClick }) 
                     label: 'Add to Pothi',
                     onClick: () =>
                       handleAddToPothi(
+                        { preventDefault() { }, stopPropagation() { } } as React.MouseEvent,
+                        baani,
+                      ),
+                  },
+                  {
+                    key: 'add-to-multi-view',
+                    label: 'Add to Multi View',
+                    onClick: () =>
+                      handleAddToPothiView(
                         { preventDefault() { }, stopPropagation() { } } as React.MouseEvent,
                         baani,
                       ),

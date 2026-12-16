@@ -4,12 +4,16 @@ import {
   setMultipleShabads,
   removeMultipleShabads,
 } from '@/features/actions';
-import { isShabadExistMultiview } from '@/util/shabad';
+import {
+  isShabadExistMultiview,
+  isBaniExistMultiview,
+} from '@/util/shabad';
 import { showToast } from '@/util';
 import { TEXTS } from '@/constants';
 import {
   IMultipleShabadsProps,
   IMultipleShabadItem,
+  IMultipleBaniItem,
 } from '@/types/multiple-shabads';
 
 interface MultiViewState {
@@ -55,12 +59,30 @@ export function useMultiView() {
   const isShabadInMultiView = (verseId: number) =>
     isShabadExistMultiview(multipleShabads, verseId);
 
-  // Multi View holds shabads only. Banis can't be added any more, but one
-  // added earlier can still be removed from the panel.
+  const addBaniToMultiView = (bani: Omit<IMultipleBaniItem, 'type' | 'id'>) => {
+    const { baaniId, title, url } = bani;
+    if (!baaniId) return;
+
+    if (!isBaniExistMultiview(multipleShabads, baaniId)) {
+      dispatch(
+        setMultipleShabads({ type: 'bani', id: baaniId, baaniId, title, url }),
+      );
+      if (!showMultiViewPanel) {
+        dispatch(setMultiViewPanel(true));
+      }
+      showToast(TEXTS.BANI_ADDED_TO_POTHIVIEW_MESSAGE);
+    } else {
+      showToast(TEXTS.BANI_ALREADY_IN_POTHIVIEW_MESSAGE);
+    }
+  };
+
   const removeBaniFromMultiView = (baaniId: number) => {
     dispatch(removeMultipleShabads({ type: 'bani', id: baaniId }));
     showToast(TEXTS.BANI_REMOVED_FROM_POTHIVIEW_MESSAGE);
   };
+
+  const isBaniInMultiView = (baaniId: number) =>
+    isBaniExistMultiview(multipleShabads, baaniId);
 
   return {
     showMultiViewPanel,
@@ -69,6 +91,8 @@ export function useMultiView() {
     addShabadToMultiView,
     removeShabadFromMultiView,
     isShabadInMultiView,
+    addBaniToMultiView,
     removeBaniFromMultiView,
+    isBaniInMultiView,
   };
 }

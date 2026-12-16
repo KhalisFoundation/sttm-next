@@ -64,9 +64,11 @@ export const Actions: React.FC<ActionsProps> = ({ className }) => {
   const isInMultiView = !!multiViewShabad && isShabadInMultiView(multiViewShabad.verseId);
 
   // On a Sundar Gutka bani the shabad-based save actions don't apply; Add to
-  // Pothi works on the bani instead. Multi View holds shabads only.
+  // Pothi and Multi View work on the bani instead.
   const {
     baaniId: sgBaaniId,
+    isInMultiView: isSgBaniInMultiView,
+    toggleMultiView: handleBaaniMultiView,
     addToPothi: handleAddBaaniToPothi,
   } = useSundarGutkaBaniActions('sundar-gutka-actions');
 
@@ -81,6 +83,11 @@ export const Actions: React.FC<ActionsProps> = ({ className }) => {
       dispatch(closeSettingsPanel());
       addShabadToMultiView(multiViewShabad);
     }
+  };
+
+  const handleBaniMultiViewFromSettings = () => {
+    if (!isSgBaniInMultiView) dispatch(closeSettingsPanel());
+    handleBaaniMultiView();
   };
 
   const handleAddToPothi = () => {
@@ -123,8 +130,8 @@ export const Actions: React.FC<ActionsProps> = ({ className }) => {
     }
   };
 
-  // Add to Pothi / Multi View on a regular shabad; only Add to Pothi (for the
-  // bani) on Sundar Gutka (see above). Open Ang stays hidden on Sundar Gutka — a bani
+  // Add to Pothi / Multi View: shabad-based on a regular shabad; bani-based on
+  // Sundar Gutka (see above). Open Ang stays hidden on Sundar Gutka — a bani
   // spans multiple angs, with no single ang to jump to.
   let saveActions: ActionItem[] = [
     { name: 'pothi', label: 'Add to Pothi', onClick: handleAddToPothi },
@@ -139,6 +146,11 @@ export const Actions: React.FC<ActionsProps> = ({ className }) => {
       sgBaaniId != null
         ? [
             { name: 'pothi', label: 'Add to Pothi', onClick: handleAddBaaniToPothi },
+            {
+              name: isSgBaniInMultiView ? 'x-circle-solid' : 'plus-circle',
+              label: isSgBaniInMultiView ? 'Remove from Multi View' : 'Add to Multi View',
+              onClick: handleBaniMultiViewFromSettings,
+            },
           ]
         : [];
   }
