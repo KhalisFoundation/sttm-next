@@ -248,6 +248,7 @@ class Layout extends React.PureComponent<LayoutProps, LayoutState> {
     if (
       this.props.pathname !== ROUTES.HUKAMNAMA &&
       this.props.pathname !== ROUTES.SHABAD &&
+      this.props.pathname !== ROUTES.MULTI_VIEW &&
       this.props.pathname !== ROUTES.SEARCH
     ) {
       this.props.closeSettingsPanel?.();

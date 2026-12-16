@@ -389,6 +389,8 @@ export const Present: React.FC = () => {
                 info={shabad.info}
                 nav={shabad.nav}
                 type={shabadData.type}
+                // A bani in Multi View gets its Sundar Gutka name header.
+                baniTitle={shabad.isBani ? shabad.info?.unicode : undefined}
                 translationLanguages={translationLanguages}
                 transliterationLanguages={transliterationLanguages}
               />
