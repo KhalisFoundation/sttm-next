@@ -83,6 +83,7 @@ jest.mock('@/hooks', () => ({
 }));
 
 import BaaniPageLayout from '../BaaniPageLayout';
+import { DesktopPageContext } from '@/util/desktop-page';
 
 const mockStore = configureStore([]);
 
@@ -236,5 +237,25 @@ describe('BaaniPageLayout', () => {
   it('renders ProgressBar', () => {
     renderLayout();
     expect(screen.getByTestId('progress-bar')).toBeInTheDocument();
+  });
+});
+
+describe('BaaniPageLayout on the pages the desktop app serves', () => {
+  it('shows the reading, without the rail, search, Gutka or Index', () => {
+    render(
+      <Provider store={mockStore({ isSearchPanelOpen: false })}>
+        <DesktopPageContext.Provider value>
+          <BaaniPageLayout>
+            <div data-testid="children">Content</div>
+          </BaaniPageLayout>
+        </DesktopPageContext.Provider>
+      </Provider>,
+    );
+    expect(screen.getByTestId('children')).toHaveTextContent('Content');
+    expect(screen.getByTestId('shabad-settings')).toBeInTheDocument();
+    expect(screen.queryByTestId('side-nav')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('search-side-panel')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('sundar-gutka-side-panel')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('bani-index-side-panel')).not.toBeInTheDocument();
   });
 });

@@ -1,9 +1,9 @@
 // /control in the desktop build (see `desktopPages` in next.config.js).
 import React from 'react';
-import ControlClient from './ControlClient';
+import { DesktopPage } from '@/components/DesktopPage';
 
 export const metadata = { title: 'Bani Controller - SikhiToTheMax' };
 
 export default function Page() {
-  return <ControlClient />;
+  return <DesktopPage page="controller" />;
 }

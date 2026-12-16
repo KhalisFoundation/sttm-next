@@ -64,6 +64,7 @@ jest.mock('@khalisfoundation/sikhi-ui', () => ({
 }));
 
 import { ShabadActions } from '../ShabadActions';
+import { DesktopPageContext } from '@/util/desktop-page';
 
 describe('ShabadActions deep dive', () => {
   beforeEach(() => {
@@ -148,5 +149,23 @@ describe('ShabadActions on a Sundar Gutka bani', () => {
     render(<ShabadActions mode={mode} />);
     fireEvent.click(screen.getByRole('button', { name: 'Add to Pothi' }));
     expect(mockBani.addToPothi).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('ShabadActions on the pages the desktop app serves', () => {
+  it.each(['menu', 'icons'] as const)('shows no %s: favourites, share and the rest need the site', (mode) => {
+    render(
+      <DesktopPageContext.Provider value>
+        <ShabadActions mode={mode} />
+      </DesktopPageContext.Provider>,
+    );
+    expect(screen.queryByRole('button', { name: /share/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /favourites/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'More actions' })).not.toBeInTheDocument();
+  });
+
+  it('shows them on the site', () => {
+    render(<ShabadActions mode="icons" />);
+    expect(screen.getByRole('button', { name: 'Share' })).toBeInTheDocument();
   });
 });
