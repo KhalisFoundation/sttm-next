@@ -55,7 +55,7 @@ interface ShabadData {
   /** Multi View only: the shabads kept as structured groups so full-screen
    *  (Present) can render each with its own header + divider instead of one
    *  undifferentiated verse run. */
-  multiViewShabads?: { info: any; nav?: any; verses: any[] }[];
+  multiViewShabads?: { info: any; nav?: any; verses: any[]; isBani?: boolean }[];
 }
 
 interface RephrasedTranslation {

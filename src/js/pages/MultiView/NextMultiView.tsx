@@ -22,7 +22,7 @@ export default function NextMultiView() {
       <GlobalHotKeys keyMap={GlobalShortcuts} handlers={GlobalHandlers}>
         <div className="app-main-content">
           <Layout title="Multi View - SikhiToTheMax">
-            <BaaniPageLayout showMeta={false}>
+            <BaaniPageLayout>
               <Suspense fallback={null}>
                 <MultiViewReader />
               </Suspense>
