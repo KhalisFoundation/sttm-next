@@ -33,3 +33,7 @@ plans/
 # local build output
 tsconfig.tsbuildinfo
 stats.json
+
+# Desktop pages build (scripts/build-desktop-pages.mjs)
+.next-desktop/
+/desktop-pages/
