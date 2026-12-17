@@ -13,6 +13,7 @@ import { ROUTES } from '@/routes';
 import { isShowFullscreenRoute } from '@/util';
 import TabbedSearch from './Search/TabbedSearch';
 import { BaniControllerPlayer } from './BaniControllerPlayer';
+import { ThemeToggleButton } from './ThemeToggleButton';
 import { SyncPlayer } from './SyncPlayer';
 import { useGetUser } from '@/hooks';
 import { IUser } from '@/types/user';
@@ -27,14 +28,6 @@ interface HeaderProps {
 
 const HeaderActions: React.FC = () => {
   const { user } = useGetUser<IUser>();
-  const { resolvedThemeKey, setTheme, themes } = useTheme();
-  const isDarkMode = resolvedThemeKey.includes('dark');
-  // Cycle through every theme registered in the design system (light, dark,
-  // v2, saffron, ...) rather than a hardcoded two-way light/dark toggle.
-  const themeKeys = themes.map((t) => t.key);
-  const currentThemeIndex = themeKeys.indexOf(resolvedThemeKey);
-  const nextThemeKey = themeKeys[(currentThemeIndex + 1) % themeKeys.length] ?? themeKeys[0];
-  const nextTheme = themes.find((t) => t.key === nextThemeKey);
   const loginUrl = `${process.env.SP_API}/login/sso?redirect_url=${encodeURIComponent(window.location.origin)}`;
   const [settingsOpen, setSettingsOpen] = useState(false);
   // Display name + avatar, shared with the settings dialog.
@@ -85,27 +78,10 @@ const HeaderActions: React.FC = () => {
     },
   ];
 
-  const darkModeButton = (
-    <PrimaryButton
-      variant="link"
-      shape="circle"
-      mode="icon"
-      size="sm"
-      className="header-darkmode-btn"
-      aria-label={nextTheme ? `Switch to ${nextTheme.name}` : 'Switch theme'}
-      onClick={() => {
-        clickEvent({ action: ACTIONS.TOP_NAV_CLICKED, label: 'dark_mode_toggle' });
-        setTheme(nextThemeKey);
-      }}
-    >
-      <Icon name={isDarkMode ? 'sun' : 'moon'} className="sui-icon--sm" />
-    </PrimaryButton>
-  );
-
   if (user) {
     return (
       <>
-        {darkModeButton}
+        <ThemeToggleButton />
         <NotificationsDropdown />
         <PopupMenu items={menuItems} placement="bottom-end">
           <PrimaryButton
@@ -127,7 +103,7 @@ const HeaderActions: React.FC = () => {
 
   return (
     <>
-      {darkModeButton}
+      <ThemeToggleButton />
       <PrimaryButton
         variant="muted"
         aria-label="Sign In"

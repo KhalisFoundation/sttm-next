@@ -25,7 +25,10 @@
     grid-template-columns: 1fr auto;
   }
 
-  >a {
+  // The logo: a home link on the site, a plain mark on pages the desktop app
+  // serves (DesktopPage.tsx), which have no home page.
+  >a,
+  >.header-logo {
     width: fit-content;
   }
 
@@ -35,7 +38,8 @@
     @include mobile {
       grid-template-columns: 1fr auto;
 
-      >a {
+      >a,
+      >.header-logo {
         display: none;
       }
 

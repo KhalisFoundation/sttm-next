@@ -19,6 +19,14 @@ import { SyncCodeInput } from '@/components/SyncCodeInput';
 import { isValidSyncCode } from '@/util/sync-code';
 import { joinSyncSession, SYNC_SOCKET_OPTIONS, isSessionGone } from '@/util/sync-join';
 import { injectSocketIoScript, loadSocketIo, type SocketIoFactory, type SyncSocket } from '@/util/socket-io';
+import {
+  LOCAL_SESSION,
+  connectDirectFromUrl,
+  directAddressFromUrl,
+  normalizeDesktopName,
+  setLocalNameInUrl,
+} from '@/util/direct-sync';
+import { LocalNameInput, LocalNameToggle } from '@/components/LocalNameInput';
 import { ROUTES } from '@/routes';
 
 interface SyncFormProps {
@@ -31,12 +39,21 @@ interface SyncFormProps {
 
 const SyncForm: React.FC<SyncFormProps> = ({ onSubmit, error, retrying, getCode }) => {
   const [code, setCode] = useState('');
-  const isValid = isValidSyncCode(code);
+  // Connecting by the desktop's local name (same Wi-Fi) instead of the online code.
+  const [byName, setByName] = useState(false);
+  const [name, setName] = useState('');
+  const localName = normalizeDesktopName(name);
+  const isValid = byName ? !!localName : isValidSyncCode(code);
   const isMobile = useIsMobile();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!isValid) return;
+    if (byName && localName) {
+      setLocalNameInUrl(localName);
+      onSubmit(LOCAL_SESSION);
+      return;
+    }
     onSubmit(`${code.slice(0, 3)}-${code.slice(3)}`);
   };
 
@@ -52,8 +69,12 @@ const SyncForm: React.FC<SyncFormProps> = ({ onSubmit, error, retrying, getCode 
           variant="warm"
           className={cx('sync-form__otp-box', { 'sync-form__otp-box--reconnect': !!getCode() })}
         >
-          <SyncCodeInput value={code} onChange={setCode} aria-label="Sync code" />
-          {getCode() ? (
+          {byName ? (
+            <LocalNameInput value={name} onChange={setName} aria-label="Desktop's local name" />
+          ) : (
+            <SyncCodeInput value={code} onChange={setCode} aria-label="Sync code" />
+          )}
+          {!byName && getCode() ? (
             <PrimaryButton
               variant="link"
               size="sm"
@@ -79,6 +100,7 @@ const SyncForm: React.FC<SyncFormProps> = ({ onSubmit, error, retrying, getCode 
         >
           Connect
         </PrimaryButton>
+        <LocalNameToggle byName={byName} onToggle={() => setByName(!byName)} />
       </form>
       <PrimaryButton
         variant="link"
@@ -124,7 +146,9 @@ const Sync: React.FC<SyncProps> = ({ initialCode }) => {
   const [error, setError] = useState<unknown>(null);
   // True while the code from `/sync/[code]` is still being joined, so the URL
   // isn't rewritten to `/sync` before that attempt finishes.
-  const [autoConnecting, setAutoConnecting] = useState(() => Boolean(normalizeSyncCode(initialCode)));
+  const [autoConnecting, setAutoConnecting] = useState(
+    () => Boolean(normalizeSyncCode(initialCode)) || Boolean(directAddressFromUrl()),
+  );
   const [data, setData] = useState<Record<string, unknown>>({});
   const [retrying, setRetrying] = useState(false);
   // Each join gets a number; an older one still retrying gives up when a
@@ -170,7 +194,8 @@ const Sync: React.FC<SyncProps> = ({ initialCode }) => {
     injectSocketIoScript();
 
     // Auto-connect when the code came from the URL.
-    const autoCode = normalizeSyncCode(initialCode);
+    // A local network link (`/sync#lan=…`) connects straight to the desktop.
+    const autoCode = directAddressFromUrl() ? LOCAL_SESSION : normalizeSyncCode(initialCode);
     if (autoCode) handleSubmit(autoCode);
 
     const alertOnExit = (e: BeforeUnloadEvent) => {
@@ -230,12 +255,68 @@ const Sync: React.FC<SyncProps> = ({ initialCode }) => {
 
   const getPrevCode = () => getStringFromLocalStorage(LOCAL_STORAGE_KEY_FOR_SYNC_CODE) || '';
 
+  // Shows what the desktop sends, and notices when the session ends.
+  const watchSocket = (socket: SyncSocket) => {
+      socket.on('data', (d: unknown) => {
+        const message = (d as Record<string, unknown>) || {};
+        if (pausedRef.current) {
+          // Hold the latest payload until the user resumes.
+          pendingDataRef.current =
+            viewerData(pendingDataRef.current ?? {}, message) ?? pendingDataRef.current;
+          return;
+        }
+        safeSet(setData, (shown: Record<string, unknown>) => viewerData(shown, message) ?? shown);
+      });
+      // The desktop ended the session (or it timed out).
+      const ended = () => {
+        if (socket !== socketRef.current) return;
+        closeSocket();
+        safeSet(setConnected, false);
+        safeSet(setData, {});
+        safeSet(setError, 'ended');
+        safeSet(setNamespaceString, '');
+      };
+      socket.on('close', ended);
+      // Reconnecting after a drop or a server restart works by itself while
+      // the session is open; once it has ended the server refuses the socket.
+      socket.on('connect_error', (err: unknown) => {
+        if (isSessionGone(err)) ended();
+      });
+  };
+
   const handleSubmit = async (code: string) => {
     clickEvent({ action: ACTIONS.SYNC_CONNECT_ATTEMPT, label: code });
     const joinId = ++joinIdRef.current;
     const current = () => mountedRef.current && joinId === joinIdRef.current;
     safeSet(setError, null);
     safeSet(setRetrying, false);
+
+    if (code === LOCAL_SESSION) {
+      const direct = await connectDirectFromUrl().catch((err) => {
+        // eslint-disable-next-line no-console
+        console.error('Sync local connect failed:', err);
+        return undefined;
+      });
+      if (!current()) {
+        direct?.disconnect();
+        return;
+      }
+      setAutoConnecting(false);
+      if (!direct) {
+        errorEvent({ action: ACTIONS.SYNC_CONNECT_FAILED, label: LOCAL_SESSION });
+        setError('unavailable');
+        setData({});
+        setConnected(false);
+        return;
+      }
+      clickEvent({ action: ACTIONS.SYNC_CONNECTED, label: LOCAL_SESSION });
+      setConnected(true);
+      setNamespaceString(LOCAL_SESSION);
+      closeSocket();
+      socketRef.current = direct as unknown as SyncSocket;
+      watchSocket(direct as unknown as SyncSocket);
+      return;
+    }
 
     const result = await joinSyncSession(process.env.SYNC_API_URL ?? '', code, {
       // A busy server (a whole hall joining at once) or a restart: keep
@@ -271,31 +352,7 @@ const Sync: React.FC<SyncProps> = ({ initialCode }) => {
     const socket = io(`${process.env.SYNC_API_URL}${ns}`, SYNC_SOCKET_OPTIONS);
     socketRef.current = socket;
 
-    socket.on('data', (d: unknown) => {
-      const message = (d as Record<string, unknown>) || {};
-      if (pausedRef.current) {
-        // Hold the latest payload until the user resumes.
-        pendingDataRef.current =
-          viewerData(pendingDataRef.current ?? {}, message) ?? pendingDataRef.current;
-        return;
-      }
-      safeSet(setData, (shown: Record<string, unknown>) => viewerData(shown, message) ?? shown);
-    });
-    // The desktop ended the session (or it timed out).
-    const ended = () => {
-      if (socket !== socketRef.current) return;
-      closeSocket();
-      safeSet(setConnected, false);
-      safeSet(setData, {});
-      safeSet(setError, 'ended');
-      safeSet(setNamespaceString, '');
-    };
-    socket.on('close', ended);
-    // Reconnecting after a drop or a server restart works by itself while
-    // the session is open; once it has ended the server refuses the socket.
-    socket.on('connect_error', (err: unknown) => {
-      if (isSessionGone(err)) ended();
-    });
+    watchSocket(socket);
   };
 
   // Whenever the code form is showing, keep the URL at plain `/sync` so a

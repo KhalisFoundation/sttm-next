@@ -27,6 +27,7 @@ import ShortcutsList from './shortcuts-list';
 import { AnnouncementComposer } from './announcement-composer';
 import ControllerSearch, { type SearchPayload } from './search';
 import ControllerConnectForm from './ControllerConnectForm';
+import { directAddressFromUrl } from '@/util/direct-sync';
 import ControllerShabad from '@/pages/WebController/shabad';
 import { versesToGurbani } from '@/util';
 import ControllerPane from './ControllerPane';
@@ -1139,6 +1140,7 @@ const WebControllerPage: React.FC<WebControllerPageProps> = (props) => {
           pinError={pinError}
           onCodeChange={(code) => setNamespaceString(code)}
           onSubmit={handleSubmit}
+          direct={Boolean(directAddressFromUrl())}
         />
       )}
     </>

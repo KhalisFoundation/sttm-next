@@ -15,6 +15,7 @@
     "predev": "node scripts/validate-env.mts",
     "dev": "next dev",
     "prebuild": "node scripts/validate-env.mts --prod",
+    "build:desktop-pages": "node scripts/build-desktop-pages.mjs",
     "build": "next build",
     "prestart": "node scripts/validate-env.mts --prod",
     "start": "next start",
