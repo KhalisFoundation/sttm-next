@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>You're offline · SikhiToTheMax</title>
+  <style>
+    :root { color-scheme: light dark; --ink: #0b2a5b; --muted: #5a6b85; --bg: #faf9f7; --button: #0b2a5b; --button-ink: #fff; }
+    @media (prefers-color-scheme: dark) {
+      :root { --ink: #e8edf5; --muted: #a9b4c6; --bg: #121722; --button: #e8edf5; --button-ink: #121722; }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      padding: 24px; background: var(--bg); color: var(--ink);
+      font-family: "Baloo Paaji 2", system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    main { max-width: 420px; text-align: center; }
+    h1 { margin: 0 0 12px; font-size: 1.75rem; }
+    p { margin: 0 0 24px; color: var(--muted); line-height: 1.5; }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+    a, button {
+      font: inherit; font-size: 1rem; padding: 12px 24px; border-radius: 12px; cursor: pointer;
+      text-decoration: none; border: 2px solid var(--button); color: var(--button); background: transparent;
+    }
+    button { background: var(--button); color: var(--button-ink); }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>You're offline</h1>
+    <p>This page hasn't been opened on this device before, so it isn't saved. Pages you've opened before, including the Bani Controller and Sangat Sync, work without internet.</p>
+    <div class="actions">
+      <button type="button" onclick="location.reload()">Try again</button>
+      <a href="/control">Bani Controller</a>
+      <a href="/sync">Sangat Sync</a>
+    </div>
+  </main>
+</body>
+</html>
