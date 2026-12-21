@@ -3,9 +3,17 @@
 # journeys every release must keep working; see e2e/README.md.
 name: Core browser tests
 
+# Kept lean, since every push to a pull request runs it: drafts and changes
+# that only touch docs are skipped, a newer push cancels the run before it,
+# and the Playwright browser and Next.js build cache are reused between runs.
 on:
   pull_request:
     branches: [dev, main]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - '.github/CODEOWNERS'
   workflow_dispatch:
 
 permissions:
@@ -18,8 +26,9 @@ concurrency:
 jobs:
   e2e-core:
     name: Core browser tests
+    if: github.event.pull_request.draft != true
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     env:
       NEXT_TELEMETRY_DISABLED: 1
       # The production env check needs these four. The core tests don't use
@@ -47,10 +56,29 @@ jobs:
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
           CYPRESS_INSTALL_BINARY: 0
 
+      - name: Cache the Playwright browser
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('e2e/package-lock.json') }}
+
       - name: Install Playwright and Chromium
         run: |
           npm --prefix e2e ci
-          npx --prefix e2e playwright install --with-deps chromium
+          if [ "${{ steps.playwright-cache.outputs.cache-hit }}" = "true" ]; then
+            npx --prefix e2e playwright install-deps chromium
+          else
+            npx --prefix e2e playwright install --with-deps chromium
+          fi
+
+      - name: Cache the Next.js build
+        uses: actions/cache@v4
+        with:
+          path: .next/cache
+          key: next-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ hashFiles('src/**', 'app/**') }}
+          restore-keys: |
+            next-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
 
       - name: Build
         run: npm run build
