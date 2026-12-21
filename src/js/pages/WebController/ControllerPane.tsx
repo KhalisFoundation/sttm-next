@@ -19,6 +19,10 @@ interface ControllerPaneProps {
   /** Currently-announced text. When set, the preview shows it instead of the
    *  verse (as the desktop projects it). */
   activeAnnouncement?: string | null;
+  /** Phones and tablets: the viewer can be hidden to give the verse list the
+   *  room. Without onToggleViewer there is no toggle and the viewer shows. */
+  viewerHidden?: boolean;
+  onToggleViewer?: () => void;
 }
 
 const TypedShabadControls = ShabadControls as unknown as React.ComponentType<Record<string, unknown>>;
@@ -31,13 +35,33 @@ const ControllerPane: React.FC<ControllerPaneProps> = ({
   className,
   compactIcon = false,
   activeAnnouncement,
+  viewerHidden = false,
+  onToggleViewer,
 }) => {
   const activeVerse =
     shabadData?.verses?.find((v) => v.verseId === shabadData?.highlight) ??
     shabadData?.verses?.[0];
 
   return (
-    <div className={`controller-pane ${className || ''}`}>
+    <div
+      className={`controller-pane ${viewerHidden ? 'controller-pane--viewer-hidden' : ''} ${className || ''}`}
+    >
+      {onToggleViewer && (
+        <PrimaryButton
+          variant="plain"
+          size="sm"
+          mode={viewerHidden ? undefined : 'icon'}
+          className="controller-pane__viewer-toggle"
+          aria-label={viewerHidden ? 'Show viewer' : 'Hide viewer'}
+          aria-expanded={!viewerHidden}
+          leftIcon={
+            viewerHidden ? <Icon name="chevron-down" className="sui-icon--sm" /> : undefined
+          }
+          onClick={onToggleViewer}
+        >
+          {viewerHidden ? 'Show viewer' : <Icon name="chevron-up" className="sui-icon--base" />}
+        </PrimaryButton>
+      )}
       <Tooltip
         trigger="click"
         position="bottom"
@@ -63,6 +87,8 @@ const ControllerPane: React.FC<ControllerPaneProps> = ({
         </PrimaryButton>
       </Tooltip>
 
+      {/* Kept loaded while hidden: the preview is an embedded page, and
+          loading it again would leave the viewer blank for a while. */}
       <PresenterPreview
         verse={activeVerse}
         announcement={activeAnnouncement}

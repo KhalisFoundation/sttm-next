@@ -64,6 +64,8 @@ const WebControllerPage: React.FC<WebControllerPageProps> = (props) => {
   >(null);
   const [drawerBaniQuery, setDrawerBaniQuery] = React.useState('');
   const [isAnnouncementMode, setIsAnnouncementMode] = React.useState(false);
+  // Phones and tablets: hide the viewer to give the verse list the screen.
+  const [viewerHidden, setViewerHidden] = React.useState(false);
   const [activeAnnouncement, setActiveAnnouncement] = React.useState<string | null>(null);
   // Banis drawer on phones: 0 = All Banis, 1 = My Pothis.
   const [drawerBanisTab, setDrawerBanisTab] = React.useState(0);
@@ -798,6 +800,8 @@ const WebControllerPage: React.FC<WebControllerPageProps> = (props) => {
               className="controller-mobile-layout__pane"
               activeAnnouncement={activeAnnouncement}
               compactIcon
+              viewerHidden={viewerHidden}
+              onToggleViewer={() => setViewerHidden((hidden) => !hidden)}
             />
 
             <FatehTabs
