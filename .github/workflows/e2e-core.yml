@@ -3,17 +3,14 @@
 # journeys every release must keep working; see e2e/README.md.
 name: Core browser tests
 
-# Kept lean, since every push to a pull request runs it: drafts and changes
-# that only touch docs are skipped, a newer push cancels the run before it,
-# and the Playwright browser and Next.js build cache are reused between runs.
+# Kept lean, since every push to a pull request runs it: drafts are skipped,
+# a newer push cancels the run before it, and the Playwright browser and the
+# Next.js build cache are reused between runs. There is no paths filter: a
+# required check whose workflow never starts would block the pull request.
 on:
   pull_request:
     branches: [dev, main]
     types: [opened, synchronize, reopened, ready_for_review]
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
-      - '.github/CODEOWNERS'
   workflow_dispatch:
 
 permissions:
