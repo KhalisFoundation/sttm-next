@@ -1,9 +1,22 @@
-// The year-end appeal: a card under the home page's shortcuts, as wide as the
-// search box.
+// Holds the shortcuts and the year-end appeal, so a phone can show the appeal
+// first.
+.home-below-search {
+  display: flex;
+  flex-direction: column;
+}
+
+// The year-end appeal: a card as wide as the search box. It sits under the
+// shortcuts, and above them on a phone, where it would otherwise be off screen.
 .donation-appeal {
+  box-sizing: border-box;
   margin: 36px auto;
   max-width: 684px;
   padding: 0 12px;
+  width: 100%;
+
+  @include mobile {
+    order: -1;
+  }
 
   // The search box's own background, fading in from the page colour on the left.
   &__card {

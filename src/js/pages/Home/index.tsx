@@ -282,11 +282,13 @@ const Home: React.FC<HomeProps> = ({ history }) => {
             </form>
           </div>
 
-          <div className='apps-container'>
-            <Shortcuts />
-          </div>
+          <div className="home-below-search">
+            <div className='apps-container'>
+              <Shortcuts />
+            </div>
 
-          <DonationAppeal />
+            <DonationAppeal />
+          </div>
           <HomepageBackgroundEffect />
           {/* Change-background feature hidden for now. */}
           {/* <HomepageBackgroundFab /> */}

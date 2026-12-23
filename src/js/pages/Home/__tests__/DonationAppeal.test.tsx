@@ -3,17 +3,6 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { DonationAppeal } from '../DonationAppeal';
 
-// Plain stand-ins for the library's pieces, as in the other Home tests.
-jest.mock('@khalisfoundation/sikhi-ui', () => ({
-  Box: ({ children, className }: any) => <div className={className}>{children}</div>,
-  Icon: () => null,
-  PrimaryButton: ({ children, onClick }: any) => (
-    <button type="button" onClick={onClick}>
-      {children}
-    </button>
-  ),
-}));
-
 const LINES = [
   'ਵਾਹਿਗੁਰੂ ਜੀ ਕਾ ਖਾਲਸਾ, ਵਾਹਿਗੁਰੂ ਜੀ ਕੀ ਫ਼ਤਿਹ',
   'SikhiToTheMax needs your help.',

@@ -103,11 +103,15 @@ exports[`Home — snapshots snapshot: Ask Khalis AI tab active 1`] = `
     </form>
   </div>
   <div
-    class="apps-container"
+    class="home-below-search"
   >
     <div
-      data-testid="shortcuts"
-    />
+      class="apps-container"
+    >
+      <div
+        data-testid="shortcuts"
+      />
+    </div>
   </div>
   <div
     class="banner-glass new-design-banner"
@@ -246,11 +250,15 @@ exports[`Home — snapshots snapshot: Ask Khalis AI with filters selected 1`] = 
     </form>
   </div>
   <div
-    class="apps-container"
+    class="home-below-search"
   >
     <div
-      data-testid="shortcuts"
-    />
+      class="apps-container"
+    >
+      <div
+        data-testid="shortcuts"
+      />
+    </div>
   </div>
   <div
     class="banner-glass new-design-banner"
@@ -389,11 +397,15 @@ exports[`Home — snapshots snapshot: Ask Khalis AI with voice error state 1`] =
     </form>
   </div>
   <div
-    class="apps-container"
+    class="home-below-search"
   >
     <div
-      data-testid="shortcuts"
-    />
+      class="apps-container"
+    >
+      <div
+        data-testid="shortcuts"
+      />
+    </div>
   </div>
   <div
     class="banner-glass new-design-banner"
@@ -506,11 +518,15 @@ exports[`Home — snapshots snapshot: Search tab active 1`] = `
     </form>
   </div>
   <div
-    class="apps-container"
+    class="home-below-search"
   >
     <div
-      data-testid="shortcuts"
-    />
+      class="apps-container"
+    >
+      <div
+        data-testid="shortcuts"
+      />
+    </div>
   </div>
   <div
     class="banner-glass new-design-banner"
@@ -651,11 +667,15 @@ exports[`Home — snapshots snapshot: long question text layout 1`] = `
     </form>
   </div>
   <div
-    class="apps-container"
+    class="home-below-search"
   >
     <div
-      data-testid="shortcuts"
-    />
+      class="apps-container"
+    >
+      <div
+        data-testid="shortcuts"
+      />
+    </div>
   </div>
   <div
     class="banner-glass new-design-banner"
