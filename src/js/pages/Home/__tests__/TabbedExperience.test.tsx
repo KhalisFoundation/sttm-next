@@ -229,6 +229,12 @@ jest.mock('../Shortcuts', () => ({
   Shortcuts: () => <div data-testid="shortcuts" />,
 }));
 
+// Shown only until the end of 2026 (see DonationAppeal.test.tsx), so it is left
+// out here: these snapshots must not change on 1 January.
+jest.mock('../DonationAppeal', () => ({
+  DonationAppeal: () => null,
+}));
+
 // Sync hook — not under test
 jest.mock('@/components/HomepageBackgroundFab', () => ({
   __esModule: true,
