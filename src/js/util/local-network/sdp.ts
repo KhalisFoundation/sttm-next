@@ -9,8 +9,6 @@ import { fingerprintForSdp } from './link';
 
 /** Prefix of every direct session's ICE ufrag: tells the desktop which protocol version is calling. */
 export const UFRAG_PREFIX = 'sttm+v1+';
-/** Connections by typed name (no QR code) use this prefix, and the desktop answers with the shared certificate. */
-export const NAME_UFRAG_PREFIX = 'sttm+v1n+';
 
 /** A data channel both sides open without negotiating it. */
 export const DIRECT_CHANNEL = { label: 'sync', id: 0 } as const;
@@ -20,11 +18,10 @@ export const DIRECT_MAX_MESSAGE_BYTES = 256 * 1024;
 
 /** A new random ICE ufrag (also used as the password, so 22+ characters). */
 export function makeUfrag(
-  prefix: string = UFRAG_PREFIX,
   random: (bytes: Uint8Array<ArrayBuffer>) => Uint8Array = (b) => crypto.getRandomValues(b),
 ): string {
   const bytes = random(new Uint8Array(16));
-  return prefix + Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  return UFRAG_PREFIX + Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 /** The browser's offer, with its ICE credentials replaced by `ufrag`. */

@@ -23,6 +23,7 @@ import { BaniList } from './bani-list';
 import { CeremonyPicker } from './ceremony-picker';
 import { HistoryList, type HistoryEntry, type HistoryType } from './history-list';
 import { PothiFolderList, type PothiListItem } from '@/pages/MyPothi/PothiFolderList';
+import { useIsDesktopPage } from '@/util/desktop-page';
 import ShortcutsList from './shortcuts-list';
 import { AnnouncementComposer } from './announcement-composer';
 import ControllerSearch, { type SearchPayload } from './search';
@@ -72,13 +73,16 @@ const WebControllerPage: React.FC<WebControllerPageProps> = (props) => {
   // Phones have no room for a 4th bottom tab, so My Pothis moves into the
   // Banis drawer as a tab there; tablets keep it in the bottom bar.
   const isMobile = useIsMobile();
+  // My Pothis needs sign-in and the internet, which the page the desktop
+  // serves doesn't have.
+  const showPothis = !useIsDesktopPage();
   const MOBILE_DRAWER_LABELS = {
     banis: 'Banis',
     ceremonies: 'Ceremonies',
     pothis: 'My Pothis',
     history: 'History',
   } as const;
-  const MOBILE_DRAWERS = isMobile
+  const MOBILE_DRAWERS = isMobile || !showPothis
     ? (['banis', 'ceremonies', 'history'] as const)
     : (['banis', 'ceremonies', 'pothis', 'history'] as const);
 
@@ -930,7 +934,7 @@ const WebControllerPage: React.FC<WebControllerPageProps> = (props) => {
               }
             >
               {mobileDrawer === 'banis' &&
-                (isMobile ? (
+                (isMobile && showPothis ? (
                   <FatehTabs
                     index={drawerBanisTab}
                     onChange={setDrawerBanisTab}
@@ -1091,10 +1095,11 @@ const WebControllerPage: React.FC<WebControllerPageProps> = (props) => {
               <div className="controller controller--banis">
                 <FatehTabs index={banisTabIndex} onChange={setBanisTabIndex} className="controller-banis-tabs">
                   <FatehTabList variant="pilled">
-                    <FatehTab>Banis</FatehTab>
-                    <FatehTab>Ceremonies</FatehTab>
-                    <FatehTab>My Pothis</FatehTab>
-                    <FatehTab>History</FatehTab>
+                    {['Banis', 'Ceremonies', ...(showPothis ? ['My Pothis'] : []), 'History'].map(
+                      (label) => (
+                        <FatehTab key={label}>{label}</FatehTab>
+                      )
+                    )}
                   </FatehTabList>
                   <FatehTabPanel>
                     <BaniList
@@ -1110,13 +1115,16 @@ const WebControllerPage: React.FC<WebControllerPageProps> = (props) => {
                       onCeremonySelect={(id) => handleCeremony(id, undefined)}
                     />
                   </FatehTabPanel>
-                  <FatehTabPanel>
-                    <PothiFolderList
-                      sources={['mypothi']}
-                      className="controller-folder-grid"
-                      onItemOpen={openPothiItem}
-                    />
-                  </FatehTabPanel>
+                  {/* A list, so the panels after it keep their place without it. */}
+                  {(showPothis ? ['pothis'] : []).map((panel) => (
+                    <FatehTabPanel key={panel}>
+                      <PothiFolderList
+                        sources={['mypothi']}
+                        className="controller-folder-grid"
+                        onItemOpen={openPothiItem}
+                      />
+                    </FatehTabPanel>
+                  ))}
                   <FatehTabPanel>
                     <HistoryList
                       items={historyItems}

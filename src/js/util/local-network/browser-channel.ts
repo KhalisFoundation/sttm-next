@@ -8,8 +8,6 @@ import {
   DIRECT_CHANNEL,
   DIRECT_CLOSE,
   DIRECT_MAX_MESSAGE_BYTES,
-  NAME_UFRAG_PREFIX,
-  UFRAG_PREFIX,
   desktopAnswer,
   makeUfrag,
   mungeOffer,
@@ -28,11 +26,11 @@ export interface DirectChannelOptions extends DirectAddress {
 
 /** Opens one connection to the desktop. Resolves with its open data channel. */
 async function open(
-  { host, port, fingerprint, byName, connectTimeoutMs = 10_000, RTCPeerConnection: PC = globalThis.RTCPeerConnection }: DirectChannelOptions,
+  { host, port, fingerprint, connectTimeoutMs = 10_000, RTCPeerConnection: PC = globalThis.RTCPeerConnection }: DirectChannelOptions,
 ): Promise<{ pc: RTCPeerConnection; dc: RTCDataChannel }> {
   if (!PC) throw new Error('This browser has no WebRTC');
   if (!normalizeFingerprint(fingerprint)) throw new Error('Not a certificate fingerprint');
-  const ufrag = makeUfrag(byName ? NAME_UFRAG_PREFIX : UFRAG_PREFIX);
+  const ufrag = makeUfrag();
   const pc = new PC({ iceServers: [] });
   const dc = pc.createDataChannel(DIRECT_CHANNEL.label, { negotiated: true, id: DIRECT_CHANNEL.id });
   try {

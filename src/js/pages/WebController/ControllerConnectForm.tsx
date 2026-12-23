@@ -7,8 +7,8 @@ import { clickEvent, ACTIONS } from '../../util/analytics';
 import { SyncConnectLayout } from '@/components/SyncConnectLayout';
 import { SyncCodeInput } from '@/components/SyncCodeInput';
 import { isValidSyncCode } from '@/util/sync-code';
-import { LOCAL_SESSION, normalizeDesktopName, setLocalNameInUrl } from '@/util/direct-sync';
-import { LocalNameInput, LocalNameToggle } from '@/components/LocalNameInput';
+import { LOCAL_SESSION } from '@/util/direct-sync';
+import { useIsDesktopPage } from '@/util/desktop-page';
 
 export interface ControllerConnectFormProps {
   namespaceString: string;
@@ -28,22 +28,15 @@ const ControllerConnectForm: React.FC<ControllerConnectFormProps> = ({
   pinError,
   onCodeChange,
   onSubmit,
-  direct: directProp = false,
+  direct = false,
 }) => {
-  // Opened from a desktop's link. Kept from the first render: typing a name
-  // also puts it in the URL, and that shouldn't hide the back button.
-  const [directLink] = React.useState(directProp);
-  // Connecting by the desktop's local name (same Wi-Fi) instead of the online code.
-  const [byName, setByName] = React.useState(false);
-  const [name, setName] = React.useState('');
-  const localName = normalizeDesktopName(name);
-  // A local session: from a desktop's link, or by its typed name.
-  const direct = directLink || byName;
   const [code, setCode] = React.useState(namespaceString?.replace('-', '') || '');
   const [pin, setPin] = React.useState('');
-  const [step, setStep] = React.useState(directLink ? 2 : 1);
+  const [step, setStep] = React.useState(direct ? 2 : 1);
   const isMobile = useIsMobile();
-  const isCodeValid = byName ? !!localName : isValidSyncCode(code);
+  // The desktop's own pages are often opened with no internet: no link to the support site.
+  const isDesktopPage = useIsDesktopPage();
+  const isCodeValid = isValidSyncCode(code);
   const isPinValid = pin.length === 4;
 
   React.useEffect(() => {
@@ -56,7 +49,6 @@ const ControllerConnectForm: React.FC<ControllerConnectFormProps> = ({
     e.preventDefault();
     if (step === 1) {
       if (!isCodeValid) return;
-      if (byName && localName) setLocalNameInUrl(localName);
       clickEvent({ action: ACTIONS.CONTROLLER_CODE_SUBMITTED, label: '' });
       setStep(2);
       return;
@@ -81,7 +73,7 @@ const ControllerConnectForm: React.FC<ControllerConnectFormProps> = ({
     >
       <form className="sync-form" onSubmit={handleSubmit}>
         <Box variant="warm" className="sync-form__otp-box">
-          {step === 2 && !directLink && (
+          {step === 2 && !direct && (
             <PrimaryButton
               type="button"
               variant="plain"
@@ -97,9 +89,7 @@ const ControllerConnectForm: React.FC<ControllerConnectFormProps> = ({
               <Icon name="arrow-left" className="sui-icon--base" />
             </PrimaryButton>
           )}
-          {step === 1 && byName ? (
-            <LocalNameInput value={name} onChange={setName} aria-label="Desktop's local name" />
-          ) : step === 1 ? (
+          {step === 1 ? (
             <SyncCodeInput
               key="controller-code"
               value={code}
@@ -112,7 +102,7 @@ const ControllerConnectForm: React.FC<ControllerConnectFormProps> = ({
             />
           ) : (
             <>
-              <p className="sync-form__otp-label">{direct ? "Enter the desktop's local network PIN" : 'Enter your 4 digit PIN'}</p>
+              <p className="sync-form__otp-label">{direct ? "Enter the desktop's local PIN" : 'Enter your 4 digit PIN'}</p>
               <OtpInput
                 key="controller-pin"
                 length={4}
@@ -150,9 +140,8 @@ const ControllerConnectForm: React.FC<ControllerConnectFormProps> = ({
         >
           {step === 1 ? 'Next' : 'Connect'}
         </PrimaryButton>
-        {step === 1 && <LocalNameToggle byName={byName} onToggle={() => setByName(!byName)} />}
       </form>
-      <PrimaryButton
+      {!isDesktopPage && <PrimaryButton
         variant="link"
         className="sync-form__instructions-link"
         onClick={() => {
@@ -161,7 +150,7 @@ const ControllerConnectForm: React.FC<ControllerConnectFormProps> = ({
         }}
       >
         Click here to read step by step Instructions
-      </PrimaryButton>
+      </PrimaryButton>}
       <p className="sync-form__long-description">
         Control SikhiToTheMax on your computer using your mobile device. Sit anywhere in the Darbar Hall with the sangat or Keertani while still being able to control SikhiToTheMax. Bani Controller adds more flexibility and mobility to project Gurbani on to the big screen.
       </p>

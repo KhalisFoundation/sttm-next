@@ -103,11 +103,11 @@ const nextConfig = {
   },
 };
 
-// The Bani Controller and Sangat Sync pages as plain files, for the desktop
-// app to serve to phones on its Wi-Fi (scripts/build-desktop-pages.mjs sets
-// this). Same components and styles as the site; only `*.desktop.tsx` route
-// files count, so the build holds just those pages (and /presenter, the
-// controller's projector preview).
+// The Bani Controller page as plain files, for the desktop app to serve to
+// phones on its Wi-Fi (scripts/build-desktop-pages.mjs sets this). Same
+// components and styles as the site; only `*.desktop.tsx` route files count,
+// so the build holds just that page (and /presenter, the controller's
+// projector preview).
 const desktopPages = (config) => {
   // Plain files have no server to send headers or redirects.
   const exportable = { ...config };
@@ -120,6 +120,16 @@ const desktopPages = (config) => {
     // Two entries on purpose: Next passes this list to its loader in a query
     // string, and a one-item list arrives as a plain string it misreads.
     pageExtensions: ['desktop.tsx', 'desktop.ts'],
+    env: {
+      ...exportable.env,
+      // The desktop answers these itself, from its own database, at the
+      // address the page came from: the phone needs no internet.
+      API_URL: '/api/v2/',
+      BANIS_API_URL: '/api/v2/banis',
+      WRITERS_API_URL: '/api/v2/writers/',
+      RAAGS_API_URL: '/api/v2/raags',
+      CEREMONIES_URL: '/api/ceremonies/',
+    },
   };
 };
 

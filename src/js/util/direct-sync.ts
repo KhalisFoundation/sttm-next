@@ -1,16 +1,13 @@
 // Local network ("direct") sync: a phone talks straight to the desktop, with
 // no sync server. The desktop's QR code / link carries its address and
 // certificate fingerprint after `#`:
-//   /control#lan=192.168.1.20:4000&fp=…   (Bani Controller)
-//   /sync#lan=192.168.1.20:4000&fp=…      (Sangat Sync)
-// or the desktop's short name, typed or in a link: /sync#local=k7p2
+//   /control#lan=192.168.1.20:4000&fp=…
 //
-// The controller and Sangat Sync pages are written against a Socket.IO-like
-// socket; `directSocket` gives them one over a direct connection, so the same
-// page logic runs either way.
+// The controller page is written against a Socket.IO-like socket;
+// `directSocket` gives it one over a direct connection, so the same page
+// logic runs either way.
 
 import { connectDirect, parseDirectLink, type DirectAddress, type SyncChannel } from '@/util/local-network';
-export { normalizeDesktopName } from '@/util/local-network';
 
 /** Stands in for the session code on a direct session. */
 export const LOCAL_SESSION = 'LOCAL';
@@ -18,14 +15,6 @@ export const LOCAL_SESSION = 'LOCAL';
 /** The desktop's address from the page's URL, or null on a normal (online) visit. */
 export const directAddressFromUrl = (): DirectAddress | null =>
   typeof window === 'undefined' ? null : parseDirectLink(window.location.hash);
-
-/**
- * Puts a typed local name in the URL (`#local=k7p2`), where the connect code
- * reads it, and so the page reconnects to it on refresh.
- */
-export const setLocalNameInUrl = (name: string): void => {
-  window.history.replaceState(window.history.state, '', `${window.location.pathname}#local=${name}`);
-};
 
 type Listener = (data: never) => void;
 

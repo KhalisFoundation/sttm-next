@@ -198,4 +198,14 @@ describe('ControllerConnectForm', () => {
     fireEvent.click(findSubmitBtn());
     expect(screen.getByTestId('otp-input').className).toMatch(/error-input/);
   });
+
+  it("opened from a desktop's QR code, asks only for the local PIN and connects to the local session", () => {
+    const onSubmit = jest.fn();
+    render(<ControllerConnectForm {...baseProps} onSubmit={onSubmit} direct />);
+    expect(screen.getByText("Enter the desktop's local PIN")).toBeInTheDocument();
+    expect(screen.queryByLabelText('Back')).not.toBeInTheDocument();
+    fireEvent.change(screen.getByTestId('otp-input'), { target: { value: '1234' } });
+    fireEvent.click(findSubmitBtn());
+    expect(onSubmit).toHaveBeenCalledWith('LOCAL', '1234', expect.anything());
+  });
 });

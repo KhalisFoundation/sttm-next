@@ -1,7 +1,7 @@
-// Builds the Bani Controller (/control) and Sangat Sync (/sync) pages as plain
-// files for the desktop app, which serves them to phones on its Wi-Fi so they
-// work with no internet. Same components and styles as the site (see
-// `desktopPages` in next.config.js).
+// Builds the Bani Controller page (/control) as plain files for the desktop
+// app, which serves it to phones on its Wi-Fi so it works with no internet.
+// Same components and styles as the site (see `desktopPages` in
+// next.config.js).
 //
 // The desktop's own build runs this on a checkout of the commit it pins
 // (sttm-desktop: packaging/build-desktop-pages.js), so each desktop release
@@ -9,8 +9,8 @@
 //
 // Output:
 //   desktop-pages/manifest.json   version + every file's SHA-256
-//   desktop-pages/control.html, sync.html, presenter.html (the controller's
-//   projector preview), _next/…, assets/…
+//   desktop-pages/control.html, presenter.html (the controller's projector
+//   preview), _next/…, assets/…
 
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';

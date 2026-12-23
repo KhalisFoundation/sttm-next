@@ -1,9 +1,9 @@
 'use client';
 
-// The Bani Controller or Sangat Sync as the desktop app serves them to phones
-// on its Wi-Fi (app/*/page.desktop.tsx). Only the page itself, the connection
-// chip and the theme switch: none of the site's header, menu, sign-in,
-// sidebar or footer, which lead to pages the desktop doesn't have.
+// The Bani Controller as the desktop app serves it to phones on its Wi-Fi
+// (app/control/page.desktop.tsx). Only the page itself, the connection chip
+// and the theme switch: none of the site's header, menu, sign-in, sidebar or
+// footer, which lead to pages the desktop doesn't have.
 
 import React from 'react';
 import dynamic from 'next/dynamic';
@@ -14,10 +14,9 @@ import ThemeBridge from './ThemeBridge';
 import { Notifier } from './Notifier';
 import { ThemeToggleButton } from './ThemeToggleButton';
 import { BaniControllerPlayer } from './BaniControllerPlayer';
-import { SyncPlayer } from './SyncPlayer';
 import { DesktopPageContext } from '@/util/desktop-page';
 
-// Same as the site's pages (NextWebController, NextSync).
+// Same as the site's page (NextWebController).
 configure({
   defaultKeyEvent: 'keydown',
   defaultComponent: 'div',
@@ -26,21 +25,12 @@ configure({
 });
 
 const WebControllerPage = dynamic(() => import('@/pages/WebController'), { ssr: false, loading: () => null });
-const Sync = dynamic(() => import('@/pages/Sync'), { ssr: false, loading: () => null });
 
-interface DesktopPageProps {
-  page: 'controller' | 'sync';
-}
-
-export const DesktopPage: React.FC<DesktopPageProps> = ({ page }) => {
+export const DesktopPage: React.FC = () => {
   const { resolvedThemeKey } = useTheme();
-  const controllerNamespace = useSelector(
+  const namespace = useSelector(
     (state: { controller?: { namespaceString: string } }) => state.controller?.namespaceString || ''
   );
-  const syncNamespace = useSelector(
-    (state: { sync?: { namespaceString: string } }) => state.sync?.namespaceString || ''
-  );
-  const namespace = page === 'controller' ? controllerNamespace : syncNamespace;
 
   return (
     <DesktopPageContext.Provider value>
@@ -59,14 +49,13 @@ export const DesktopPage: React.FC<DesktopPageProps> = ({ page }) => {
                 />
               </span>
               <div className="header-search">
-                {namespace && page === 'controller' && <BaniControllerPlayer namespaceString={namespace} />}
-                {namespace && page === 'sync' && <SyncPlayer namespaceString={namespace} />}
+                {namespace && <BaniControllerPlayer namespaceString={namespace} />}
               </div>
               <div className="header-section header-section--right">
                 <ThemeToggleButton />
               </div>
             </div>
-            {page === 'controller' ? <WebControllerPage namespaceString="" /> : <Sync />}
+            <WebControllerPage namespaceString="" />
           </div>
         </div>
         <Notifier />

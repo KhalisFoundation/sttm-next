@@ -5,5 +5,5 @@ import { DesktopPage } from '@/components/DesktopPage';
 export const metadata = { title: 'Bani Controller - SikhiToTheMax' };
 
 export default function Page() {
-  return <DesktopPage page="controller" />;
+  return <DesktopPage />;
 }
