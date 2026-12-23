@@ -1,12 +1,11 @@
 import React from 'react';
 import { Box, Icon, PrimaryButton } from '@khalisfoundation/sikhi-ui';
 
-const DONATE_URL = 'https://dvn.org/onlinesangat';
-const NOTE_URL =
-  'https://khalisfoundation.substack.com/p/i-need-your-help-with-khalis';
-
-/** Midnight after 31 December 2026, in the reader's own time zone. */
-const APPEAL_OVER = new Date(2027, 0, 1);
+import {
+  DONATE_URL,
+  NOTE_URL,
+  isDonationAppealOn,
+} from '@/util/donation-appeal';
 
 const openInNewTab = (url: string) => () => {
   window.open(url, '_blank', 'noopener,noreferrer');
@@ -18,7 +17,7 @@ const openInNewTab = (url: string) => () => {
  * on the day.
  */
 export const DonationAppeal: React.FC = () => {
-  if (Date.now() >= APPEAL_OVER.getTime()) return null;
+  if (!isDonationAppealOn()) return null;
 
   return (
     <aside className="donation-appeal" aria-label="Year-end appeal">

@@ -18,6 +18,7 @@ import { useGetUser } from '@/hooks';
 import { IUser } from '@/types/user';
 import { clickEvent, ACTIONS } from '@/util/analytics';
 import { logout } from '@/util/auth';
+import { isDonationAppealOn } from '@/util/donation-appeal';
 
 interface HeaderProps {
   isHome?: boolean;
@@ -128,6 +129,8 @@ const HeaderActions: React.FC = () => {
   return (
     <>
       {darkModeButton}
+      {/* Signed-out readers get the bell only while the year-end appeal is in it. */}
+      {isDonationAppealOn() && <NotificationsDropdown />}
       <PrimaryButton
         variant="muted"
         aria-label="Sign In"
