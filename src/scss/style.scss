@@ -210,6 +210,42 @@ select {
   }
 }
 
+// The home wordmark with "by Khalis" under it. The wrapper is exactly as wide
+// as the wordmark, and the line sits in the empty space the artwork already
+// has below "Max", so nothing under the logo moves. The artwork's letters end
+// 14% in from its right edge; `top` is where they end, plus the gap.
+.home-logo {
+  margin: 0 auto;
+  position: relative;
+  width: fit-content;
+
+  .logo-long {
+    display: block;
+  }
+}
+
+.home-logo__by {
+  color: var(--sui-semantic-foreground-muted);
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1;
+  margin: 0;
+  position: absolute;
+  right: 14%;
+  top: 120px;
+  white-space: nowrap;
+
+  strong {
+    color: var(--sui-atom-logo-primary);
+    font-weight: 700;
+  }
+
+  @include mobile {
+    font-size: 14px;
+    top: 108px;
+  }
+}
+
 // Day's doodle hero — landscape artwork from the doodle API. Honors
 // intrinsic aspect ratio via the img's width/height attrs, then caps
 // the displayed size so it doesn't overpower the search form.

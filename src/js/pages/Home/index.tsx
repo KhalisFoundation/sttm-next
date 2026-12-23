@@ -184,7 +184,12 @@ const Home: React.FC<HomeProps> = ({ history }) => {
                   />
                 )
               ) : (
-                <DoodleLogo className="logo-long" />
+                <div className="home-logo">
+                  <DoodleLogo className="logo-long" />
+                  <p className="home-logo__by">
+                    by <strong>Khalis</strong>
+                  </p>
+                </div>
               )}
 
               {showDoodle && doodleData && (

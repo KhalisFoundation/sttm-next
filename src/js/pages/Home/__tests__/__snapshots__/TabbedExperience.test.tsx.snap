@@ -10,9 +10,21 @@ exports[`Home — snapshots snapshot: Ask Khalis AI tab active 1`] = `
       class="search-form"
     >
       <div
-        class="logo-long"
-        data-testid="doodle-logo"
-      />
+        class="home-logo"
+      >
+        <div
+          class="logo-long"
+          data-testid="doodle-logo"
+        />
+        <p
+          class="home-logo__by"
+        >
+          by 
+          <strong>
+            Khalis
+          </strong>
+        </p>
+      </div>
       <div
         class="search-bar-container"
         data-index="1"
@@ -141,9 +153,21 @@ exports[`Home — snapshots snapshot: Ask Khalis AI with filters selected 1`] = 
       class="search-form"
     >
       <div
-        class="logo-long"
-        data-testid="doodle-logo"
-      />
+        class="home-logo"
+      >
+        <div
+          class="logo-long"
+          data-testid="doodle-logo"
+        />
+        <p
+          class="home-logo__by"
+        >
+          by 
+          <strong>
+            Khalis
+          </strong>
+        </p>
+      </div>
       <div
         class="search-bar-container"
         data-index="1"
@@ -272,9 +296,21 @@ exports[`Home — snapshots snapshot: Ask Khalis AI with voice error state 1`] =
       class="search-form"
     >
       <div
-        class="logo-long"
-        data-testid="doodle-logo"
-      />
+        class="home-logo"
+      >
+        <div
+          class="logo-long"
+          data-testid="doodle-logo"
+        />
+        <p
+          class="home-logo__by"
+        >
+          by 
+          <strong>
+            Khalis
+          </strong>
+        </p>
+      </div>
       <div
         class="search-bar-container"
         data-index="1"
@@ -403,9 +439,21 @@ exports[`Home — snapshots snapshot: Search tab active 1`] = `
       class="search-form"
     >
       <div
-        class="logo-long"
-        data-testid="doodle-logo"
-      />
+        class="home-logo"
+      >
+        <div
+          class="logo-long"
+          data-testid="doodle-logo"
+        />
+        <p
+          class="home-logo__by"
+        >
+          by 
+          <strong>
+            Khalis
+          </strong>
+        </p>
+      </div>
       <div
         class="search-bar-container"
         data-index="0"
@@ -508,9 +556,21 @@ exports[`Home — snapshots snapshot: long question text layout 1`] = `
       class="search-form"
     >
       <div
-        class="logo-long"
-        data-testid="doodle-logo"
-      />
+        class="home-logo"
+      >
+        <div
+          class="logo-long"
+          data-testid="doodle-logo"
+        />
+        <p
+          class="home-logo__by"
+        >
+          by 
+          <strong>
+            Khalis
+          </strong>
+        </p>
+      </div>
       <div
         class="search-bar-container"
         data-index="1"
