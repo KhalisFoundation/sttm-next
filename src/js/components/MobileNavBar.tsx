@@ -6,12 +6,12 @@ import { useGetUser } from '@/hooks';
 import { IUser } from '@/types/user';
 import { ROUTES } from '@/routes';
 import { clickEvent, ACTIONS } from '@/util/analytics';
+import { loginWithSso } from '@/util/auth';
 
 export const MobileNavBar: React.FC = () => {
   const router = useRouter();
   const pathname = usePathname();
   const { user } = useGetUser<IUser>();
-  const loginUrl = `${process.env.SP_API}/login/sso?redirect_url=${encodeURIComponent(window.location.origin)}`;
 
   const isHome = pathname === ROUTES.HOME;
 
@@ -46,7 +46,7 @@ export const MobileNavBar: React.FC = () => {
           if (user) {
             window.location.href = ROUTES.FAVOURITES;
           } else {
-            window.location.href = loginUrl;
+            void loginWithSso(window.location.origin);
           }
         }}
       />

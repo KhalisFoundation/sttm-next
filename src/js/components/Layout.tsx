@@ -8,11 +8,7 @@ import ThemeBridge from './ThemeBridge';
 import Footer from './Footer';
 import Banner from './Banner/Banner';
 import GenericError, { SachKaur, BalpreetSingh } from './GenericError';
-import {
-  DEFAULT_PAGE_TITLE,
-  LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN,
-  TEXTS,
-} from '../constants';
+import { DEFAULT_PAGE_TITLE, TEXTS } from '../constants';
 import { connect } from 'react-redux';
 import throttle from 'lodash.throttle';
 import {
@@ -21,6 +17,14 @@ import {
 } from '../../../common/constants';
 import { ACTIONS, errorEvent } from '../util/analytics';
 import { verifyOnline } from '../util/verify-online';
+import {
+  clearTokens,
+  completeSignIn,
+  keepSignedIn,
+  saveAccessToken,
+  signInPending,
+  ssoReturnParams,
+} from '../util/sso';
 import {
   setOnlineMode,
   closeSettingsPanel,
@@ -212,33 +216,39 @@ class Layout extends React.PureComponent<LayoutProps, LayoutState> {
 
   processAuth() {
     const { pathname, router } = this.props;
-    // Read the raw query string, not the `search` prop: the SSO service appends
-    // `?token=…` even when the redirect_url already had a query string, so the
-    // URL comes back as `…&source=all?token=…`. Normalise that stray `?` to `&`
-    // so every param — including the token — parses.
-    const rawQuery = (
-      typeof window !== 'undefined' ? window.location.search : this.props.search || ''
-    )
-      .replace(/^\?/, '')
-      .replace(/\?/g, '&');
-    const params = new URLSearchParams(rawQuery);
+    // Read the raw query string, not the `search` prop, so the SSO's stray `?`
+    // (see ssoReturnParams) can be put right and every param parses.
+    const params = ssoReturnParams(
+      typeof window !== 'undefined' ? window.location.search : this.props.search || '',
+    );
     const token = params.get('token');
     const logout = params.get('logout');
-    // @TODO: use redux to control state of session user
-    if (!isFalsy(token)) {
-      window.localStorage.setItem(LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN, token as string);
-      // Stay on whatever page the SSO round-trip landed on — just drop the
-      // one-time `token` param, keeping the rest of the query so the page has
-      // its full context back. (The old behaviour force-pushed '/', which is
-      // why login from anywhere but the home page appeared to "not work" — the
-      // token was accepted, then the page was thrown away.)
-      params.delete('token');
+    // Stay on whatever page the SSO round-trip landed on — just drop the
+    // one-time param, keeping the rest of the query so the page has its full
+    // context back. (The old behaviour force-pushed '/', which is why login
+    // from anywhere but the home page appeared to "not work" — the token was
+    // accepted, then the page was thrown away.)
+    const dropFromAddress = (param: string) => {
+      params.delete(param);
       const rest = params.toString();
       router?.replace(rest ? `${pathname}?${rest}` : pathname || '/');
+    };
+    // A sign-in returns with a one-time `code`, swapped for tokens here. A
+    // `code` this browser didn't ask for is left alone.
+    if (params.has('code') && signInPending()) {
+      void completeSignIn();
+      dropFromAddress('code');
+    }
+    // The older sign-in, and the return from a password change, carry the
+    // token itself.
+    // @TODO: use redux to control state of session user
+    if (!isFalsy(token)) {
+      saveAccessToken(token as string);
+      dropFromAddress('token');
     }
     // @TODO: use redux to remove user sesssion
     if (logout === 'success') {
-      window.localStorage.removeItem(LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN);
+      clearTokens();
       router?.push('/');
     }
     return;
@@ -253,6 +263,7 @@ class Layout extends React.PureComponent<LayoutProps, LayoutState> {
       this.props.closeSettingsPanel?.();
     }
     this.processAuth();
+    this.stopKeepingSignedIn = keepSignedIn();
     window.addEventListener('online', this.onOnline);
     window.addEventListener('offline', this.onOffline);
     window.addEventListener('scroll', this.onScroll, { passive: true });
@@ -275,7 +286,10 @@ class Layout extends React.PureComponent<LayoutProps, LayoutState> {
     window.removeEventListener('online', this.onOnline);
     window.removeEventListener('offline', this.onOffline);
     window.removeEventListener('scroll', this.onScroll);
+    this.stopKeepingSignedIn?.();
   }
+
+  stopKeepingSignedIn?: () => void;
 
   onScroll = throttle(() => {
     this.setState(({ showScrollToTop }) => {

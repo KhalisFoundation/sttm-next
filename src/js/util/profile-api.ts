@@ -1,4 +1,4 @@
-import { LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN } from '@/constants';
+import { authFetch } from '@/util/sso';
 
 // Profile lives in the khalis-user-store service (separate from the SP_API SSO
 // user). Avatar upload is multipart; retrieval returns the avatar as a data
@@ -17,16 +17,8 @@ export interface Profile {
   avatarUpdatedAt: string | null;
 }
 
-function authHeaders(): Record<string, string> {
-  const token =
-    typeof window !== 'undefined'
-      ? window.localStorage.getItem(LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN)
-      : null;
-  return token ? { Authorization: `Bearer ${token}` } : {};
-}
-
 export async function fetchProfile(): Promise<Profile> {
-  const res = await fetch(`${BASE}/profile`, { headers: { ...authHeaders() } });
+  const res = await authFetch(`${BASE}/profile`);
   if (!res.ok) {
     throw new Error(`Failed to load profile (${res.status})`);
   }
@@ -35,9 +27,9 @@ export async function fetchProfile(): Promise<Profile> {
 
 /** Update editable profile fields (currently the display name). */
 export async function updateProfile(patch: { name?: string }): Promise<Profile> {
-  const res = await fetch(`${BASE}/profile`, {
+  const res = await authFetch(`${BASE}/profile`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(patch),
   });
   if (!res.ok) {
@@ -50,9 +42,8 @@ export async function updateProfile(patch: { name?: string }): Promise<Profile> 
 export async function uploadAvatar(blob: Blob): Promise<Profile> {
   const form = new FormData();
   form.append('file', blob, 'avatar.jpg');
-  const res = await fetch(`${BASE}/profile/avatar`, {
+  const res = await authFetch(`${BASE}/profile/avatar`, {
     method: 'POST',
-    headers: { ...authHeaders() },
     body: form,
   });
   if (!res.ok) {
@@ -62,10 +53,7 @@ export async function uploadAvatar(blob: Blob): Promise<Profile> {
 }
 
 export async function deleteAvatar(): Promise<void> {
-  const res = await fetch(`${BASE}/profile/avatar`, {
-    method: 'DELETE',
-    headers: { ...authHeaders() },
-  });
+  const res = await authFetch(`${BASE}/profile/avatar`, { method: 'DELETE' });
   if (!res.ok && res.status !== 204) {
     throw new Error(`Failed to remove avatar (${res.status})`);
   }

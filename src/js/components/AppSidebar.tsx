@@ -9,7 +9,7 @@ import { clickEvent, ACTIONS } from '@/util/analytics';
 import { ROUTES } from '@/routes';
 import DonateButton from './DonateButton';
 import { openFreshworksWidget } from '@/util/freshworks';
-import { logout } from '@/util/auth';
+import { loginWithSso, logout } from '@/util/auth';
 import { OldDesignLink } from './OldDesignLink';
 import { UserSettingsDialog } from './Modals/UserSettingsDialog';
 
@@ -67,7 +67,7 @@ export const AppSidebar = () => {
 
   const handleLogin = () => {
     clickEvent({ action: ACTIONS.SIDEBAR_LOGIN, label: `page:${pathname}` });
-    window.location.href = `${process.env.SP_API}/login/sso?redirect_url=${encodeURIComponent(window.location.origin)}`;
+    void loginWithSso(window.location.origin);
   };
 
   // Settings opens the same user settings dialog as the header's avatar menu.

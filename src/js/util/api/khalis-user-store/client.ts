@@ -1,21 +1,33 @@
 import createClient, { Middleware } from 'openapi-fetch';
-import { LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN } from '@/constants';
+import { freshAccessToken, recoverAccessToken } from '@/util/sso';
 import type { paths } from './types.gen';
 
-// Bearer token read from the same localStorage key the app uses elsewhere
-// (set on SSO callback by `processAuth` in Layout.tsx).
-const readToken = (): string | null => {
-  if (typeof window === 'undefined') return null;
-  return window.localStorage.getItem(LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN);
-};
+const BEARER = 'Bearer ';
+
+// A copy of each signed-in request, body included, in case it has to be sent
+// again with a new token.
+const copies = new WeakMap<Request, Request>();
 
 // Inject Authorization on every request when a token is present. Endpoints
 // whose `security` block is empty (like /health) simply ignore the header.
+// A request the server refuses (401) is sent once more with a refreshed token.
 const authMiddleware: Middleware = {
   async onRequest({ request }) {
-    const token = readToken();
-    if (token) request.headers.set('Authorization', `Bearer ${token}`);
+    if (typeof window === 'undefined') return request;
+    const token = await freshAccessToken();
+    if (!token) return request;
+    request.headers.set('Authorization', `${BEARER}${token}`);
+    copies.set(request, request.clone());
     return request;
+  },
+  async onResponse({ request, response }) {
+    const copy = copies.get(request);
+    const sent = request.headers.get('Authorization');
+    if (response.status !== 401 || !copy || !sent?.startsWith(BEARER)) return response;
+    const recovery = await recoverAccessToken(sent.slice(BEARER.length));
+    if (recovery.status !== 'token') return response;
+    copy.headers.set('Authorization', `${BEARER}${recovery.accessToken}`);
+    return fetch(copy);
   },
 };
 
