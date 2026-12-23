@@ -8,9 +8,12 @@ import { LabeledButton, Icon, SttmMark, useTheme } from '@khalisfoundation/sikhi
 import { setSidebarOpen, setSearchPanelOpen } from '@/features/actions';
 import { setSearchTabIndex, setRailSidePanel } from '@/features/search/searchSlice';
 import { clickEvent, ACTIONS } from '@/util/analytics';
+import { isDonationAppealOn } from '@/util/donation-appeal';
+import { NotificationsDropdown } from './NotificationsDropdown';
 
 // Dedicated header for shabad-viewer pages: the STTM mark (linking home) on
-// the left; Search, Khalis AI and Menu labeled buttons on the right.
+// the left; Search, Khalis AI and Menu labeled buttons on the right. While
+// the year-end appeal is on, the notifications bell joins them.
 export const ShabadHeader: React.FC = () => {
   const dispatch = useDispatch();
   const { resolvedThemeKey } = useTheme();
@@ -37,6 +40,7 @@ export const ShabadHeader: React.FC = () => {
       </div>
 
       <div className="shabad-header__right">
+        {isDonationAppealOn() && <NotificationsDropdown labeled />}
         <LabeledButton
           title="Search"
           icon={<Icon name="search" className="sui-icon--sm" />}
