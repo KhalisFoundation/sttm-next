@@ -7,6 +7,7 @@ import SearchForm, { type SearchFormRenderProps } from '@/components/Search/Sear
 import SearchBarGroup from '@/components/Search/SearchBarGroup';
 import { Shortcuts } from './Shortcuts';
 import { NewDesignBanner } from './NewDesignBanner';
+import { DonationAppeal } from './DonationAppeal';
 import { HomepageBackgroundEffect } from '@/components/HomepageBackgroundFab';
 import type { HomepageBackgroundState } from '@/features/homepageBackground/homepageBackgroundSlice';
 import { SEARCH_TYPES } from '../../constants';
@@ -284,6 +285,8 @@ const Home: React.FC<HomeProps> = ({ history }) => {
           <div className='apps-container'>
             <Shortcuts />
           </div>
+
+          <DonationAppeal />
           <HomepageBackgroundEffect />
           {/* Change-background feature hidden for now. */}
           {/* <HomepageBackgroundFab /> */}
