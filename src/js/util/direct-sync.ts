@@ -7,7 +7,8 @@
 // `directSocket` gives it one over a direct connection, so the same page
 // logic runs either way.
 
-import { connectDirect, parseDirectLink, type DirectAddress, type SyncChannel } from '@/util/local-network';
+import type { SyncChannel } from '@/util/local-network/channel';
+import { parseDirectLink, type DirectAddress } from '@/util/local-network/link';
 
 /** Stands in for the session code on a direct session. */
 export const LOCAL_SESSION = 'LOCAL';
@@ -49,5 +50,7 @@ export function directSocket(channel: SyncChannel): DirectSocket {
 export async function connectDirectFromUrl(): Promise<DirectSocket> {
   const address = directAddressFromUrl();
   if (!address) throw new Error('No local network address in the link');
+  // Loaded here, so the website's controller never downloads it.
+  const { connectDirect } = await import('@/util/local-network/browser-channel');
   return directSocket(await connectDirect(address));
 }

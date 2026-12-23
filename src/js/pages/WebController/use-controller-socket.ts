@@ -13,6 +13,7 @@ import {
 } from '@/features/controller/controllerSlice';
 import { injectSocketIoScript, loadSocketIo } from '@/util/socket-io';
 import { LOCAL_SESSION, connectDirectFromUrl, type DirectSocket } from '@/util/direct-sync';
+import { useIsDesktopPage } from '@/util/desktop-page';
 
 export interface ControllerSocket {
   emit: (event: string, payload: unknown) => void;
@@ -107,6 +108,7 @@ export function useControllerSocket({
   onDisconnect,
 }: UseControllerSocketOptions): UseControllerSocketReturn {
   const dispatch = useDispatch();
+  const isDesktopPage = useIsDesktopPage();
   const [connected, setConnected] = useState(false);
   const [namespaceString, setNamespaceString] = useState(initialNamespace);
   const [socket, setSocket] = useState<ControllerSocket | null>(null);
@@ -250,8 +252,9 @@ export function useControllerSocket({
     setRetrying(false);
     let ns: string;
     let newSocket: ControllerSocket;
-    if (code === LOCAL_SESSION) {
+    if (isDesktopPage && code === LOCAL_SESSION) {
       // Local network: straight to the desktop in the link, no sync server.
+      // Only on the page a desktop serves; the website always uses the server.
       let direct: DirectSocket;
       try {
         direct = await connectDirectFromUrl();

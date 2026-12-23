@@ -7,7 +7,7 @@ import { clickEvent, ACTIONS } from '../../util/analytics';
 import { SyncConnectLayout } from '@/components/SyncConnectLayout';
 import { SyncCodeInput } from '@/components/SyncCodeInput';
 import { isValidSyncCode } from '@/util/sync-code';
-import { LOCAL_SESSION } from '@/util/direct-sync';
+import { LOCAL_SESSION, directAddressFromUrl } from '@/util/direct-sync';
 import { useIsDesktopPage } from '@/util/desktop-page';
 
 export interface ControllerConnectFormProps {
@@ -17,8 +17,6 @@ export interface ControllerConnectFormProps {
   pinError?: boolean;
   onCodeChange: (code: string) => void;
   onSubmit: (code: string, pin: string, e?: React.FormEvent) => void;
-  /** The link points at a desktop on this network: no code to enter, just its local PIN. */
-  direct?: boolean;
 }
 
 const ControllerConnectForm: React.FC<ControllerConnectFormProps> = ({
@@ -28,14 +26,16 @@ const ControllerConnectForm: React.FC<ControllerConnectFormProps> = ({
   pinError,
   onCodeChange,
   onSubmit,
-  direct = false,
 }) => {
+  // The desktop's own pages are often opened with no internet: no link to the support site.
+  const isDesktopPage = useIsDesktopPage();
+  // On the page a desktop serves, the address carries that desktop: no code
+  // to enter, just its local PIN. The website always asks for a code.
+  const [direct] = React.useState(() => isDesktopPage && Boolean(directAddressFromUrl()));
   const [code, setCode] = React.useState(namespaceString?.replace('-', '') || '');
   const [pin, setPin] = React.useState('');
   const [step, setStep] = React.useState(direct ? 2 : 1);
   const isMobile = useIsMobile();
-  // The desktop's own pages are often opened with no internet: no link to the support site.
-  const isDesktopPage = useIsDesktopPage();
   const isCodeValid = isValidSyncCode(code);
   const isPinValid = pin.length === 4;
 

@@ -2,6 +2,7 @@ import React from 'react';
 import { render, fireEvent, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import ControllerConnectForm from '../ControllerConnectForm';
+import { DesktopPageContext } from '@/util/desktop-page';
 
 jest.mock('@khalisfoundation/sikhi-ui', () => ({
   Box: ({ children, className }: any) => (
@@ -199,13 +200,41 @@ describe('ControllerConnectForm', () => {
     expect(screen.getByTestId('otp-input').className).toMatch(/error-input/);
   });
 
-  it("opened from a desktop's QR code, asks only for the local PIN and connects to the local session", () => {
-    const onSubmit = jest.fn();
-    render(<ControllerConnectForm {...baseProps} onSubmit={onSubmit} direct />);
-    expect(screen.getByText("Enter the desktop's local PIN")).toBeInTheDocument();
-    expect(screen.queryByLabelText('Back')).not.toBeInTheDocument();
-    fireEvent.change(screen.getByTestId('otp-input'), { target: { value: '1234' } });
-    fireEvent.click(findSubmitBtn());
-    expect(onSubmit).toHaveBeenCalledWith('LOCAL', '1234', expect.anything());
+  describe("with a desktop's address after # in the link", () => {
+    const DESKTOP_ADDRESS = `#lan=192.168.1.20:4000&fp=${'AB'.repeat(32)}`;
+
+    beforeEach(() => {
+      window.location.hash = DESKTOP_ADDRESS;
+    });
+    afterEach(() => {
+      window.location.hash = '';
+    });
+
+    it('on the page the desktop serves, asks only for the local PIN and connects to the local session', () => {
+      const onSubmit = jest.fn();
+      render(
+        <DesktopPageContext.Provider value>
+          <ControllerConnectForm {...baseProps} onSubmit={onSubmit} />
+        </DesktopPageContext.Provider>,
+      );
+      expect(screen.getByText("Enter the desktop's local PIN")).toBeInTheDocument();
+      expect(screen.queryByLabelText('Back')).not.toBeInTheDocument();
+      fireEvent.change(screen.getByTestId('otp-input'), { target: { value: '1234' } });
+      fireEvent.click(findSubmitBtn());
+      expect(onSubmit).toHaveBeenCalledWith('LOCAL', '1234', expect.anything());
+    });
+
+    it('on the website, still asks for the sync code and connects through the sync server', () => {
+      const onSubmit = jest.fn();
+      render(<ControllerConnectForm {...baseProps} onSubmit={onSubmit} />);
+      expect(screen.queryByText("Enter the desktop's local PIN")).not.toBeInTheDocument();
+      expect(screen.getByTestId('otp-input')).toHaveAttribute('data-length', '6');
+      fireEvent.change(screen.getByTestId('otp-input'), { target: { value: 'ABCDEF' } });
+      fireEvent.click(findSubmitBtn());
+      expect(screen.getByText('Enter your 4 digit PIN')).toBeInTheDocument();
+      fireEvent.change(screen.getByTestId('otp-input'), { target: { value: '4321' } });
+      fireEvent.click(findSubmitBtn());
+      expect(onSubmit).toHaveBeenCalledWith('ABC-DEF', '4321', expect.anything());
+    });
   });
 });

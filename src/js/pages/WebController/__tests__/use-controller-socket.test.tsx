@@ -8,6 +8,12 @@ import controllerReducer, {
   requestControllerDisconnect,
 } from '@/features/controller/controllerSlice';
 import { useControllerSocket } from '../use-controller-socket';
+import { DesktopPageContext } from '@/util/desktop-page';
+
+const mockConnectDirect = jest.fn();
+jest.mock('@/util/local-network/browser-channel', () => ({
+  connectDirect: (...args: unknown[]) => mockConnectDirect(...args),
+}));
 
 jest.mock('@/routes', () => ({ ROUTES: { CONTROLLER: '/controller' } }));
 
@@ -52,14 +58,16 @@ const buildFakeSocket = (): FakeSocket => {
 
 const mountHook = (
   options: Parameters<typeof useControllerSocket>[0] = {},
-  preloaded?: Partial<{ isPaused: boolean; disconnectRequested: boolean }>
+  preloaded?: Partial<{ isPaused: boolean; disconnectRequested: boolean; servedByDesktop: boolean }>
 ) => {
   const store = configureStore({ reducer: { controller: controllerReducer } });
   if (preloaded?.isPaused) store.dispatch(setControllerPaused(true));
   if (preloaded?.disconnectRequested) store.dispatch(requestControllerDisconnect());
 
   const wrapper = ({ children }: { children: React.ReactNode }) => (
-    <Provider store={store}>{children}</Provider>
+    <DesktopPageContext.Provider value={Boolean(preloaded?.servedByDesktop)}>
+      <Provider store={store}>{children}</Provider>
+    </DesktopPageContext.Provider>
   );
   const out = renderHook(() => useControllerSocket(options), { wrapper });
   return { ...out, store };
@@ -594,6 +602,51 @@ describe('useControllerSocket', () => {
     expect(result.current.socket).toBeNull();
     expect(onDisconnect).toHaveBeenCalledTimes(1);
   });
+  describe("with a desktop's address after # in the link", () => {
+    const FINGERPRINT = 'AB'.repeat(32);
+
+    beforeEach(() => {
+      window.location.hash = `#lan=192.168.1.20:4000&fp=${FINGERPRINT}`;
+      mockConnectDirect.mockReset();
+      mockConnectDirect.mockResolvedValue({ send: jest.fn(), on: jest.fn(), close: jest.fn() });
+    });
+    afterEach(() => {
+      window.location.hash = '';
+    });
+
+    it('on the page the desktop serves, connects straight to that desktop without the sync server', async () => {
+      (global as any).fetch = jest.fn();
+      const { result } = mountHook({}, { servedByDesktop: true });
+      await act(async () => {
+        result.current.connect('LOCAL', '1234');
+      });
+      await waitFor(() =>
+        expect(mockConnectDirect).toHaveBeenCalledWith({
+          host: '192.168.1.20',
+          port: 4000,
+          fingerprint: FINGERPRINT,
+        })
+      );
+      expect((global as any).fetch).not.toHaveBeenCalled();
+      expect((window as any).io).not.toHaveBeenCalled();
+    });
+
+    it('on the website, never connects to it: the code goes to the sync server like any other', async () => {
+      (global as any).fetch = jest
+        .fn()
+        .mockResolvedValue({ json: () => Promise.resolve({ error: 'bad code' }) });
+      const { result } = mountHook();
+      await act(async () => {
+        result.current.connect('LOCAL', '1234');
+      });
+      await waitFor(() => expect(result.current.loading).toBe(false));
+      expect(mockConnectDirect).not.toHaveBeenCalled();
+      expect((global as any).fetch).toHaveBeenCalled();
+      expect(result.current.codeError).toBe(true);
+      expect(result.current.connected).toBe(false);
+    });
+  });
+
   it('opens no socket when the page is left while the join request is in flight', async () => {
     let answerJoin: (value: unknown) => void = () => {};
     (global as any).fetch = jest.fn().mockReturnValue(new Promise((resolve) => { answerJoin = resolve; }));
