@@ -487,6 +487,45 @@ describe('Home — voice input hidden', () => {
   });
 });
 
+// ── "by Khalis" under the wordmark ─────────────────────────────────────
+
+describe('Home — "by Khalis" under the wordmark', () => {
+  afterEach(() => {
+    jest.clearAllMocks();
+    mockCapturedProps = {};
+    mockSearchQuery = '';
+  });
+
+  it('shows "by Khalis" with the SikhiToTheMax wordmark', () => {
+    renderHome(0);
+    expect(screen.getByTestId('doodle-logo')).toBeInTheDocument();
+    expect(screen.getByText('Khalis').closest('p')).toHaveTextContent(/^by Khalis$/);
+  });
+
+  it("leaves it out on a day the doodle replaces the wordmark", async () => {
+    (global.fetch as jest.Mock).mockImplementationOnce(() =>
+      Promise.resolve({
+        json: () =>
+          Promise.resolve({
+            rows: [
+              {
+                Image: 'https://example.org/doodle.png',
+                Description: 'Gurpurab doodle',
+                Width: 300,
+                Height: 120,
+                SourceText: 'the artist',
+              },
+            ],
+          }),
+      })
+    );
+    renderHome(0);
+    expect(await screen.findByAltText('Gurpurab doodle')).toBeInTheDocument();
+    expect(screen.queryByTestId('doodle-logo')).not.toBeInTheDocument();
+    expect(screen.queryByText('Khalis')).not.toBeInTheDocument();
+  });
+});
+
 // ── Visual / Snapshot Tests ────────────────────────────────────────────
 
 describe('Home — snapshots', () => {
