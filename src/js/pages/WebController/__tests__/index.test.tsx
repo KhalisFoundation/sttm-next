@@ -313,6 +313,7 @@ const resetMockState = () => {
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 import WebControllerPage from '..';
+import { DesktopPageContext } from '@/util/desktop-page';
 
 describe('WebControllerPage', () => {
   beforeEach(() => {
@@ -477,6 +478,57 @@ describe('WebControllerPage', () => {
 
     act(() => triggers[3].click()); // history
     expect(screen.getByTestId('history-list')).toBeInTheDocument();
+  });
+
+  // The page the desktop app serves has no sign-in and may have no internet.
+  describe('on the page the desktop serves', () => {
+    const DesktopServed = () => (
+      <DesktopPageContext.Provider value={true}>
+        <WebControllerPage />
+      </DesktopPageContext.Provider>
+    );
+    const tabNames = () => screen.getAllByTestId('tab').map((tab) => tab.textContent);
+
+    it('wide screen: has no My Pothis tab, and History follows Ceremonies', () => {
+      mockSocketState.connected = true;
+      mockSocketState.socket = { emit: jest.fn() };
+      renderWithStore(DesktopServed);
+
+      expect(tabNames()).toEqual(expect.arrayContaining(['Banis', 'Ceremonies', 'History']));
+      expect(tabNames()).not.toContain('My Pothis');
+      expect(screen.queryByTestId('pothi-list')).not.toBeInTheDocument();
+      const historyTab = screen.getAllByTestId('tab').find((t) => t.textContent === 'History')!;
+      expect(historyTab).toHaveAttribute('data-tab-index', '2');
+    });
+
+    it.each([
+      ['tablet', false],
+      ['phone', true],
+    ])('%s: has no My Pothis, and the third bottom tab opens History', (_name, isPhone) => {
+      mockUseIsDesktop.mockReturnValue(false);
+      mockUseIsMobile.mockReturnValue(isPhone);
+      mockSocketState.connected = true;
+      mockSocketState.socket = { emit: jest.fn() };
+      renderWithStore(DesktopServed);
+
+      act(() => {
+        screen.getByTestId('tabs-trigger-controller-mobile-layout__tabs-1').click();
+      });
+      expect(tabNames()).not.toContain('My Pothis');
+
+      const bottomTab = (i: number) =>
+        screen.getByTestId(
+          `tabs-trigger-controller-banis-tabs controller-mobile-layout__bottom-tabs-${i}`
+        );
+      act(() => bottomTab(0).click()); // banis, with no My Pothis tab beside it
+      expect(screen.getByTestId('bani-list')).toBeInTheDocument();
+      expect(screen.queryByTestId('pothi-list')).not.toBeInTheDocument();
+      expect(tabNames()).not.toContain('My Pothis');
+      act(() => screen.getByTestId('drawer-close').click());
+
+      act(() => bottomTab(2).click());
+      expect(screen.getByTestId('history-list')).toBeInTheDocument();
+    });
   });
 
   it('phone: My Pothis moves into the Banis drawer and the bottom bar has 3 tabs', () => {

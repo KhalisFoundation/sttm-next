@@ -7,6 +7,8 @@ import { clickEvent, ACTIONS } from '../../util/analytics';
 import { SyncConnectLayout } from '@/components/SyncConnectLayout';
 import { SyncCodeInput } from '@/components/SyncCodeInput';
 import { isValidSyncCode } from '@/util/sync-code';
+import { LOCAL_SESSION, directAddressFromUrl } from '@/util/direct-sync';
+import { useIsDesktopPage } from '@/util/desktop-page';
 
 export interface ControllerConnectFormProps {
   namespaceString: string;
@@ -25,9 +27,14 @@ const ControllerConnectForm: React.FC<ControllerConnectFormProps> = ({
   onCodeChange,
   onSubmit,
 }) => {
+  // The desktop's own pages are often opened with no internet: no link to the support site.
+  const isDesktopPage = useIsDesktopPage();
+  // On the page a desktop serves, the address carries that desktop: no code
+  // to enter, just its local PIN. The website always asks for a code.
+  const [direct] = React.useState(() => isDesktopPage && Boolean(directAddressFromUrl()));
   const [code, setCode] = React.useState(namespaceString?.replace('-', '') || '');
   const [pin, setPin] = React.useState('');
-  const [step, setStep] = React.useState(1);
+  const [step, setStep] = React.useState(direct ? 2 : 1);
   const isMobile = useIsMobile();
   const isCodeValid = isValidSyncCode(code);
   const isPinValid = pin.length === 4;
@@ -47,6 +54,11 @@ const ControllerConnectForm: React.FC<ControllerConnectFormProps> = ({
       return;
     }
     if (!isPinValid) return;
+    if (direct) {
+      clickEvent({ action: ACTIONS.CONTROLLER_CONNECT_ATTEMPT, label: LOCAL_SESSION });
+      onSubmit(LOCAL_SESSION, pin, e);
+      return;
+    }
     const formattedCode = `${code.slice(0, 3)}-${code.slice(3)}`;
     clickEvent({ action: ACTIONS.CONTROLLER_CONNECT_ATTEMPT, label: formattedCode });
     onSubmit(formattedCode, pin, e);
@@ -56,12 +68,12 @@ const ControllerConnectForm: React.FC<ControllerConnectFormProps> = ({
     <SyncConnectLayout
       activeTab="controller"
       title={TEXTS.CONTROLLER_TITLE}
-      subtitle={step === 2 ? '- Remotely control' : TEXTS.CONTROLLER_SUBTITLE}
+      subtitle={direct && step === 2 ? '- On this network' : step === 2 ? '- Remotely control' : TEXTS.CONTROLLER_SUBTITLE}
       description={TEXTS.CONTROLLER_DESC}
     >
       <form className="sync-form" onSubmit={handleSubmit}>
         <Box variant="warm" className="sync-form__otp-box">
-          {step === 2 && (
+          {step === 2 && !direct && (
             <PrimaryButton
               type="button"
               variant="plain"
@@ -90,7 +102,7 @@ const ControllerConnectForm: React.FC<ControllerConnectFormProps> = ({
             />
           ) : (
             <>
-              <p className="sync-form__otp-label">Enter your 4 digit PIN</p>
+              <p className="sync-form__otp-label">{direct ? "Enter the desktop's local PIN" : 'Enter your 4 digit PIN'}</p>
               <OtpInput
                 key="controller-pin"
                 length={4}
@@ -129,7 +141,7 @@ const ControllerConnectForm: React.FC<ControllerConnectFormProps> = ({
           {step === 1 ? 'Next' : 'Connect'}
         </PrimaryButton>
       </form>
-      <PrimaryButton
+      {!isDesktopPage && <PrimaryButton
         variant="link"
         className="sync-form__instructions-link"
         onClick={() => {
@@ -138,7 +150,7 @@ const ControllerConnectForm: React.FC<ControllerConnectFormProps> = ({
         }}
       >
         Click here to read step by step Instructions
-      </PrimaryButton>
+      </PrimaryButton>}
       <p className="sync-form__long-description">
         Control SikhiToTheMax on your computer using your mobile device. Sit anywhere in the Darbar Hall with the sangat or Keertani while still being able to control SikhiToTheMax. Bani Controller adds more flexibility and mobility to project Gurbani on to the big screen.
       </p>

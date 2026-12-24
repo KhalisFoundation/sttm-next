@@ -22,6 +22,7 @@ import {
   multiviewFormattedShabad,
 } from '@/util';
 import { TEXTS } from '@/constants';
+import { useIsDesktopPage } from '@/util/desktop-page';
 
 type IconName = React.ComponentProps<typeof Icon>['name'];
 
@@ -36,6 +37,7 @@ interface ShabadActionsProps {
 // single 3-dot overflow menu covering everything (mobile).
 export const ShabadActions: React.FC<ShabadActionsProps> = ({ mode = 'icons', className }) => {
   const dispatch = useDispatch();
+  const isDesktopPage = useIsDesktopPage();
   const { shabadData, handleCopyAll, isDeepDivePicking, setDeepDivePicking } = useShabadContext();
 
   const pathname = usePathname();
@@ -195,6 +197,10 @@ export const ShabadActions: React.FC<ShabadActionsProps> = ({ mode = 'icons', cl
     ...explainActions,
     deepDiveAction,
   ];
+
+  // Favourites, share, Pothi, Multi View, Explain…: the desktop app's pages
+  // (see DesktopPage.tsx) have no sign-in, internet or site pages for them.
+  if (isDesktopPage) return null;
 
   if (mode === 'menu') {
     return (

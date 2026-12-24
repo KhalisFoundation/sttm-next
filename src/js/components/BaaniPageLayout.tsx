@@ -17,6 +17,7 @@ import ProgressBar from '@/components/ProgressBar';
 import AutoScrollControl from '@/components/AutoScrollControl';
 import { ShabadProvider, useImmersiveReading } from '@/hooks';
 import { setSearchPanelOpen, setMultiViewPanel } from '@/features/actions';
+import { useIsDesktopPage } from '@/util/desktop-page';
 import { setSearchTabIndex, setRailSidePanel, setKhalisAiLayout, RailSidePanel, KhalisAiLayout } from '@/features/search/searchSlice';
 import { SEARCH_TYPES } from '@/constants';
 import { ROUTES } from '@/routes';
@@ -65,6 +66,8 @@ const BaaniPageLayout: React.FC<BaaniPageLayoutProps> = ({
   const isMobile = useIsMobile();
   const isSearchPanelOpen = useSelector((state: { isSearchPanelOpen: boolean }) => state.isSearchPanelOpen);
   const searchTabIndex = useAppSelector((state) => state.search?.searchTabIndex ?? 0);
+  // The desktop app's pages have no search, Khalis AI, Gutka or Index.
+  const isDesktopPage = useIsDesktopPage();
   const railSidePanel = useAppSelector((state) => state.search?.railSidePanel ?? null) as RailSidePanel;
   const khalisAiLayout = useAppSelector((state) => state.search?.khalisAiLayout ?? 'full') as KhalisAiLayout;
   const autoScrollMode = useAppSelector((state) => state.autoScrollMode);
@@ -267,7 +270,7 @@ const BaaniPageLayout: React.FC<BaaniPageLayoutProps> = ({
           isKhalisAiFullWidth && 'shabad-page-layout--ai-full',
         )}
       >
-        {!isMobile && (
+        {!isMobile && !isDesktopPage && (
           <SideNav
             className="shabad-rail"
             items={railItems}
@@ -275,6 +278,8 @@ const BaaniPageLayout: React.FC<BaaniPageLayoutProps> = ({
             onSelect={handleRailSelect}
           />
         )}
+        {!isDesktopPage && (
+        <>
         <SearchSidePanel defaultQuery={defaultQuery} />
         {/* Always mounted so they can slide open (width animation), matching
             the Search / Khalis-AI panel. The close button sits outside
@@ -327,6 +332,8 @@ const BaaniPageLayout: React.FC<BaaniPageLayoutProps> = ({
             </div>
           </div>
         </div>
+        </>
+        )}
         <div className={cn('shabad-page-content', `shabad-page-content--${shabadWidth}`)}>
           <ShabadSettings />
           {showMeta && <ShabadMeta />}

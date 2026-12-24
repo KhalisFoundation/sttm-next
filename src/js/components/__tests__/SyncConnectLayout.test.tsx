@@ -20,6 +20,7 @@ jest.mock('@/routes', () => ({
 }));
 
 import { SyncConnectLayout } from '../SyncConnectLayout';
+import { DesktopPageContext } from '@/util/desktop-page';
 
 describe('SyncConnectLayout', () => {
   it('renders title and description', () => {
@@ -78,5 +79,17 @@ describe('SyncConnectLayout', () => {
       </SyncConnectLayout>
     );
     expect(screen.getByTestId('child')).toBeInTheDocument();
+  });
+
+  it('has no tabs on the page the desktop serves, which is only the Bani Controller', () => {
+    render(
+      <DesktopPageContext.Provider value>
+        <SyncConnectLayout activeTab="controller" title="T" description="D">
+          <div />
+        </SyncConnectLayout>
+      </DesktopPageContext.Provider>
+    );
+    expect(screen.queryByText('Sangat Sync')).not.toBeInTheDocument();
+    expect(screen.queryByText('Bani Controller')).not.toBeInTheDocument();
   });
 });
