@@ -1,390 +1,54 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
-import { askTurn, regenerateTurn, resetKhalisAiSession, sendTurnFeedback, TurnEvent, TurnStage, KhalisAiQuotaError, type QuotaInfo, type SupportResources, type TurnFeedback } from '@/util/khalis-ai-api';
-import { banidbVerseIdFromEvidenceId, toBanidbShabadId, toKhalisShabadId } from '@/util/khalis-ai-ids';
+import { resetKhalisAiSession, sendTurnFeedback, type TurnFeedback } from '@/util/khalis-ai-api';
+import { toKhalisShabadId } from '@/util/khalis-ai-ids';
 import { hasSessionToken } from '@/util/auth';
 import {
   fetchShabadExplanation,
   ShabadNotFoundError,
-  toShabadExplanation,
-  type ShabadExplanation,
 } from '@/util/explain-api';
 import { cacheExplanation } from '@/util/explain-cache';
-import { findShabads, type FoundShabad } from '@/util/find-api';
+import { findShabads } from '@/util/find-api';
 import { routeMessage } from '@/util/route-api';
 import type { ExplainableShabad } from '@/util/shabad/explainable-shabad';
+import { INITIAL, type ConversationTurn } from '@/util/khalis-ai-turn-types';
+import { runKhalisAiTurn, runKhalisAiRegeneration } from '@/util/khalis-ai-turn-stream';
 import {
-  appendThinkingStep,
-  closeLastThinkingStep,
-  type ThinkingStep,
-} from '@/util/ai-thinking';
+  FIND_NO_MATCH_MESSAGE,
+  INVALID_EXPLAIN_COMMAND,
+  INVALID_FIND_COMMAND,
+  LOGIN_REQUIRED,
+  LOGIN_REQUIRED_MESSAGE,
+  NO_OPEN_SHABAD_MESSAGE,
+  SHABAD_NOT_FOUND,
+  explainCommand,
+  parseExplainCommand,
+  parseFindCommand,
+} from '@/util/khalis-ai-commands';
+import {
+  CONVERSATION_AUTH_KEY,
+  currentAuthStamp,
+  isTerminalStatus,
+  loadStoredTurns,
+  persistTurns,
+} from '@/util/khalis-ai-thread-storage';
 
-export type KhalisAiStatus =
-  | 'idle'
-  | 'loading'
-  | 'answered'
-  | 'no_match'
-  | 'refused'
-  | 'error'
-  // The daily question limit was hit (server-side, HTTP 429). `quota` carries the
-  // limit + reset time for the UI. Not persisted (see isTerminalStatus).
-  | 'rate_limited';
-
-export interface KhalisAiTurnState {
-  status: KhalisAiStatus;
-  // Current progress stage while loading (searching / generating / …).
-  stage: TurnStage | null;
-  // The grounded answer text (the "rephrasing"), when answered.
-  answer: string | null;
-  // banidb ShabadID of the selected (primary) shabad.
-  selectedShabadId: string | null;
-  // banidb ShabadIDs of the related shabads (excludes the selected one).
-  relatedShabadIds: string[];
-  // The backend's message on a source_only / no_match / refusal / error
-  // outcome. Shown as-is for the first two; for a refusal or error the reader
-  // sees copy chosen by `code` instead (see util/ai-turn-notice).
-  message: string | null;
-  // Why the turn ended without an answer: the backend's code on a refusal or
-  // error terminal. Absent when the turn answered, and for a failure that
-  // never reached the backend (network, parsing) — which is how the UI tells
-  // an outage apart from a request that did not get through.
-  code?: string | null;
-  // On an error terminal: whether the backend expects asking again to work.
-  retryable?: boolean;
-  // Crisis support the safety check attached to this turn, from the
-  // 'support_resources' event. The turn still answers; this sits above it.
-  // Kept once the turn settles, and persisted with it.
-  supportResources?: SupportResources | null;
-  // banidb verseIds of every verse the backend highlighted for the answer
-  // (answerVerses, in source order). The answer card marks all of them.
-  groundedVerseIds: number[];
-  // The first of those — the single verse the full-screen reading pane
-  // highlights and the Ang heading cites; null when none was supplied.
-  groundedVerseId: number | null;
-  // Backend turn identity + version — needed to regenerate this turn grounded in
-  // a different shabad (optimistic concurrency uses the version).
-  turnId: string | null;
-  turnVersion: number | null;
-  // The backend's audit trace for this answer, from the answer_complete
-  // terminal — what feedback on the answer is addressed to. Null until then,
-  // and for a turn that did not answer.
-  auditTraceId: string | null;
-  // The reader's vote on this answer as last sent to the backend, kept with
-  // the turn so it shows after a reload. Null until they vote.
-  feedback: TurnFeedback | null;
-  // The banidb VerseID to highlight for each related (candidate) ShabadID — from
-  // the sources event's per-candidate matchedPassagePreview. Lets a related-shabad card
-  // show the verse the AI actually matched instead of the shabad's first line.
-  relatedVerseIds?: Record<string, string>;
-  // Daily-limit snapshot from the server (x-quota-* headers): set on every turn
-  // when present, and carries the limit/reset when status is 'rate_limited'.
-  quota?: QuotaInfo | null;
-  // Set only on a `/explain <shabadId>` turn: the structured explanation from the
-  // explain endpoint, rendered in place of the usual grounded answer.
-  explanation?: ShabadExplanation | null;
-  // Set only on a `/find <description>` turn: the Shabads the description
-  // matched, best first. The first is also the turn's selectedShabadId.
-  foundShabads?: FoundShabad[] | null;
-  // Set on a find turn that asked about the Shabad ("what raag is … in"): a
-  // short sentence answering it, shown above the Shabads.
-  findAnswer?: string | null;
-  // Set when a plain message was routed to /find because it reads as a search
-  // for a Shabad or Bani rather than a question. The reader can still ask for
-  // an answer instead.
-  routedToFind?: boolean;
-  // Append-only record of the passes this turn took, built from the progress
-  // events' `detail`. Kept after the turn settles so the answer can be read
-  // back against how it was reached. Empty for an explain turn, which answers
-  // from its own endpoint and streams no progress.
-  thinking: ThinkingStep[];
-}
-
-const INITIAL: KhalisAiTurnState = {
-  status: 'idle',
-  stage: null,
-  answer: null,
-  selectedShabadId: null,
-  relatedShabadIds: [],
-  message: null,
-  groundedVerseIds: [],
-  groundedVerseId: null,
-  turnId: null,
-  turnVersion: null,
-  auditTraceId: null,
-  feedback: null,
-  thinking: [],
-};
-
-// An answer verse as it arrives on the terminal event: the backend-selected
-// line(s) the answer is grounded in, whose evidenceId carries the banidb VerseID.
-interface AnswerVerse {
-  evidenceId?: string;
-}
-
-// The banidb verseIds of the verses the AI highlighted, from the backend's
-// answerVerses (evidence ids of the form `…:verse:<banidbVerseID>`), in the
-// order given. Empty when none carry a verse id (e.g. an older backend that
-// does not emit answerVerses).
-function answerVerseIds(answerVerses: AnswerVerse[] | undefined): number[] {
-  if (!Array.isArray(answerVerses)) return [];
-  const ids: number[] = [];
-  for (const verse of answerVerses) {
-    const id = verse.evidenceId
-      ? banidbVerseIdFromEvidenceId(verse.evidenceId)
-      : null;
-    if (id !== null) ids.push(Number(id));
-  }
-  return ids;
-}
-
-// Translate one streamed Turn event into a state patch. Shared by the initial
-// ask (runKhalisAiTurn) and by regeneration (runKhalisAiRegeneration) — both
-// stream the same event shapes (progress → sources → terminal).
-function applyTurnEvent(
-  event: TurnEvent,
-  emit: (patch: Partial<KhalisAiTurnState>) => void,
-  getState: () => KhalisAiTurnState,
-): void {
-  if (event.type === 'progress') {
-    emit({
-      stage: event.data.stage as TurnStage,
-      thinking: appendThinkingStep(getState().thinking, event),
-    });
-    return;
-  }
-  if (event.type === 'sources') {
-    const selected = toBanidbShabadId(event.data.selectedShabadId);
-    const candidates = event.data.candidates as Array<{
-      shabadId: string;
-      matchedPassagePreview?: { verseEvidenceIds?: string[] };
-    }>;
-    // One pass over the candidates builds both the related ShabadID list and the
-    // ShabadID → matched-VerseID map (from the first verse of each candidate's
-    // matchedPassagePreview — the verses the reranker named) that lets a
-    // related card show the verse the AI matched instead of the shabad's first
-    // line.
-    const related: string[] = [];
-    const relatedVerseIds: Record<string, string> = {};
-    for (const candidate of candidates) {
-      const shabadId = toBanidbShabadId(candidate.shabadId);
-      if (shabadId === null) continue;
-      if (shabadId !== selected) related.push(shabadId);
-      const evidenceId = candidate.matchedPassagePreview?.verseEvidenceIds?.[0];
-      const verseId = evidenceId ? banidbVerseIdFromEvidenceId(evidenceId) : null;
-      if (verseId !== null) relatedVerseIds[shabadId] = verseId;
-    }
-    emit({
-      selectedShabadId: selected ?? getState().selectedShabadId,
-      relatedShabadIds: related,
-      relatedVerseIds,
-      thinking: closeLastThinkingStep(getState().thinking, event.emittedAt),
-    });
-    return;
-  }
-  if (event.type === 'support_resources') {
-    emit({ supportResources: event.data as SupportResources });
-    return;
-  }
-  if (event.type === 'terminal') {
-    // Capture the backend turn identity/version (present on every terminal
-    // outcome) so this turn can later be regenerated.
-    emit({
-      turnId: event.data.turnId ?? getState().turnId,
-      turnVersion: event.data.turnVersion ?? getState().turnVersion,
-      thinking: closeLastThinkingStep(getState().thinking, event.emittedAt),
-    });
-    const { outcome } = event.data;
-    if (outcome === 'answer_complete') {
-      emit({
-        status: 'answered',
-        stage: null,
-        answer: event.data.answer?.text ?? null,
-        auditTraceId: event.data.auditTraceId ?? null,
-        // A new answer (a regeneration) is unrated.
-        feedback: null,
-        selectedShabadId:
-          toBanidbShabadId(event.data.selectedShabad.shabadId) ??
-          getState().selectedShabadId,
-        groundedVerseIds: answerVerseIds(
-          event.data.answerVerses as AnswerVerse[] | undefined,
-        ),
-        groundedVerseId:
-          answerVerseIds(event.data.answerVerses as AnswerVerse[] | undefined)[0] ?? null,
-      });
-    } else if (outcome === 'source_only') {
-      emit({
-        status: 'answered',
-        stage: null,
-        selectedShabadId:
-          toBanidbShabadId(event.data.selectedShabadId) ??
-          getState().selectedShabadId,
-        message: event.data.message ?? null,
-      });
-    } else if (outcome === 'no_match') {
-      emit({ status: 'no_match', stage: null, message: event.data.message ?? null });
-    } else if (outcome === 'refusal') {
-      emit({
-        status: 'refused',
-        stage: null,
-        code: event.data.code ?? null,
-        message: event.data.message ?? null,
-      });
-    } else {
-      emit({
-        status: 'error',
-        stage: null,
-        code: event.data.code ?? null,
-        retryable: event.data.retryable === true,
-        message: event.data.message ?? null,
-      });
-    }
-  }
-}
-
-// Runs a single Khalis AI turn and pushes live state to `onUpdate` as SSE events
-// arrive (progress stage → sources → terminal), with ids mapped to banidb
-// ShabadIDs. Resolves when the stream closes. Never throws — a failure/abort
-// surfaces as a terminal 'error' state (aborts stay silent).
-async function runKhalisAiTurn(
-  question: string,
-  onUpdate: (state: KhalisAiTurnState) => void,
-  signal?: AbortSignal,
-): Promise<void> {
-  let state: KhalisAiTurnState = { ...INITIAL, status: 'loading' };
-  const emit = (patch: Partial<KhalisAiTurnState>) => {
-    state = { ...state, ...patch };
-    onUpdate(state);
-  };
-  emit({}); // announce the initial loading state
-
-  try {
-    await askTurn(
-      question,
-      (event: TurnEvent) => applyTurnEvent(event, emit, () => state),
-      signal,
-      (quota: QuotaInfo) => emit({ quota }),
-    );
-  } catch (err) {
-    if (signal?.aborted) return;
-    if (err instanceof KhalisAiQuotaError) {
-      emit({ status: 'rate_limited', stage: null, quota: err.quota });
-    } else {
-      emit({ status: 'error', stage: null });
-    }
-  }
-}
-
-// Regenerates an existing backend turn grounded in `selectedShabadId` (a Khalis
-// `sttm:shabad:<N>` id), streaming live state to `onUpdate` exactly like a fresh
-// turn. Keeps the backend turnId; the version bumps. Never throws — a failure
-// surfaces as 'error' (aborts stay silent).
-async function runKhalisAiRegeneration(
-  turnId: string,
-  expectedTurnVersion: number,
-  selectedShabadId: string,
-  onUpdate: (state: KhalisAiTurnState) => void,
-  signal?: AbortSignal,
-): Promise<void> {
-  let state: KhalisAiTurnState = {
-    ...INITIAL,
-    status: 'loading',
-    turnId,
-    turnVersion: expectedTurnVersion,
-  };
-  const emit = (patch: Partial<KhalisAiTurnState>) => {
-    state = { ...state, ...patch };
-    onUpdate(state);
-  };
-  emit({}); // announce the initial loading state
-
-  try {
-    await regenerateTurn(
-      turnId,
-      expectedTurnVersion,
-      selectedShabadId,
-      (event: TurnEvent) => applyTurnEvent(event, emit, () => state),
-      signal,
-    );
-  } catch {
-    if (!signal?.aborted) emit({ status: 'error', stage: null });
-  }
-}
-
-// One question + its live turn state, as one entry in the conversation thread.
-export interface ConversationTurn extends KhalisAiTurnState {
-  id: string;
-  question: string;
-  // Set on an explain turn for the shabad open on the page: the verse (Gurmukhi
-  // unicode) its message shows in place of the numeric id. `question` keeps the
-  // id, which is what isExplainTurn and the article link read.
-  explainVerse?: string | null;
-}
-
-/** The message shown for an explain turn — a slash command, so the thread reads
- *  as though the user typed it. */
-export const explainCommand = (shabadId: number | string) => `/explain ${shabadId}`;
-
-/** Whether a turn is an explain command rather than a grounded question. An
- *  explain turn talks about the shabad already on the page, so nothing that
- *  follows the newest turn's answer (the reading pane, the URL) should move
- *  for it. */
-export const isExplainTurn = (turn: Pick<ConversationTurn, 'question'>) =>
-  turn.question.startsWith('/explain ');
-
-// "/explain 23" typed into the composer. Anything after the command is taken
-// as the id, so "/explain abc" is an invalid command rather than a question
-// for the chat backend to refuse. A bare "/explain" means the shabad open on
-// the page.
-const EXPLAIN_COMMAND = /^\/explain(?:\s+(.*))?$/iu;
-
-export type ExplainCommand = { shabadId: number } | { current: true } | { invalid: true };
-
-/** Reads an explain command out of a typed question; null when it is not one. */
-export function parseExplainCommand(question: string): ExplainCommand | null {
-  const match = EXPLAIN_COMMAND.exec(question.trim());
-  if (!match) return null;
-  const arg = match[1]?.trim() ?? '';
-  if (!arg) return { current: true };
-  return /^\d+$/u.test(arg) ? { shabadId: Number(arg) } : { invalid: true };
-}
-
-/** Whether a turn is a find command. Like an explain turn it is answered by
- *  its own endpoint, not the chat backend. */
-export const isFindTurn = (turn: Pick<ConversationTurn, 'question' | 'routedToFind'>) =>
-  turn.routedToFind === true || /^\/find(?:\s|$)/iu.test(turn.question);
-
-// "/find tu thakur tum peh ardas" typed into the composer. Everything after
-// the command is the reader's description of the Shabad.
-const FIND_COMMAND = /^\/find(?:\s+([\s\S]*))?$/iu;
-
-export type FindCommand = { query: string } | { invalid: true };
-
-/** Reads a find command out of a typed question; null when it is not one. */
-export function parseFindCommand(question: string): FindCommand | null {
-  const match = FIND_COMMAND.exec(question.trim());
-  if (!match) return null;
-  const query = match[1]?.trim() ?? '';
-  return query ? { query } : { invalid: true };
-}
-
-// Client-side reasons an explain command ends without an explanation. Not
-// backend codes: the copy is composed here (it names the id) and shown as-is
-// by util/ai-turn-notice.
-export const SHABAD_NOT_FOUND = 'SHABAD_NOT_FOUND';
-export const INVALID_EXPLAIN_COMMAND = 'INVALID_EXPLAIN_COMMAND';
-export const LOGIN_REQUIRED = 'LOGIN_REQUIRED';
-export const INVALID_FIND_COMMAND = 'INVALID_FIND_COMMAND';
-
-/** Shown for a bare `/explain` when no single shabad is open to explain. */
-export const NO_OPEN_SHABAD_MESSAGE =
-  'Open a shabad to explain it, or type /explain followed by a shabad ID — for example, /explain 23.';
-
-/** What a signed-out reader is told when they try to explain a shabad. */
-const LOGIN_REQUIRED_MESSAGE =
-  'Sign in to use Explain this Shabad. It is only available to signed-in users.';
-
-/** Shown when a find matched nothing. */
-export const FIND_NO_MATCH_MESSAGE =
-  'No shabad matched that description. Try other words you remember, or add the raag, writer or Ang.';
+// What callers used to import from here, now kept in util/khalis-ai-*.
+export type { KhalisAiStatus, KhalisAiTurnState, ConversationTurn } from '@/util/khalis-ai-turn-types';
+export {
+  FIND_NO_MATCH_MESSAGE,
+  INVALID_EXPLAIN_COMMAND,
+  INVALID_FIND_COMMAND,
+  LOGIN_REQUIRED,
+  NO_OPEN_SHABAD_MESSAGE,
+  SHABAD_NOT_FOUND,
+  explainCommand,
+  isExplainTurn,
+  isFindTurn,
+  parseExplainCommand,
+  parseFindCommand,
+  type ExplainCommand,
+  type FindCommand,
+} from '@/util/khalis-ai-commands';
 
 export interface KhalisAiConversation {
   turns: ConversationTurn[];
@@ -423,79 +87,6 @@ function conversationTurnId(): string {
   return typeof crypto !== 'undefined' && crypto.randomUUID
     ? crypto.randomUUID()
     : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
-}
-
-const CONVERSATION_STORAGE_KEY = 'khalis-ai:conversation';
-// The login state ('in'/'out') the persisted thread belongs to. An anonymous
-// visitor's thread and a logged-in user's thread must never mix, so on hydration
-// a stored thread whose stamp no longer matches the current login is cleared
-// instead of restored (see loadStoredTurns' caller). Both login and logout
-// redirect through SSO (a full reload), so this hydration-time check is what
-// catches them.
-const CONVERSATION_AUTH_KEY = 'khalis-ai:conversation-auth';
-
-// Synchronous snapshot of whether this page load is authenticated — the same
-// signal useGetUser keys on (a token in localStorage, or the ?token= the SSO
-// callback carries before Layout persists it). Deliberately NOT derived from
-// the resolved `user`, so it's stable from first paint and unaffected by the
-// async /user fetch.
-function currentAuthStamp(): 'in' | 'out' {
-  return hasSessionToken() ? 'in' : 'out';
-}
-
-// A turn is worth persisting only once it reaches a terminal state — a
-// half-streamed 'loading' turn would show a stuck typing bubble on reload, and
-// 'rate_limited' is a transient server notice, not a saved answer.
-function isTerminalStatus(status: KhalisAiStatus): boolean {
-  return (
-    status === 'answered' ||
-    status === 'no_match' ||
-    status === 'refused' ||
-    status === 'error'
-  );
-}
-
-function loadStoredTurns(): ConversationTurn[] {
-  try {
-    if (typeof window === 'undefined') return [];
-    const raw = window.localStorage.getItem(CONVERSATION_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw) as ConversationTurn[];
-    if (!Array.isArray(parsed)) return [];
-    // Keep only turns that reached a terminal state before the page unloaded —
-    // a half-streamed 'loading' turn would show a stuck typing bubble on reload.
-    // Normalize the array/map fields a thread stored before they existed won't
-    // have: the UI reads them directly (e.g. groundedVerseIds.map,
-    // relatedShabadIds.filter), so a missing field would crash the answer card.
-    return parsed
-      .filter((t) => t && typeof t.id === 'string' && isTerminalStatus(t.status))
-      .map((t) => ({
-        ...t,
-        thinking: Array.isArray(t.thinking) ? t.thinking : [],
-        groundedVerseIds: Array.isArray(t.groundedVerseIds) ? t.groundedVerseIds : [],
-        relatedShabadIds: Array.isArray(t.relatedShabadIds) ? t.relatedShabadIds : [],
-        relatedVerseIds: t.relatedVerseIds ?? {},
-        ...(t.explanation ? { explanation: toShabadExplanation(t.explanation) } : {}),
-      }))
-      // An explanation saved under the old schema (summary / verses /
-      // key_takeaways) normalises to nothing the preview can show, so that
-      // turn is dropped rather than restored.
-      .filter((t) => !t.explanation || t.explanation.teaching || t.explanation.passages.length);
-  } catch {
-    return [];
-  }
-}
-
-function persistTurns(turns: ConversationTurn[]): void {
-  try {
-    if (typeof window === 'undefined') return;
-    window.localStorage.setItem(CONVERSATION_STORAGE_KEY, JSON.stringify(turns));
-    // Stamp the login state this thread belongs to so the next load can tell a
-    // reload apart from a login/logout (both of which reload the page).
-    window.localStorage.setItem(CONVERSATION_AUTH_KEY, currentAuthStamp());
-  } catch {
-    // Ignore storage failures (private mode / quota).
-  }
 }
 
 // Manages a Khalis AI chat as a growing thread of turns. `ask` appends a
