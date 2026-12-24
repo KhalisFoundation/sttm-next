@@ -3,7 +3,7 @@
 import React from 'react';
 import { useParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
-import NotFound from '../../not-found';
+import NotFound from '../../../not-found';
 
 const NextExplain = dynamic(() => import('@/pages/Explain/NextExplain'), {
   ssr: false,
