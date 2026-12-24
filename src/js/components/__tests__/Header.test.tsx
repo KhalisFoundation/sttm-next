@@ -54,6 +54,13 @@ jest.mock('@/util/notifications-api', () => ({
   markNotificationsRead: jest.fn().mockResolvedValue({ notifications: [], unreadCount: 0 }),
 }));
 
+// The year-end appeal is off unless a test turns it on, so the tests below do
+// not depend on today's date.
+jest.mock('@/util/donation-appeal', () => ({
+  DONATE_URL: 'https://dvn.org/onlinesangat',
+  isDonationAppealOn: jest.fn(() => false),
+}));
+
 jest.mock('next/link', () => {
   const MockLink = ({ children, href, ...rest }: any) => (
     <a href={href} {...rest}>{children}</a>
@@ -139,13 +146,22 @@ jest.mock('../Search/TabbedSearch', () => {
 // ── Helpers ────────────────────────────────────────────────────────────
 
 import { Header } from '../Header';
+import { isDonationAppealOn } from '@/util/donation-appeal';
 
 const mockStore = configureStore([]);
 
-const renderHeader = (props: any = {}, userState: any = undefined) => {
+const renderHeader = (
+  props: any = {},
+  userState: any = undefined,
+  { withToken = true }: { withToken?: boolean } = {},
+) => {
   mockUseGetUser.mockReturnValue({ user: userState, isLoading: false });
   // The notifications query only runs with a session token present.
-  window.localStorage.setItem('__khalis_auth_token__', 'test-token');
+  if (withToken) {
+    window.localStorage.setItem('__khalis_auth_token__', 'test-token');
+  } else {
+    window.localStorage.removeItem('__khalis_auth_token__');
+  }
   const store = mockStore({ isSidebarOpen: false, isSearchPanelOpen: false });
   store.dispatch = jest.fn(store.dispatch);
   const queryClient = new QueryClient({
@@ -202,6 +218,27 @@ describe('Header — unit tests', () => {
 
     // Driven by the server unread count once the notifications query resolves.
     expect(await screen.findByTestId('indicator-red')).toBeInTheDocument();
+  });
+});
+
+describe('Header — year-end appeal in the notifications', () => {
+  const mockAppealOn = isDonationAppealOn as jest.Mock;
+
+  beforeEach(() => {
+    mockAppealOn.mockReturnValue(true);
+  });
+
+  afterEach(() => {
+    mockAppealOn.mockReturnValue(false);
+    jest.clearAllMocks();
+  });
+
+  it('logged out: the bell shows beside Sign In, with a red dot', () => {
+    renderHeader({}, undefined, { withToken: false });
+
+    expect(screen.getByText('Sign In')).toBeInTheDocument();
+    expect(screen.getByLabelText('Notifications')).toBeInTheDocument();
+    expect(screen.getByTestId('indicator-red')).toBeInTheDocument();
   });
 });
 
