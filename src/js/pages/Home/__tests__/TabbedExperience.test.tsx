@@ -508,6 +508,15 @@ describe('Home — "by Khalis" under the wordmark', () => {
     expect(screen.getByText('Khalis').closest('p')).toHaveTextContent(/^by Khalis$/);
   });
 
+  it('shows the Khalis logo between "by" and "Khalis"', () => {
+    renderHome(0);
+    const logo = screen.getByText('Khalis').closest('p')?.querySelector('img');
+    expect(logo).toHaveAttribute('src', '/assets/images/khalis-mark.png');
+    // Decorative: the word "Khalis" next to it already names it.
+    expect(logo).toHaveAttribute('alt', '');
+    expect(logo?.nextElementSibling).toHaveTextContent('Khalis');
+  });
+
   it("leaves it out on a day the doodle replaces the wordmark", async () => {
     (global.fetch as jest.Mock).mockImplementationOnce(() =>
       Promise.resolve({

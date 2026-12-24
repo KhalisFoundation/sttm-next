@@ -367,10 +367,11 @@ select {
   }
 }
 
-// The home wordmark with "by Khalis" under it. The wrapper is exactly as wide
-// as the wordmark, and the line sits in the empty space the artwork already
-// has below "Max", so nothing under the logo moves. The artwork's letters end
-// 14% in from its right edge; `top` is where they end, plus the gap.
+// The home wordmark with "by (Khalis logo) Khalis" under it. The wrapper is
+// exactly as wide as the wordmark, and the line sits in the empty space the
+// artwork already has below "Max", so nothing under the logo moves. The
+// artwork's letters end 14% in from its right edge; `top` is where they end,
+// plus the gap.
 .home-logo {
   margin: 0 auto;
   position: relative;
@@ -382,14 +383,17 @@ select {
 }
 
 .home-logo__by {
+  align-items: center;
   color: var(--sui-semantic-foreground-muted);
-  font-size: 20px;
+  display: flex;
+  font-size: 11px;
   font-weight: 500;
-  line-height: 1;
+  gap: 4px;
+  line-height: 14px;
   margin: 0;
   position: absolute;
   right: 14%;
-  top: 120px;
+  top: 117px;
   white-space: nowrap;
 
   strong {
@@ -398,9 +402,14 @@ select {
   }
 
   @include mobile {
-    font-size: 14px;
-    top: 108px;
+    top: 107px;
   }
+}
+
+.home-logo__mark {
+  display: block;
+  height: 14px;
+  width: 14px;
 }
 
 // Day's doodle hero — landscape artwork from the doodle API. Honors
