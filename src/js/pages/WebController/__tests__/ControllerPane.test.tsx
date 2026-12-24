@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import ControllerPane from '../ControllerPane';
 import { type GurbaniVerse } from '@khalisfoundation/sikhi-ui';
@@ -141,6 +141,51 @@ describe('ControllerPane', () => {
       />
     );
     expect(screen.getByTestId('icon').className).toMatch(/sui-icon--base/);
+  });
+
+  it('hides and shows the viewer with its toggle, keeping the preview loaded', () => {
+    const Pane = () => {
+      const [hidden, setHidden] = React.useState(false);
+      return (
+        <ControllerPane
+          shabadData={{ verses: VERSES, highlight: 101 }}
+          desktopSettings={null}
+          updateSettings={() => {}}
+          shabadControlsProps={{}}
+          viewerHidden={hidden}
+          onToggleViewer={() => setHidden((value) => !value)}
+        />
+      );
+    };
+    const { container } = render(<Pane />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Hide viewer' }));
+
+    const show = screen.getByRole('button', { name: 'Show viewer' });
+    expect(show).toHaveTextContent('Show viewer');
+    expect(show).toHaveAttribute('aria-expanded', 'false');
+    expect(container.firstChild).toHaveClass('controller-pane--viewer-hidden');
+    // Still loaded, so showing it again needs no reload.
+    expect(screen.getByTestId('verse-101')).toBeInTheDocument();
+    // The settings cog stays reachable with the viewer hidden.
+    expect(screen.getByRole('button', { name: 'Open shabad controls' })).toBeInTheDocument();
+
+    fireEvent.click(show);
+
+    expect(screen.getByRole('button', { name: 'Hide viewer' })).toHaveAttribute('aria-expanded', 'true');
+    expect(container.firstChild).not.toHaveClass('controller-pane--viewer-hidden');
+  });
+
+  it('has no viewer toggle where the viewer cannot be hidden', () => {
+    render(
+      <ControllerPane
+        shabadData={{ verses: VERSES, highlight: 100 }}
+        desktopSettings={null}
+        updateSettings={() => {}}
+        shabadControlsProps={{}}
+      />
+    );
+    expect(screen.queryByRole('button', { name: /viewer/ })).not.toBeInTheDocument();
   });
 
   it('applies an extra className to the wrapper', () => {
