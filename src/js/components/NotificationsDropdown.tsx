@@ -124,7 +124,7 @@ export const NotificationsDropdown: React.FC<NotificationsDropdownProps> = ({
       {labeled ? (
         <Adorner
           className="header-notification-adorner"
-          {...(hasDot ? { topRight: <Indicator color="red" /> } : {})}
+          {...(hasDot ? { topRight: <Indicator color="red" size="s" /> } : {})}
         >
           <LabeledButton
             title="Alerts"
@@ -139,7 +139,7 @@ export const NotificationsDropdown: React.FC<NotificationsDropdownProps> = ({
         <Adorner
           className="header-notification-adorner"
           placement="circle"
-          {...(hasDot ? { bottomLeft: <Indicator color="red" /> } : {})}
+          {...(hasDot ? { topRight: <Indicator color="red" size="s" /> } : {})}
         >
           <PrimaryButton
             variant="link"
