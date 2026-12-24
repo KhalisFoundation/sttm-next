@@ -2,7 +2,7 @@
 .notifications-panel {
   display: flex;
   flex-direction: column;
-  min-width: 288px; // 24 × 12
+  min-width: min(288px, 84vw); // 24 × 12, less on a narrow phone
   max-width: 84vw;
 
   &__header {
@@ -39,6 +39,17 @@
 
     &:first-child {
       border-top: none;
+    }
+  }
+
+  // An entry that is a link, such as the year-end appeal.
+  &__item-link {
+    display: block;
+    text-decoration: none;
+
+    &:hover .notifications-panel__item-title,
+    &:focus-visible .notifications-panel__item-title {
+      text-decoration: underline;
     }
   }
 
