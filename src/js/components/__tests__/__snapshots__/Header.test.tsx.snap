@@ -55,7 +55,7 @@ exports[`Header — snapshots snapshot: logged in with unread badge + online ind
             />
           </button>
           <div
-            data-testid="adorner-bottom-left"
+            data-testid="adorner-top-right"
           >
             <span
               data-testid="indicator-red"

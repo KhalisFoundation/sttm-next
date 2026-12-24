@@ -88,13 +88,14 @@ jest.mock('@khalisfoundation/sikhi-ui', () => {
     <div data-testid="sttm-mark" data-theme={theme} {...rest} />
   );
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const Adorner = ({ children, bottomLeft, className, placement: _p, ...rest }: any) => (
+  const Adorner = ({ children, topRight, className, placement: _p, ...rest }: any) => (
     <div data-testid="adorner" className={className} {...rest}>
       {children}
-      {bottomLeft && <div data-testid="adorner-bottom-left">{bottomLeft}</div>}
+      {topRight && <div data-testid="adorner-top-right">{topRight}</div>}
     </div>
   );
-  const Indicator = ({ color, ...rest }: any) => (
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const Indicator = ({ color, size: _s, ...rest }: any) => (
     <span data-testid={`indicator-${color}`} {...rest} />
   );
   const useTheme = () => ({
