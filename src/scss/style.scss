@@ -96,6 +96,20 @@ select {
   border-radius: 2px;
 }
 
+// Text for screen readers only, such as the Khalis AI "Answer ready."
+// announcement. It stays in the page for them but takes no space on screen.
+.sr-only {
+  border: 0;
+  clip: rect(0 0 0 0);
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  padding: 0;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
 .wrapper {
   padding: 0 1rem;
 }
