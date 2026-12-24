@@ -63,6 +63,17 @@ export const NotificationsDropdown: React.FC<NotificationsDropdownProps> = ({
     }
   };
 
+  // The dot sits on the bell itself, at its top right.
+  const bellIcon = (
+    <Adorner
+      className="header-notification-adorner"
+      placement="circle"
+      {...(hasDot ? { topRight: <Indicator color="red" size="s" /> } : {})}
+    >
+      <Icon name="bell" className="sui-icon--sm" />
+    </Adorner>
+  );
+
   return (
     <Tooltip
       trigger="click"
@@ -122,36 +133,25 @@ export const NotificationsDropdown: React.FC<NotificationsDropdownProps> = ({
       }
     >
       {labeled ? (
-        <Adorner
-          className="header-notification-adorner"
-          {...(hasDot ? { topRight: <Indicator color="red" size="s" /> } : {})}
-        >
-          <LabeledButton
-            title="Alerts"
-            aria-label="Notifications"
-            icon={<Icon name="bell" className="sui-icon--sm" />}
-            variant="frost"
-            shape="circle"
-            size="sm"
-          />
-        </Adorner>
+        <LabeledButton
+          title="Alerts"
+          aria-label="Notifications"
+          icon={bellIcon}
+          variant="frost"
+          shape="circle"
+          size="sm"
+        />
       ) : (
-        <Adorner
-          className="header-notification-adorner"
-          placement="circle"
-          {...(hasDot ? { topRight: <Indicator color="red" size="s" /> } : {})}
+        <PrimaryButton
+          variant="link"
+          shape="circle"
+          mode="icon"
+          size="sm"
+          aria-label="Notifications"
+          className="header-notification-btn"
         >
-          <PrimaryButton
-            variant="link"
-            shape="circle"
-            mode="icon"
-            size="sm"
-            aria-label="Notifications"
-            className="header-notification-btn"
-          >
-            <Icon name="bell" className="sui-icon--sm" />
-          </PrimaryButton>
-        </Adorner>
+          {bellIcon}
+        </PrimaryButton>
       )}
     </Tooltip>
   );

@@ -41,27 +41,27 @@ exports[`Header — snapshots snapshot: logged in with unread badge + online ind
       <div
         data-testid="tooltip"
       >
-        <div
-          class="header-notification-adorner"
-          data-testid="adorner"
+        <button
+          aria-label="Notifications"
+          class="header-notification-btn"
         >
-          <button
-            aria-label="Notifications"
-            class="header-notification-btn"
+          <div
+            class="header-notification-adorner"
+            data-testid="adorner"
           >
             <span
               class="sui-icon--sm"
               data-testid="icon-bell"
             />
-          </button>
-          <div
-            data-testid="adorner-top-right"
-          >
-            <span
-              data-testid="indicator-red"
-            />
+            <div
+              data-testid="adorner-top-right"
+            >
+              <span
+                data-testid="indicator-red"
+              />
+            </div>
           </div>
-        </div>
+        </button>
       </div>
       <div
         data-testid="popup-menu"
