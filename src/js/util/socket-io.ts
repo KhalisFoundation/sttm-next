@@ -8,7 +8,7 @@ export interface SyncSocket {
   disconnect?: () => void;
 }
 
-export type SocketIoFactory = (url: string) => SyncSocket;
+export type SocketIoFactory = (url: string, opts?: object) => SyncSocket;
 
 const LOAD_TIMEOUT_MS = 15000;
 

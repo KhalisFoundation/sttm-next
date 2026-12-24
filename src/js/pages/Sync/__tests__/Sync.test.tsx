@@ -199,6 +199,6 @@ describe('Sangat Sync: joining and leaving', () => {
       document.querySelector('script')!.dispatchEvent(new Event('load'));
     });
     expect(await screen.findByTestId('viewer')).toBeInTheDocument();
-    expect(io).toHaveBeenCalledWith('https://sync/ABC-DEF');
+    expect(io).toHaveBeenCalledWith('https://sync/ABC-DEF', expect.objectContaining({ withCredentials: true }));
   });
 });
