@@ -7,13 +7,16 @@ import {
   LabeledButton,
   Icon,
   Adorner,
-  Indicator,
+  Badge,
   cn,
 } from '@khalisfoundation/sikhi-ui';
 
 import { clickEvent, ACTIONS } from '@/util/analytics';
 import { useNotifications } from '@/hooks/use-notifications';
 import { DONATE_URL, isDonationAppealOn } from '@/util/donation-appeal';
+
+// Above this the bell shows "9+", so the badge stays one size.
+const MAX_BADGE_COUNT = 9;
 
 const formatRelativeTime = (ts: number): string => {
   const diff = Date.now() - ts;
@@ -49,7 +52,8 @@ export const NotificationsDropdown: React.FC<NotificationsDropdownProps> = ({
   const { notifications, unreadCount, markAllRead } = useNotifications();
   const [unreadAtOpen, setUnreadAtOpen] = useState<Set<string>>(new Set());
   const isAppealOn = isDonationAppealOn();
-  const hasDot = unreadCount > 0 || isAppealOn;
+  // The appeal counts as one until it ends, read or not.
+  const badgeCount = unreadCount + (isAppealOn ? 1 : 0);
 
   const handleOpenChange = (open: boolean) => {
     if (!open) return;
@@ -63,12 +67,20 @@ export const NotificationsDropdown: React.FC<NotificationsDropdownProps> = ({
     }
   };
 
-  // The dot sits on the bell itself, at its top right.
+  // The count sits on the bell itself, at its top right.
   const bellIcon = (
     <Adorner
       className="header-notification-adorner"
       placement="circle"
-      {...(hasDot ? { topRight: <Indicator color="red" size="s" /> } : {})}
+      {...(badgeCount > 0
+        ? {
+            topRight: (
+              <Badge variant="destructive" size="xxs" data-testid="notification-count">
+                {badgeCount > MAX_BADGE_COUNT ? `${MAX_BADGE_COUNT}+` : badgeCount}
+              </Badge>
+            ),
+          }
+        : {})}
     >
       <Icon name="bell" className="sui-icon--sm" />
     </Adorner>
