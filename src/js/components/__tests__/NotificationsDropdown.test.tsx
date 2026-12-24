@@ -1,19 +1,38 @@
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { QueryClient, QueryClientProvider } from 'react-query';
 
 import { NotificationsDropdown } from '../NotificationsDropdown';
+import { LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN } from '@/constants';
+import { fetchNotifications } from '@/util/notifications-api';
+
+jest.mock('@/util/notifications-api', () => ({
+  fetchNotifications: jest.fn(),
+  markNotificationsRead: jest.fn(),
+}));
 
 const APPEAL_TITLE = 'SikhiToTheMax needs your help.';
 
-const openBell = () => {
+const renderBell = () =>
   render(
     <QueryClientProvider client={new QueryClient()}>
       <NotificationsDropdown />
     </QueryClientProvider>
   );
+
+const openBell = () => {
+  renderBell();
   fireEvent.click(screen.getByRole('button', { name: 'Notifications' }));
+};
+
+// A signed-in reader whose feed reports this many unread notifications.
+const signInWithUnread = (unreadCount: number) => {
+  window.localStorage.setItem(LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN, 'token');
+  (fetchNotifications as jest.Mock).mockResolvedValue({
+    notifications: [],
+    unreadCount,
+  });
 };
 
 const setToday = (date: Date) => {
@@ -51,5 +70,59 @@ describe('the year-end appeal in the header notifications', () => {
 
     expect(await screen.findByText('No notifications yet')).toBeInTheDocument();
     expect(screen.queryByText(APPEAL_TITLE)).not.toBeInTheDocument();
+  });
+});
+
+describe('the count on the notifications bell', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('is 1 for a signed-out reader while the appeal is on', () => {
+    setToday(new Date(2026, 11, 31, 23, 59));
+    renderBell();
+
+    expect(screen.getByTestId('notification-count')).toHaveTextContent(/^1$/);
+  });
+
+  it('adds the appeal to the unread notifications', async () => {
+    setToday(new Date(2026, 11, 31, 23, 59));
+    signInWithUnread(2);
+    renderBell();
+
+    await waitFor(() =>
+      expect(screen.getByTestId('notification-count')).toHaveTextContent(/^3$/)
+    );
+  });
+
+  it('is only the unread notifications from 1 January', async () => {
+    setToday(new Date(2027, 0, 1));
+    signInWithUnread(2);
+    renderBell();
+
+    expect(await screen.findByTestId('notification-count')).toHaveTextContent(
+      /^2$/
+    );
+  });
+
+  it('stops at 9+', async () => {
+    setToday(new Date(2027, 0, 1));
+    signInWithUnread(12);
+    renderBell();
+
+    expect(await screen.findByTestId('notification-count')).toHaveTextContent(
+      /^9\+$/
+    );
+  });
+
+  it('is not shown when there is nothing unread', () => {
+    setToday(new Date(2027, 0, 1));
+    renderBell();
+
+    expect(screen.queryByTestId('notification-count')).not.toBeInTheDocument();
   });
 });
