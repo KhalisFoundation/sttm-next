@@ -2,7 +2,7 @@
 // `types.gen.ts` yet — when the next `gen:user-store-types` runs we'll
 // swap these for calls through the typed `khalisUserStore` client.
 
-import { LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN } from '@/constants';
+import { authFetch, readAccessToken } from '@/util/sso';
 import type { Folder } from '@/features/folders/foldersSlice';
 import type { PothiItem } from '@/features/pothi/pothiSlice';
 
@@ -10,16 +10,6 @@ import type { PothiItem } from '@/features/pothi/pothiSlice';
 // (a double slash 308-redirects on Vercel, which a preflighted request with an
 // Authorization header won't follow).
 const baseUrl = (process.env.KHALIS_USER_STORE_API || 'http://localhost:3500').replace(/\/+$/, '');
-
-const readToken = (): string | null => {
-  if (typeof window === 'undefined') return null;
-  return window.localStorage.getItem(LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN);
-};
-
-const authHeader = (): Record<string, string> => {
-  const token = readToken();
-  return token ? { Authorization: `Bearer ${token}` } : {};
-};
 
 // Anonymous public view of a shared MyPothi folder. Shape mirrors the
 // server contract: name, items, updatedAt — no owner-side metadata.
@@ -39,12 +29,9 @@ export async function fetchPublicPothi(
   ownerId: string,
   folderId: string,
 ): Promise<PublicPothi | null> {
-  const res = await fetch(
+  const res = await authFetch(
     `${baseUrl}/public/folders/${encodeURIComponent(ownerId)}/${encodeURIComponent(folderId)}`,
-    {
-      method: 'GET',
-      headers: { ...authHeader() },
-    },
+    { method: 'GET' },
   );
   if (res.status === 404) return null;
   if (!res.ok) {
@@ -71,19 +58,15 @@ export async function savePublicPothi(
   folderId: string,
   name?: string,
 ): Promise<Folder> {
-  const token = readToken();
-  if (!token) {
+  if (!readAccessToken()) {
     throw new Error('You must be signed in to save a shared Pothi.');
   }
   const trimmedName = name?.trim();
-  const res = await fetch(
+  const res = await authFetch(
     `${baseUrl}/public/folders/${encodeURIComponent(ownerId)}/${encodeURIComponent(folderId)}/save`,
     {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...authHeader(),
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: trimmedName ? JSON.stringify({ name: trimmedName }) : undefined,
     },
   );

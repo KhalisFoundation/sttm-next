@@ -44,6 +44,7 @@ export const LOCAL_STORAGE_KEY_FOR_CARTOONIFIED_PAGES = 'cartoonifiedPages';
 export const LOCAL_STORAGE_KEY_FOR_SHABAD_AUDIO_PLAYER = 'shabadAudioPlayer';
 export const LOCAL_STORAGE_KEY_FOR_MULTIPLE_SHABADS = 'multipleShabads';
 export const LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN = '__khalis_auth_token__';
+export const LOCAL_STORAGE_KEY_FOR_SESSION_REFRESH = '__khalis_auth_refresh__';
 export const LOCAL_STORAGE_KEY_FOR_AUTO_DETECT_GURMUKHI = 'autoDetectGurmukhi';
 export const LOCAL_STORAGE_KEY_FOR_PENDING_SHABAD_REVIEW = 'pendingShabadReview';
 export const LOCAL_STORAGE_KEY_FOR_PRESENT_VERSES_PER_PAGE = 'presentVersesPerPage';

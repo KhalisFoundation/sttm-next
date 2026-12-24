@@ -1,4 +1,4 @@
-import { LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN } from '@/constants';
+import { authFetch } from '@/util/sso';
 import { AppNotification } from '@/features/notifications';
 
 // Notifications feed + per-user read tracking live in the khalis-user-store.
@@ -16,18 +16,8 @@ export interface NotificationsResponse {
   unreadCount: number;
 }
 
-function authHeaders(): Record<string, string> {
-  const token =
-    typeof window !== 'undefined'
-      ? window.localStorage.getItem(LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN)
-      : null;
-  return token ? { Authorization: `Bearer ${token}` } : {};
-}
-
 export async function fetchNotifications(): Promise<NotificationsResponse> {
-  const res = await fetch(`${BASE}/notifications`, {
-    headers: { ...authHeaders() },
-  });
+  const res = await authFetch(`${BASE}/notifications`);
   if (!res.ok) {
     throw new Error(`Failed to load notifications (${res.status})`);
   }
@@ -38,9 +28,9 @@ export async function fetchNotifications(): Promise<NotificationsResponse> {
 export async function markNotificationsRead(
   ids?: string[],
 ): Promise<NotificationsResponse> {
-  const res = await fetch(`${BASE}/notifications/read`, {
+  const res = await authFetch(`${BASE}/notifications/read`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(ids ? { ids } : {}),
   });
   if (!res.ok) {

@@ -17,7 +17,7 @@ import { SyncPlayer } from './SyncPlayer';
 import { useGetUser } from '@/hooks';
 import { IUser } from '@/types/user';
 import { clickEvent, ACTIONS } from '@/util/analytics';
-import { logout } from '@/util/auth';
+import { loginWithSso, logout } from '@/util/auth';
 
 interface HeaderProps {
   isHome?: boolean;
@@ -35,7 +35,6 @@ const HeaderActions: React.FC = () => {
   const currentThemeIndex = themeKeys.indexOf(resolvedThemeKey);
   const nextThemeKey = themeKeys[(currentThemeIndex + 1) % themeKeys.length] ?? themeKeys[0];
   const nextTheme = themes.find((t) => t.key === nextThemeKey);
-  const loginUrl = `${process.env.SP_API}/login/sso?redirect_url=${encodeURIComponent(window.location.origin)}`;
   const [settingsOpen, setSettingsOpen] = useState(false);
   // Display name + avatar, shared with the settings dialog.
   const { data: profile } = useProfile(!!user);
@@ -136,7 +135,7 @@ const HeaderActions: React.FC = () => {
         className="header-signin-btn"
         onClick={() => {
           clickEvent({ action: ACTIONS.TOP_NAV_CLICKED, label: 'sign_in' });
-          window.location.href = loginUrl;
+          void loginWithSso(window.location.origin);
         }}
       >
         Sign In

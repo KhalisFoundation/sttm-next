@@ -2,6 +2,7 @@ import React from 'react';
 import { PrimaryButton } from '@khalisfoundation/sikhi-ui';
 
 import { useGetUser } from '@/hooks/use-get-user';
+import { loginWithSso } from '@/util/auth';
 import type { QuotaInfo } from '@/util/khalis-ai-api';
 import type { IUser } from '@/types/user';
 
@@ -31,9 +32,7 @@ export const KhalisAiRateLimitNotice: React.FC<KhalisAiRateLimitNoticeProps> = (
   const isLoggedIn = !!user;
 
   const onLogin = () => {
-    window.location.href = `${process.env.SP_API}/login/sso?redirect_url=${encodeURIComponent(
-      window.location.href,
-    )}`;
+    void loginWithSso();
   };
 
   return (

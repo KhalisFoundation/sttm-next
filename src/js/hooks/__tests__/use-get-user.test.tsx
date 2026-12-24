@@ -1,6 +1,6 @@
 import React from 'react';
 import { QueryClient, QueryClientProvider } from 'react-query';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 
 const mockApiClient = jest.fn();
 jest.mock('@/util/api-client', () => ({
@@ -121,5 +121,91 @@ describe('useGetUser', () => {
       await new Promise((resolve) => setTimeout(resolve, 50));
       expect(window.localStorage.getItem(TOKEN_KEY)).toBe(NEW);
     });
+  });
+});
+
+describe('useGetUser with a refresh token', () => {
+  const REFRESH_KEY = '__khalis_auth_refresh__';
+  const realFetch = global.fetch;
+  const fetchMock = jest.fn();
+
+  const signedIn = (name: string) => {
+    window.localStorage.setItem(TOKEN_KEY, `access-${name}`);
+    window.localStorage.setItem(
+      REFRESH_KEY,
+      JSON.stringify({ refreshToken: `refresh-${name}`, expiresAt: Date.now() + 86400000 * 7 }),
+    );
+  };
+
+  beforeEach(() => {
+    mockApiClient.mockReset();
+    fetchMock.mockReset();
+    global.fetch = fetchMock as unknown as typeof fetch;
+    process.env.SP_API = 'https://sso.test';
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+    signedIn('old');
+    // The SSO accepts only the new token: the old one ran out or was withdrawn.
+    mockApiClient.mockImplementation(async (_url: string, opts: { token: string }) =>
+      opts.token === 'access-new' ? { email: 'reader@example.com' } : undefined,
+    );
+  });
+
+  afterEach(() => {
+    global.fetch = realFetch;
+  });
+
+  it('keeps the reader signed in by refreshing a token the SSO no longer accepts', async () => {
+    fetchMock.mockResolvedValue({
+      status: 200,
+      json: async () => ({
+        access_token: 'access-new',
+        refresh_token: 'refresh-new',
+        expires_in: 604800,
+      }),
+    });
+    const { result } = renderHook(() => useGetUser<{ email: string }>(), { wrapper });
+
+    await waitFor(() => expect(result.current.user).toEqual({ email: 'reader@example.com' }));
+    expect(window.localStorage.getItem(TOKEN_KEY)).toBe('access-new');
+    expect(JSON.parse(window.localStorage.getItem(REFRESH_KEY) as string).refreshToken).toBe(
+      'refresh-new',
+    );
+  });
+
+  it('signs the reader out when the SSO says the sign-in has ended', async () => {
+    fetchMock.mockResolvedValue({ status: 400, json: async () => ({ error: 'invalid_grant' }) });
+    const { result } = renderHook(() => useGetUser(), { wrapper });
+
+    await waitFor(() => expect(window.localStorage.getItem(TOKEN_KEY)).toBeNull());
+    expect(window.localStorage.getItem(REFRESH_KEY)).toBeNull();
+    expect(result.current.user).toBeUndefined();
+  });
+
+  it('keeps the sign-in when the SSO cannot be reached', async () => {
+    mockApiClient.mockResolvedValue(undefined);
+    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+    const { result } = renderHook(() => useGetUser(), { wrapper });
+
+    await waitFor(() => expect(mockApiClient).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(window.localStorage.getItem(TOKEN_KEY)).toBe('access-old');
+    expect(JSON.parse(window.localStorage.getItem(REFRESH_KEY) as string).refreshToken).toBe(
+      'refresh-old',
+    );
+  });
+
+  it('shows the reader as signed in once a sign-in finishes after the page loaded', async () => {
+    window.localStorage.clear();
+    const { result } = renderHook(() => useGetUser<{ email: string }>(), { wrapper });
+    expect(mockApiClient).not.toHaveBeenCalled();
+
+    // The code from the SSO has been swapped for tokens.
+    const { saveTokens } = await import('@/util/sso');
+    act(() =>
+      saveTokens({ access_token: 'access-new', refresh_token: 'refresh-new', expires_in: 604800 }),
+    );
+
+    await waitFor(() => expect(result.current.user).toEqual({ email: 'reader@example.com' }));
   });
 });

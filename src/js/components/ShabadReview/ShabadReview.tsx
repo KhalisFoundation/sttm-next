@@ -11,6 +11,7 @@ import { TEXTS, LOCAL_STORAGE_KEY_FOR_PENDING_SHABAD_REVIEW } from '@/constants'
 import { Verse } from './interfaces';
 import { FeedbackData, VerseFeedback, RatingType } from '@/types/shabad-review';
 import { showToast } from '@/util';
+import { loginWithSso } from '@/util/auth';
 import { useGetUser } from '@/hooks';
 import { IUser } from '@/types/user';
 
@@ -101,9 +102,7 @@ const ShabadReview: React.FC<ShabadReviewProps> = ({ shabadId }) => {
         LOCAL_STORAGE_KEY_FOR_PENDING_SHABAD_REVIEW,
         JSON.stringify(dataToSubmit),
       );
-      window.location.href = `${process.env.SP_API}/login/sso?redirect_url=${encodeURIComponent(
-        window.location.href,
-      )}`;
+      void loginWithSso();
       return;
     }
 

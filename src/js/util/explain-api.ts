@@ -11,7 +11,7 @@
 // user for quota, and the proxy never forwards Authorization upstream anyway.
 // Backend session auth travels on the cookie the proxy does forward.
 
-import { LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN } from '@/constants/local-storage-keys';
+import { authFetch } from '@/util/sso';
 
 const BASE = '/api/khalis-ai';
 
@@ -189,11 +189,6 @@ export interface ExplainSuggestion {
 // above, which the Khalis AI proxy authenticates by cookie.
 const SUGGESTIONS = '/api/explain-suggestions';
 
-function ssoAuthHeader(): Record<string, string> {
-  const token = window.localStorage.getItem(LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN);
-  return token ? { authorization: `Bearer ${token}` } : {};
-}
-
 // Sodh answers failures with { status: 'error', message }.
 async function suggestionError(res: Response): Promise<Error> {
   const body = await res.json().catch(() => null);
@@ -212,9 +207,9 @@ export async function submitExplainSuggestion(
   suggestion: ExplainSuggestion,
   signal?: AbortSignal,
 ): Promise<void> {
-  const res = await fetch(SUGGESTIONS, {
+  const res = await authFetch(SUGGESTIONS, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', ...ssoAuthHeader() },
+    headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
       shabadId,
       original: suggestion.original,
@@ -236,10 +231,7 @@ export async function fetchExplainSuggestion(
   shabadId: number,
   signal?: AbortSignal,
 ): Promise<ExplainSuggestion | null> {
-  const res = await fetch(`${SUGGESTIONS}/${shabadId}`, {
-    headers: ssoAuthHeader(),
-    signal,
-  });
+  const res = await authFetch(`${SUGGESTIONS}/${shabadId}`, { signal });
 
   if (!res.ok) throw await suggestionError(res);
 

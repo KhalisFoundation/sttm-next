@@ -6,7 +6,7 @@
 // Flow: GET /sessions/csrf -> POST /sessions (establish session, get a CSRF
 // token) -> POST /chat/turn (ask a question, stream typed SSE events).
 
-import { LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN } from '@/constants';
+import { freshAccessToken } from '@/util/sso';
 
 const BASE = '/api/khalis-ai';
 
@@ -19,9 +19,10 @@ function uuid(): string {
 // The proxy route reads this to identify a logged-in user for the daily question
 // limit (5/day vs 1/day anonymous). Verified server-side, so an absent/invalid
 // token just falls back to the anonymous limit.
-export function authHeader(): Record<string, string> {
+export async function authHeader(): Promise<Record<string, string>> {
   if (typeof window === 'undefined') return {};
-  const token = window.localStorage.getItem(LOCAL_STORAGE_KEY_FOR_SESSION_TOKEN);
+  // A token that has run out would count the reader as signed out.
+  const token = await freshAccessToken();
   return token ? { authorization: `Bearer ${token}` } : {};
 }
 
@@ -59,7 +60,7 @@ export async function fetchQuota(): Promise<QuotaInfo | null> {
     const res = await fetch(`${BASE}/quota`, {
       method: 'GET',
       credentials: 'same-origin',
-      headers: { ...authHeader() },
+      headers: { ...(await authHeader()) },
     });
     if (!res.ok) return null;
     const data = (await res.json()) as Partial<QuotaInfo> | null;
@@ -271,7 +272,7 @@ export interface TurnEvent {
   sequence: number;
 }
 
-function postTurn(
+async function postTurn(
   question: string,
   csrf: string,
   signal?: AbortSignal,
@@ -287,7 +288,7 @@ function postTurn(
       accept: 'text/event-stream',
       'x-csrf-token': csrf,
       'idempotency-key': clientRequestId,
-      ...authHeader(),
+      ...(await authHeader()),
     },
     body: JSON.stringify({ clientRequestId, question }),
     signal,
@@ -438,7 +439,7 @@ export class KhalisAiFeedbackRateLimitError extends Error {
   }
 }
 
-function postFeedback(
+async function postFeedback(
   auditTraceId: string,
   feedback: TurnFeedback,
   csrf: string,
@@ -451,7 +452,7 @@ function postFeedback(
     headers: {
       'content-type': 'application/json',
       'x-csrf-token': csrf,
-      ...authHeader(),
+      ...(await authHeader()),
     },
     body: JSON.stringify({
       auditTraceId,
