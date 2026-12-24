@@ -32,7 +32,7 @@ describe('useKhalisAiConversation — routing plain messages to /find', () => {
     // The chat backend never settles here: these tests only care whether it
     // was asked.
     mockAskTurn.mockReset().mockImplementation(() => new Promise(() => {}));
-    mockFindShabads.mockReset().mockResolvedValue(FOUND);
+    mockFindShabads.mockReset().mockResolvedValue({ shabads: FOUND, answer: null });
     mockRouteMessage.mockReset();
     window.localStorage.clear();
     window.localStorage.setItem(TOKEN_KEY, 'test-token');
@@ -68,7 +68,7 @@ describe('useKhalisAiConversation — routing plain messages to /find', () => {
 
   it('answers the message after all when the routed find matches nothing', async () => {
     mockRouteMessage.mockResolvedValue({ route: 'find', query: 'shabad about patience' });
-    mockFindShabads.mockResolvedValue([]);
+    mockFindShabads.mockResolvedValue({ shabads: [], answer: null });
     const { result } = renderHook(() => useKhalisAiConversation());
     act(() => result.current.ask('shabad about patience'));
     await waitFor(() => expect(mockAskTurn).toHaveBeenCalled());
