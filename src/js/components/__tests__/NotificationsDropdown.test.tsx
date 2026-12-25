@@ -49,19 +49,47 @@ describe('the year-end appeal in the header notifications', () => {
     jest.restoreAllMocks();
   });
 
-  it('shows the appeal as a link to the donation page', async () => {
+  it('shows the appeal with its two buttons', async () => {
     setToday(new Date(2026, 11, 31, 23, 59));
     openBell();
 
-    const link = await screen.findByRole('link', {
-      name: new RegExp(APPEAL_TITLE),
-    });
-    expect(link).toHaveAttribute('href', 'https://dvn.org/onlinesangat');
-    expect(link).toHaveAttribute('target', '_blank');
-    expect(link).toHaveTextContent(
-      'Please give before Dec 31, while your year-end seva is still doubled.'
-    );
+    expect(await screen.findByText(APPEAL_TITLE)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Please give before Dec 31, while your year-end seva is still doubled.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Help' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Read More' })
+    ).toBeInTheDocument();
     expect(screen.queryByText('No notifications yet')).not.toBeInTheDocument();
+  });
+
+  it('opens the donation page in a new tab from "Help"', async () => {
+    setToday(new Date(2026, 11, 31, 23, 59));
+    const open = jest.spyOn(window, 'open').mockImplementation(() => null);
+    openBell();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Help' }));
+    expect(open).toHaveBeenCalledWith(
+      'https://dvn.org/onlinesangat',
+      '_blank',
+      'noopener,noreferrer'
+    );
+  });
+
+  it('opens the note in a new tab from "Read More"', async () => {
+    setToday(new Date(2026, 11, 31, 23, 59));
+    const open = jest.spyOn(window, 'open').mockImplementation(() => null);
+    openBell();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Read More' }));
+    expect(open).toHaveBeenCalledWith(
+      'https://khalisfoundation.substack.com/p/i-need-your-help-with-khalis',
+      '_blank',
+      'noopener,noreferrer'
+    );
   });
 
   it('is gone from 1 January', async () => {
@@ -70,6 +98,9 @@ describe('the year-end appeal in the header notifications', () => {
 
     expect(await screen.findByText('No notifications yet')).toBeInTheDocument();
     expect(screen.queryByText(APPEAL_TITLE)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Help' })
+    ).not.toBeInTheDocument();
   });
 });
 
