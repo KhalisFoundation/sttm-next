@@ -77,7 +77,7 @@ exports[`Home — snapshots snapshot: Ask Khalis AI tab active 1`] = `
             >
               <textarea
                 data-testid="ask-input"
-                placeholder="Ask a question from Gurbani, or type /find to search for a Shabad..."
+                placeholder="How can I become a better Sikh?"
               />
               <button
                 data-testid="mic-btn"
@@ -224,7 +224,7 @@ exports[`Home — snapshots snapshot: Ask Khalis AI with filters selected 1`] = 
             >
               <textarea
                 data-testid="ask-input"
-                placeholder="Ask a question from Gurbani, or type /find to search for a Shabad..."
+                placeholder="How can I become a better Sikh?"
               />
               <button
                 data-testid="mic-btn"
@@ -371,7 +371,7 @@ exports[`Home — snapshots snapshot: Ask Khalis AI with voice error state 1`] =
             >
               <textarea
                 data-testid="ask-input"
-                placeholder="Ask a question from Gurbani, or type /find to search for a Shabad..."
+                placeholder="How can I become a better Sikh?"
               />
               <button
                 data-testid="mic-btn"
@@ -639,7 +639,7 @@ exports[`Home — snapshots snapshot: long question text layout 1`] = `
             >
               <textarea
                 data-testid="ask-input"
-                placeholder="Ask a question from Gurbani, or type /find to search for a Shabad..."
+                placeholder="How can I become a better Sikh?"
               >
                 What does Guru Nanak Dev Ji say about the importance of meditation and remembering Waheguru in daily life, especially during the early morning hours of Amrit Vela, and how can one incorporate these teachings into a modern lifestyle while maintaining the spiritual discipline described in Japji Sahib?
               </textarea>

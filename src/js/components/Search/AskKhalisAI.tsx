@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useCallback, useId } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useCallback, useId, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
-import { SearchBar } from '@khalisfoundation/sikhi-ui';
+import { SearchBar, SimpleSelect } from '@khalisfoundation/sikhi-ui';
 import type { SearchBarProps } from '@khalisfoundation/sikhi-ui';
 import { fetchQuota, type QuotaInfo } from '@/util/khalis-ai-api';
 // Filters (source / writer / raag) are hidden for Khalis AI for now. The code is
@@ -10,13 +11,31 @@ import { fetchQuota, type QuotaInfo } from '@/util/khalis-ai-api';
 import { SEARCH_TYPES } from '@/constants';
 import { clickEvent, ACTIONS } from '@/util/analytics';
 import { markFreshAsk } from '@/util/khalis-ai-fresh-ask';
+import {
+  ASK_EXAMPLE,
+  EXPLAIN_EXAMPLE,
+  EXPLAIN_EXAMPLE_IN_CHAT,
+  FIND_EXAMPLES,
+  composeQuestion,
+  nextFindExample,
+  type KhalisAiCommandName,
+} from '@/util/khalis-ai-commands';
 import { ROUTES } from '@/routes';
 import {
+  KHALIS_AI_COMMANDS,
   KhalisAiCommandMenu,
   commandOptionId,
   matchingCommands,
   type KhalisAiCommand,
 } from './KhalisAiCommandMenu';
+
+// The dropdown's options: each command as it is typed.
+const COMMAND_OPTIONS = KHALIS_AI_COMMANDS.map(({ name }) => ({ value: name, label: `/${name}` }));
+
+// Where the design system's chat SearchBar keeps its filters button: the
+// start of its row of controls, empty here because the filters are off. The
+// command dropdown is rendered into it (the SearchBar has no slot for one).
+const ACTION_ROW_LEFT = '.sui-search-bar__action-row-left';
 
 // interface Writer {
 //   writerID: number | string;
@@ -86,6 +105,25 @@ export const AskKhalisAI = ({
   const router = useRouter();
   const [query, setQuery] = useState(defaultQuery);
   const [source] = useState(defaultSource);
+  // The command picked in the dropdown, and which of the find examples is the
+  // placeholder (another one each time find is picked or sent).
+  const [command, setCommand] = useState<KhalisAiCommandName>('ask');
+  const [findExample, setFindExample] = useState(() =>
+    Math.floor(Math.random() * FIND_EXAMPLES.length),
+  );
+  const fieldRef = useRef<HTMLDivElement>(null);
+  const [commandSlot, setCommandSlot] = useState<Element | null>(null);
+  // After every render, in case the SearchBar rebuilt its action row.
+  useLayoutEffect(() => {
+    setCommandSlot(fieldRef.current?.querySelector(ACTION_ROW_LEFT) ?? null);
+  });
+
+  const pickCommand = (next: KhalisAiCommandName) => {
+    setCommand(next);
+    if (next === 'find') setFindExample((current) => nextFindExample(current));
+    // Back to the box, ready to type what the command needs.
+    fieldRef.current?.querySelector('textarea')?.focus();
+  };
   // The slash-command menu's highlighted option, and whether Escape closed it.
   const [activeCommand, setActiveCommand] = useState(0);
   const [commandMenuDismissed, setCommandMenuDismissed] = useState(false);
@@ -172,17 +210,26 @@ export const AskKhalisAI = ({
 
   const [isSearching, setIsSearching] = useState(false);
 
+  // Explain is the one command that can be sent with nothing typed: in a chat
+  // (where a shabad may be open beside it) that explains the open shabad.
+  const canSendEmpty = command === 'explain' && Boolean(onSubmit);
+  const canSend = (typed: string) => Boolean(typed.trim()) || canSendEmpty;
+
   const handleSearch = async (queryOverride?: string) => {
-    const activeQuery = queryOverride ?? query;
+    const typed = queryOverride ?? query;
+    // What was typed, with the dropdown's command applied (a command typed by
+    // hand wins): "/find …", "/explain …", or the plain question for an ask.
+    const activeQuery = composeQuestion(command, typed);
     // Block submitting while a turn is already streaming — no second question
     // (which would abort the in-flight one) until the current answer finishes.
-    if (!activeQuery.trim() || isSearching || busy) return;
+    if (!canSend(typed) || !activeQuery || isSearching || busy) return;
     clickEvent({ action: ACTIONS.ASK_SUBMITTED, label: `query_length:${activeQuery.length},source:${source}` });
+    if (command === 'find') setFindExample((current) => nextFindExample(current));
 
     // Follow-up in an existing chat: hand off in place (no navigation) and clear
     // the composer so it's ready for the next question.
     if (onSubmit) {
-      onSubmit(activeQuery.trim());
+      onSubmit(activeQuery);
       setQuery('');
       // The count refreshes via `refreshSignal` when the turn settles (the
       // consume has landed by then), so no need to time it here.
@@ -217,17 +264,28 @@ export const AskKhalisAI = ({
   // });
 
   // Slash commands: a "/" (and the start of a command name) opens a menu of
-  // them above the input. Choosing one fills in the command, ready for what
-  // follows it; Escape closes the menu until the text changes.
+  // them above the input. Choosing one picks it in the dropdown and clears
+  // the slash, ready for what the command needs; Escape closes the menu until
+  // the text changes.
   const commandMenuId = useId();
   const commands = busy || commandMenuDismissed ? [] : matchingCommands(query);
   const isCommandMenuOpen = commands.length > 0;
   const activeIndex = Math.min(activeCommand, commands.length - 1);
 
-  const selectCommand = (command: KhalisAiCommand) => {
-    clickEvent({ action: ACTIONS.ASK_COMMAND_SELECTED, label: command.name });
-    setQuery(`/${command.name} `);
+  const selectCommand = (selected: KhalisAiCommand) => {
+    clickEvent({ action: ACTIONS.ASK_COMMAND_SELECTED, label: selected.name });
+    pickCommand(selected.name);
+    setQuery('');
   };
+
+  const example =
+    command === 'find'
+      ? FIND_EXAMPLES[findExample]
+      : command === 'explain'
+        ? onSubmit
+          ? EXPLAIN_EXAMPLE_IN_CHAT
+          : EXPLAIN_EXAMPLE
+        : ASK_EXAMPLE;
 
   // Replaces the SearchBar's own textarea key handling (textareaProps are
   // spread after it), so its Enter-to-send is kept at the end.
@@ -261,7 +319,25 @@ export const AskKhalisAI = ({
 
   return (
     <>
-      <div className="ask-khalis-ai-field">
+      <div className="ask-khalis-ai-field" ref={fieldRef}>
+        {commandSlot &&
+          createPortal(
+            <SimpleSelect
+              className="ask-khalis-ai__command"
+              aria-label="Command"
+              options={COMMAND_OPTIONS}
+              value={command}
+              onChange={(e) => {
+                clickEvent({ action: ACTIONS.ASK_COMMAND_SELECTED, label: e.target.value });
+                pickCommand(e.target.value as KhalisAiCommandName);
+              }}
+              variant="bordered"
+              selectSize="sm"
+              shape="pill"
+              disabled={busy}
+            />,
+            commandSlot,
+          )}
         {isCommandMenuOpen && (
           <KhalisAiCommandMenu
             id={commandMenuId}
@@ -278,7 +354,7 @@ export const AskKhalisAI = ({
           // enter key appears (see _search-page.scss).
           className={[
             'ask-khalis-ai',
-            !query?.trim() && 'ask-khalis-ai--empty',
+            !canSend(query) && 'ask-khalis-ai--empty',
             className,
           ]
             .filter(Boolean)
@@ -297,11 +373,7 @@ export const AskKhalisAI = ({
           // } : undefined}
           // isRecording={speech.isListening}
           // stream={speech.stream}
-          placeholder={
-            busy
-              ? 'Please wait for the current answer…'
-              : 'Ask a question from Gurbani, or type /find to search for a Shabad...'
-          }
+          placeholder={busy ? 'Please wait for the current answer…' : example}
           // enableFilters
           textareaProps={{
             'aria-label': 'Ask a question from Gurbani',

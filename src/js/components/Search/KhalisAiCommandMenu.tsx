@@ -1,15 +1,18 @@
 import React from 'react';
 import { cn } from '@khalisfoundation/sikhi-ui';
+import type { KhalisAiCommandName } from '@/util/khalis-ai-commands';
 
 export interface KhalisAiCommand {
-  /** Typed after the slash: `/find`, `/explain`. */
-  name: string;
+  /** Typed after the slash: `/ask`, `/find`, `/explain`. */
+  name: KhalisAiCommandName;
   description: string;
 }
 
-// The slash commands the chat answers from their own endpoints (see
-// parseFindCommand / parseExplainCommand in hooks/use-khalis-ai-turn).
-const KHALIS_AI_COMMANDS: KhalisAiCommand[] = [
+// The composer's commands, in the order its dropdown lists them. Find and
+// explain are answered from their own endpoints (see parseFindCommand /
+// parseExplainCommand in hooks/use-khalis-ai-turn).
+export const KHALIS_AI_COMMANDS: KhalisAiCommand[] = [
+  { name: 'ask', description: 'Ask a question from Gurbani' },
   { name: 'find', description: 'Find a Shabad from words or a description you remember' },
   { name: 'explain', description: 'Explain the open Shabad, or any Shabad by its ID' },
 ];

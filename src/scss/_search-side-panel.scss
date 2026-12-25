@@ -441,6 +441,13 @@
     }
   }
 
+  // The command a question was sent with (/ask, /find, /explain): a small
+  // bordered label at the start of the reader's message.
+  &__command {
+    margin-right: var(--sui-spacing-2); // 12
+    vertical-align: middle;
+  }
+
   &__composer {
     flex-shrink: 0;
     // The top gap is the composer's own, so the input clears the rule above
