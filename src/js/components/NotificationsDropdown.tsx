@@ -112,11 +112,7 @@ export const NotificationsDropdown: React.FC<NotificationsDropdownProps> = ({
                     Please give before Dec 31, while your year-end seva is still doubled.
                   </p>
                   <div className="notifications-panel__item-actions">
-                    <DonationAppealActions
-                      onHelp={() =>
-                        clickEvent({ action: ACTIONS.TOP_NAV_CLICKED, label: 'donation_appeal' })
-                      }
-                    />
+                    <DonationAppealActions source="notifications" />
                   </div>
                 </li>
               )}
