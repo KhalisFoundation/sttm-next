@@ -25,7 +25,7 @@ export const DonationAppeal: React.FC = () => {
           while your year-end seva is still doubled.
         </p>
         <div className="donation-appeal__actions">
-          <DonationAppealActions />
+          <DonationAppealActions source="home" />
         </div>
       </Box>
     </aside>

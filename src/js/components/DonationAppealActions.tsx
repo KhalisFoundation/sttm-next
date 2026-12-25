@@ -1,15 +1,27 @@
 import React from 'react';
 import { Icon, PrimaryButton } from '@khalisfoundation/sikhi-ui';
 
+import { ACTIONS, clickEvent } from '@/util/analytics';
 import { DONATE_URL, NOTE_URL } from '@/util/donation-appeal';
 
 const openInNewTab = (url: string) => {
   window.open(url, '_blank', 'noopener,noreferrer');
 };
 
+const CLICK_ACTIONS = {
+  home: {
+    help: ACTIONS.DONATION_HOME_HELP_CLICKED,
+    readMore: ACTIONS.DONATION_HOME_READ_MORE_CLICKED,
+  },
+  notifications: {
+    help: ACTIONS.DONATION_NOTIFICATIONS_HELP_CLICKED,
+    readMore: ACTIONS.DONATION_NOTIFICATIONS_READ_MORE_CLICKED,
+  },
+};
+
 interface DonationAppealActionsProps {
-  /** Runs when "Help" is pressed, before the donation page opens. */
-  onHelp?: () => void;
+  /** Where the buttons are shown, so analytics can tell the clicks apart. */
+  source: keyof typeof CLICK_ACTIONS;
 }
 
 /**
@@ -18,7 +30,7 @@ interface DonationAppealActionsProps {
  * the header notifications.
  */
 export const DonationAppealActions: React.FC<DonationAppealActionsProps> = ({
-  onHelp,
+  source,
 }) => (
   <>
     <PrimaryButton
@@ -26,7 +38,7 @@ export const DonationAppealActions: React.FC<DonationAppealActionsProps> = ({
       size="sm"
       type="button"
       onClick={() => {
-        onHelp?.();
+        clickEvent({ action: CLICK_ACTIONS[source].help, label: source });
         openInNewTab(DONATE_URL);
       }}
     >
@@ -36,7 +48,10 @@ export const DonationAppealActions: React.FC<DonationAppealActionsProps> = ({
       variant="ghost"
       size="sm"
       type="button"
-      onClick={() => openInNewTab(NOTE_URL)}
+      onClick={() => {
+        clickEvent({ action: CLICK_ACTIONS[source].readMore, label: source });
+        openInNewTab(NOTE_URL);
+      }}
     >
       Read More
     </PrimaryButton>

@@ -55,6 +55,21 @@ describe('the year-end appeal on the home page', () => {
       );
     });
 
+    it.each([
+      ['Help', 'donation_home_help_clicked'],
+      ['Read More', 'donation_home_read_more_clicked'],
+    ])('sends Google Analytics one event of its own for "%s"', (name, eventName) => {
+      const gtag = jest.fn();
+      Object.assign(window, { gtag });
+      render(<DonationAppeal />);
+      fireEvent.click(screen.getByRole('button', { name }));
+      Object.assign(window, { gtag: undefined });
+
+      expect(gtag.mock.calls).toEqual([
+        ['event', eventName, { event_category: 'click', event_label: 'home' }],
+      ]);
+    });
+
     it('has no close button', () => {
       render(<DonationAppeal />);
       expect(screen.getAllByRole('button').map((b) => b.textContent?.trim())).toEqual([
