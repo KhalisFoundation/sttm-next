@@ -1,15 +1,8 @@
 import React from 'react';
-import { Box, Icon, PrimaryButton } from '@khalisfoundation/sikhi-ui';
+import { Box } from '@khalisfoundation/sikhi-ui';
 
-import {
-  DONATE_URL,
-  NOTE_URL,
-  isDonationAppealOn,
-} from '@/util/donation-appeal';
-
-const openInNewTab = (url: string) => () => {
-  window.open(url, '_blank', 'noopener,noreferrer');
-};
+import { DonationAppealActions } from '@/components/DonationAppealActions';
+import { isDonationAppealOn } from '@/util/donation-appeal';
 
 /**
  * The year-end appeal: a card under the home page's shortcuts. It shows
@@ -32,22 +25,7 @@ export const DonationAppeal: React.FC = () => {
           while your year-end seva is still doubled.
         </p>
         <div className="donation-appeal__actions">
-          <PrimaryButton
-            variant="default"
-            size="sm"
-            type="button"
-            onClick={openInNewTab(DONATE_URL)}
-          >
-            Help <Icon name="heart-solid" className="sui-icon--sm" />
-          </PrimaryButton>
-          <PrimaryButton
-            variant="ghost"
-            size="sm"
-            type="button"
-            onClick={openInNewTab(NOTE_URL)}
-          >
-            Read More
-          </PrimaryButton>
+          <DonationAppealActions />
         </div>
       </Box>
     </aside>

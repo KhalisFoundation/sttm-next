@@ -13,7 +13,8 @@ import {
 
 import { clickEvent, ACTIONS } from '@/util/analytics';
 import { useNotifications } from '@/hooks/use-notifications';
-import { DONATE_URL, isDonationAppealOn } from '@/util/donation-appeal';
+import { isDonationAppealOn } from '@/util/donation-appeal';
+import { DonationAppealActions } from './DonationAppealActions';
 
 // Above this the bell shows "9+", so the badge stays one size.
 const MAX_BADGE_COUNT = 9;
@@ -104,22 +105,19 @@ export const NotificationsDropdown: React.FC<NotificationsDropdownProps> = ({
             <ul className="notifications-panel__list">
               {isAppealOn && (
                 <li className="notifications-panel__item notifications-panel__item--unread">
-                  <a
-                    className="notifications-panel__item-link"
-                    href={DONATE_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() =>
-                      clickEvent({ action: ACTIONS.TOP_NAV_CLICKED, label: 'donation_appeal' })
-                    }
-                  >
-                    <span className="notifications-panel__item-title">
-                      SikhiToTheMax needs your help.
-                    </span>
-                    <p className="notifications-panel__item-body">
-                      Please give before Dec 31, while your year-end seva is still doubled.
-                    </p>
-                  </a>
+                  <span className="notifications-panel__item-title">
+                    SikhiToTheMax needs your help.
+                  </span>
+                  <p className="notifications-panel__item-body">
+                    Please give before Dec 31, while your year-end seva is still doubled.
+                  </p>
+                  <div className="notifications-panel__item-actions">
+                    <DonationAppealActions
+                      onHelp={() =>
+                        clickEvent({ action: ACTIONS.TOP_NAV_CLICKED, label: 'donation_appeal' })
+                      }
+                    />
+                  </div>
                 </li>
               )}
               {notifications.map((n) => (
