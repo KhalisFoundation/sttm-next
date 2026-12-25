@@ -45,10 +45,14 @@ describe('the year-end appeal in the shabad header', () => {
     expect(screen.getByText('Alerts')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Notifications' }));
 
-    const link = await screen.findByRole('link', {
-      name: /SikhiToTheMax needs your help\./,
-    });
-    expect(link).toHaveAttribute('href', 'https://dvn.org/onlinesangat');
+    expect(await screen.findByText('SikhiToTheMax needs your help.')).toBeInTheDocument();
+    const open = jest.spyOn(window, 'open').mockImplementation(() => null);
+    fireEvent.click(screen.getByRole('button', { name: 'Help' }));
+    expect(open).toHaveBeenCalledWith(
+      'https://dvn.org/onlinesangat',
+      '_blank',
+      'noopener,noreferrer'
+    );
   });
 
   it('has only Search, Khalis AI and Menu from 1 January', () => {

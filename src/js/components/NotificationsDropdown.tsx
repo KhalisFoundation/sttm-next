@@ -7,13 +7,17 @@ import {
   LabeledButton,
   Icon,
   Adorner,
-  Indicator,
+  Badge,
   cn,
 } from '@khalisfoundation/sikhi-ui';
 
 import { clickEvent, ACTIONS } from '@/util/analytics';
 import { useNotifications } from '@/hooks/use-notifications';
-import { DONATE_URL, isDonationAppealOn } from '@/util/donation-appeal';
+import { isDonationAppealOn } from '@/util/donation-appeal';
+import { DonationAppealActions } from './DonationAppealActions';
+
+// Above this the bell shows "9+", so the badge stays one size.
+const MAX_BADGE_COUNT = 9;
 
 const formatRelativeTime = (ts: number): string => {
   const diff = Date.now() - ts;
@@ -49,7 +53,8 @@ export const NotificationsDropdown: React.FC<NotificationsDropdownProps> = ({
   const { notifications, unreadCount, markAllRead } = useNotifications();
   const [unreadAtOpen, setUnreadAtOpen] = useState<Set<string>>(new Set());
   const isAppealOn = isDonationAppealOn();
-  const hasDot = unreadCount > 0 || isAppealOn;
+  // The appeal counts as one until it ends, read or not.
+  const badgeCount = unreadCount + (isAppealOn ? 1 : 0);
 
   const handleOpenChange = (open: boolean) => {
     if (!open) return;
@@ -62,6 +67,25 @@ export const NotificationsDropdown: React.FC<NotificationsDropdownProps> = ({
       markAllRead();
     }
   };
+
+  // The count sits on the bell itself, at its top right.
+  const bellIcon = (
+    <Adorner
+      className="header-notification-adorner"
+      placement="circle"
+      {...(badgeCount > 0
+        ? {
+            topRight: (
+              <Badge variant="destructive" size="xxs" data-testid="notification-count">
+                {badgeCount > MAX_BADGE_COUNT ? `${MAX_BADGE_COUNT}+` : badgeCount}
+              </Badge>
+            ),
+          }
+        : {})}
+    >
+      <Icon name="bell" className="sui-icon--sm" />
+    </Adorner>
+  );
 
   return (
     <Tooltip
@@ -81,22 +105,19 @@ export const NotificationsDropdown: React.FC<NotificationsDropdownProps> = ({
             <ul className="notifications-panel__list">
               {isAppealOn && (
                 <li className="notifications-panel__item notifications-panel__item--unread">
-                  <a
-                    className="notifications-panel__item-link"
-                    href={DONATE_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() =>
-                      clickEvent({ action: ACTIONS.TOP_NAV_CLICKED, label: 'donation_appeal' })
-                    }
-                  >
-                    <span className="notifications-panel__item-title">
-                      SikhiToTheMax needs your help.
-                    </span>
-                    <p className="notifications-panel__item-body">
-                      Please give before Dec 31, while your year-end seva is still doubled.
-                    </p>
-                  </a>
+                  <span className="notifications-panel__item-title">
+                    SikhiToTheMax needs your help.
+                  </span>
+                  <p className="notifications-panel__item-body">
+                    Please give before Dec 31, while your year-end seva is still doubled.
+                  </p>
+                  <div className="notifications-panel__item-actions">
+                    <DonationAppealActions
+                      onHelp={() =>
+                        clickEvent({ action: ACTIONS.TOP_NAV_CLICKED, label: 'donation_appeal' })
+                      }
+                    />
+                  </div>
                 </li>
               )}
               {notifications.map((n) => (
@@ -122,36 +143,25 @@ export const NotificationsDropdown: React.FC<NotificationsDropdownProps> = ({
       }
     >
       {labeled ? (
-        <Adorner
-          className="header-notification-adorner"
-          {...(hasDot ? { topRight: <Indicator color="red" /> } : {})}
-        >
-          <LabeledButton
-            title="Alerts"
-            aria-label="Notifications"
-            icon={<Icon name="bell" className="sui-icon--sm" />}
-            variant="frost"
-            shape="circle"
-            size="sm"
-          />
-        </Adorner>
+        <LabeledButton
+          title="Alerts"
+          aria-label="Notifications"
+          icon={bellIcon}
+          variant="frost"
+          shape="circle"
+          size="sm"
+        />
       ) : (
-        <Adorner
-          className="header-notification-adorner"
-          placement="circle"
-          {...(hasDot ? { bottomLeft: <Indicator color="red" /> } : {})}
+        <PrimaryButton
+          variant="link"
+          shape="circle"
+          mode="icon"
+          size="sm"
+          aria-label="Notifications"
+          className="header-notification-btn"
         >
-          <PrimaryButton
-            variant="link"
-            shape="circle"
-            mode="icon"
-            size="sm"
-            aria-label="Notifications"
-            className="header-notification-btn"
-          >
-            <Icon name="bell" className="sui-icon--sm" />
-          </PrimaryButton>
-        </Adorner>
+          {bellIcon}
+        </PrimaryButton>
       )}
     </Tooltip>
   );
