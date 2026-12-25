@@ -92,6 +92,29 @@ describe('the year-end appeal in the header notifications', () => {
     );
   });
 
+  it.each([
+    ['Help', 'donation_notifications_help_clicked'],
+    ['Read More', 'donation_notifications_read_more_clicked'],
+  ])('sends Google Analytics one event of its own for "%s"', async (name, eventName) => {
+    setToday(new Date(2026, 11, 31, 23, 59));
+    jest.spyOn(window, 'open').mockImplementation(() => null);
+    openBell();
+    const button = await screen.findByRole('button', { name });
+
+    const gtag = jest.fn();
+    Object.assign(window, { gtag });
+    fireEvent.click(button);
+    Object.assign(window, { gtag: undefined });
+
+    expect(gtag.mock.calls).toEqual([
+      [
+        'event',
+        eventName,
+        { event_category: 'click', event_label: 'notifications' },
+      ],
+    ]);
+  });
+
   it('is gone from 1 January', async () => {
     setToday(new Date(2027, 0, 1));
     openBell();

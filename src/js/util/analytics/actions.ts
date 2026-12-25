@@ -8,6 +8,13 @@ export const ACTIONS = {
   SMART_BANNER_INSTALL: 'smart-banner-install',
   TOP_NAV_CLICKED: 'top_nav_clicked',
 
+  // Year-end appeal. Each button in each place has its own event name, so the
+  // GA4 Events report compares them side by side.
+  DONATION_HOME_HELP_CLICKED: 'donation_home_help_clicked',
+  DONATION_HOME_READ_MORE_CLICKED: 'donation_home_read_more_clicked',
+  DONATION_NOTIFICATIONS_HELP_CLICKED: 'donation_notifications_help_clicked',
+  DONATION_NOTIFICATIONS_READ_MORE_CLICKED: 'donation_notifications_read_more_clicked',
+
   // Search
   SEARCH_QUERY: 'search-query',
   SEARCH_SOURCE: 'search-source',
