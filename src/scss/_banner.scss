@@ -62,6 +62,17 @@
   z-index: 100;
   max-width: 360px;
   animation: banner-slide-in 0.3s ease-out;
+  transition: right 0.3s ease;
+
+  // From tablet up the open menu sits beside the page at the right edge, under
+  // this box. Left where it is, the box covers the menu's lower items and takes
+  // their clicks, so it moves left with the page's edge, like the floating
+  // actions ($app-sidebar-width is theirs, from _floating-actions.scss).
+  #app-root:has(.sui-sidebar:not(.sui-sidebar--closed)) & {
+    @include mobile-up {
+      right: calc(#{$app-sidebar-width} + 24px);
+    }
+  }
 
   @include mobile {
     bottom: 24px;
