@@ -1,0 +1,33 @@
+import React from 'react';
+import { Box } from '@khalisfoundation/sikhi-ui';
+
+import { DonationAppealActions } from '@/components/DonationAppealActions';
+import { isDonationAppealOn } from '@/util/donation-appeal';
+
+/**
+ * The year-end appeal: a card under the home page's shortcuts. It shows
+ * through 31 December 2026 and then stops by itself, so no release is needed
+ * on the day.
+ */
+export const DonationAppeal: React.FC = () => {
+  if (!isDonationAppealOn()) return null;
+
+  return (
+    <aside className="donation-appeal" aria-label="Year-end appeal">
+      <Box className="donation-appeal__card">
+        <p className="donation-appeal__greeting" lang="pa">
+          ਵਾਹਿਗੁਰੂ ਜੀ ਕਾ ਖਾਲਸਾ, ਵਾਹਿਗੁਰੂ ਜੀ ਕੀ ਫ਼ਤਿਹ
+        </p>
+        <p className="donation-appeal__title">SikhiToTheMax needs your help.</p>
+        <p>
+          We want to keep building for you, but we can’t do it alone. If it has
+          been part of your day, please give <strong>before Dec 31</strong>,
+          while your year-end seva is still doubled.
+        </p>
+        <div className="donation-appeal__actions">
+          <DonationAppealActions />
+        </div>
+      </Box>
+    </aside>
+  );
+};

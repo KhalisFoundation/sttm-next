@@ -229,6 +229,12 @@ jest.mock('../Shortcuts', () => ({
   Shortcuts: () => <div data-testid="shortcuts" />,
 }));
 
+// Shown only until the end of 2026 (see DonationAppeal.test.tsx), so it is left
+// out here: these snapshots must not change on 1 January.
+jest.mock('../DonationAppeal', () => ({
+  DonationAppeal: () => null,
+}));
+
 // Sync hook — not under test
 jest.mock('@/components/HomepageBackgroundFab', () => ({
   __esModule: true,
@@ -484,6 +490,54 @@ describe('Home — voice input hidden', () => {
       mockCapturedProps.onChange({ query: '   ' });
     });
     expect(mockCapturedProps.className).toContain('ask-khalis-ai--empty');
+  });
+});
+
+// ── "by Khalis" under the wordmark ─────────────────────────────────────
+
+describe('Home — "by Khalis" under the wordmark', () => {
+  afterEach(() => {
+    jest.clearAllMocks();
+    mockCapturedProps = {};
+    mockSearchQuery = '';
+  });
+
+  it('shows "by Khalis" with the SikhiToTheMax wordmark', () => {
+    renderHome(0);
+    expect(screen.getByTestId('doodle-logo')).toBeInTheDocument();
+    expect(screen.getByText('Khalis').closest('p')).toHaveTextContent(/^by Khalis$/);
+  });
+
+  it('shows the Khalis logo between "by" and "Khalis"', () => {
+    renderHome(0);
+    const logo = screen.getByText('Khalis').closest('p')?.querySelector('img');
+    expect(logo).toHaveAttribute('src', '/assets/images/khalis-mark.png');
+    // Decorative: the word "Khalis" next to it already names it.
+    expect(logo).toHaveAttribute('alt', '');
+    expect(logo?.nextElementSibling).toHaveTextContent('Khalis');
+  });
+
+  it("leaves it out on a day the doodle replaces the wordmark", async () => {
+    (global.fetch as jest.Mock).mockImplementationOnce(() =>
+      Promise.resolve({
+        json: () =>
+          Promise.resolve({
+            rows: [
+              {
+                Image: 'https://example.org/doodle.png',
+                Description: 'Gurpurab doodle',
+                Width: 300,
+                Height: 120,
+                SourceText: 'the artist',
+              },
+            ],
+          }),
+      })
+    );
+    renderHome(0);
+    expect(await screen.findByAltText('Gurpurab doodle')).toBeInTheDocument();
+    expect(screen.queryByTestId('doodle-logo')).not.toBeInTheDocument();
+    expect(screen.queryByText('Khalis')).not.toBeInTheDocument();
   });
 });
 

@@ -35,7 +35,7 @@ jest.mock('@/util/profile-api', () => ({
 }));
 
 // Notifications feed + read state also come from the user-store; stub with a
-// single unread item so the red indicator shows once the query resolves.
+// single unread item so the count shows once the query resolves.
 jest.mock('@/util/notifications-api', () => ({
   fetchNotifications: jest.fn().mockResolvedValue({
     notifications: [
@@ -52,6 +52,13 @@ jest.mock('@/util/notifications-api', () => ({
     unreadCount: 1,
   }),
   markNotificationsRead: jest.fn().mockResolvedValue({ notifications: [], unreadCount: 0 }),
+}));
+
+// The year-end appeal is off unless a test turns it on, so the tests below do
+// not depend on today's date.
+jest.mock('@/util/donation-appeal', () => ({
+  DONATE_URL: 'https://dvn.org/onlinesangat',
+  isDonationAppealOn: jest.fn(() => false),
 }));
 
 jest.mock('next/link', () => {
@@ -81,15 +88,14 @@ jest.mock('@khalisfoundation/sikhi-ui', () => {
     <div data-testid="sttm-mark" data-theme={theme} {...rest} />
   );
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const Adorner = ({ children, bottomLeft, className, placement: _p, ...rest }: any) => (
+  const Adorner = ({ children, topRight, className, placement: _p, ...rest }: any) => (
     <div data-testid="adorner" className={className} {...rest}>
       {children}
-      {bottomLeft && <div data-testid="adorner-bottom-left">{bottomLeft}</div>}
+      {topRight && <div data-testid="adorner-top-right">{topRight}</div>}
     </div>
   );
-  const Indicator = ({ color, ...rest }: any) => (
-    <span data-testid={`indicator-${color}`} {...rest} />
-  );
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const Badge = ({ children, variant: _v, size: _s, ...rest }: any) => <span {...rest}>{children}</span>;
   const useTheme = () => ({
     themeKey: 'system',
     resolvedThemeKey: 'khalis-blue-light',
@@ -114,7 +120,7 @@ jest.mock('@khalisfoundation/sikhi-ui', () => {
     DoodleLogo,
     SttmMark,
     Adorner,
-    Indicator,
+    Badge,
     useTheme,
     PopupMenu,
     useIsMobile,
@@ -139,13 +145,22 @@ jest.mock('../Search/TabbedSearch', () => {
 // ── Helpers ────────────────────────────────────────────────────────────
 
 import { Header } from '../Header';
+import { isDonationAppealOn } from '@/util/donation-appeal';
 
 const mockStore = configureStore([]);
 
-const renderHeader = (props: any = {}, userState: any = undefined) => {
+const renderHeader = (
+  props: any = {},
+  userState: any = undefined,
+  { withToken = true }: { withToken?: boolean } = {},
+) => {
   mockUseGetUser.mockReturnValue({ user: userState, isLoading: false });
   // The notifications query only runs with a session token present.
-  window.localStorage.setItem('__khalis_auth_token__', 'test-token');
+  if (withToken) {
+    window.localStorage.setItem('__khalis_auth_token__', 'test-token');
+  } else {
+    window.localStorage.removeItem('__khalis_auth_token__');
+  }
   const store = mockStore({ isSidebarOpen: false, isSearchPanelOpen: false });
   store.dispatch = jest.fn(store.dispatch);
   const queryClient = new QueryClient({
@@ -194,14 +209,35 @@ describe('Header — unit tests', () => {
     expect(screen.getByTestId('icon-bell')).toBeInTheDocument();
     expect(screen.getByLabelText('Harpreet Singh')).toBeInTheDocument();
     // Flush the async notifications/profile queries so no act() warning trails.
-    await screen.findByTestId('indicator-red');
+    await screen.findByTestId('notification-count');
   });
 
-  it('unread indicator (red) when logged in', async () => {
+  it('unread count on the bell when logged in', async () => {
     renderHeader({}, loggedInUser);
 
     // Driven by the server unread count once the notifications query resolves.
-    expect(await screen.findByTestId('indicator-red')).toBeInTheDocument();
+    expect(await screen.findByTestId('notification-count')).toHaveTextContent(/^1$/);
+  });
+});
+
+describe('Header — year-end appeal in the notifications', () => {
+  const mockAppealOn = isDonationAppealOn as jest.Mock;
+
+  beforeEach(() => {
+    mockAppealOn.mockReturnValue(true);
+  });
+
+  afterEach(() => {
+    mockAppealOn.mockReturnValue(false);
+    jest.clearAllMocks();
+  });
+
+  it('logged out: the bell shows beside Sign In, with a count of 1', () => {
+    renderHeader({}, undefined, { withToken: false });
+
+    expect(screen.getByText('Sign In')).toBeInTheDocument();
+    expect(screen.getByLabelText('Notifications')).toBeInTheDocument();
+    expect(screen.getByTestId('notification-count')).toHaveTextContent(/^1$/);
   });
 });
 
@@ -219,8 +255,8 @@ describe('Header — snapshots', () => {
 
   it('snapshot: logged in with unread badge + online indicator', async () => {
     const { container } = renderHeader({}, loggedInUser);
-    // Wait for the async notifications query so the unread indicator is present.
-    await screen.findByTestId('indicator-red');
+    // Wait for the async notifications query so the unread count is present.
+    await screen.findByTestId('notification-count');
     expect(container).toMatchSnapshot();
   });
 });

@@ -1,10 +1,23 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Tooltip, PrimaryButton, Icon, Adorner, Indicator, cn } from '@khalisfoundation/sikhi-ui';
+import {
+  Tooltip,
+  PrimaryButton,
+  LabeledButton,
+  Icon,
+  Adorner,
+  Badge,
+  cn,
+} from '@khalisfoundation/sikhi-ui';
 
 import { clickEvent, ACTIONS } from '@/util/analytics';
 import { useNotifications } from '@/hooks/use-notifications';
+import { isDonationAppealOn } from '@/util/donation-appeal';
+import { DonationAppealActions } from './DonationAppealActions';
+
+// Above this the bell shows "9+", so the badge stays one size.
+const MAX_BADGE_COUNT = 9;
 
 const formatRelativeTime = (ts: number): string => {
   const diff = Date.now() - ts;
@@ -25,9 +38,23 @@ const formatRelativeTime = (ts: number): string => {
 // Header notifications: bell with an unread red dot, opening a dropdown of
 // announcements (newest first). Opening marks everything read; the list still
 // highlights what was unread this view (snapshot taken on open).
-export const NotificationsDropdown: React.FC = () => {
+//
+// Through 31 December the year-end appeal is the first entry, for signed-out
+// readers too. It links to the donation page, and the red dot stays for as
+// long as the appeal is there.
+interface NotificationsDropdownProps {
+  /** Show the bell with a label under it, to sit with the shabad header's buttons. */
+  labeled?: boolean;
+}
+
+export const NotificationsDropdown: React.FC<NotificationsDropdownProps> = ({
+  labeled = false,
+}) => {
   const { notifications, unreadCount, markAllRead } = useNotifications();
   const [unreadAtOpen, setUnreadAtOpen] = useState<Set<string>>(new Set());
+  const isAppealOn = isDonationAppealOn();
+  // The appeal counts as one until it ends, read or not.
+  const badgeCount = unreadCount + (isAppealOn ? 1 : 0);
 
   const handleOpenChange = (open: boolean) => {
     if (!open) return;
@@ -41,6 +68,25 @@ export const NotificationsDropdown: React.FC = () => {
     }
   };
 
+  // The count sits on the bell itself, at its top right.
+  const bellIcon = (
+    <Adorner
+      className="header-notification-adorner"
+      placement="circle"
+      {...(badgeCount > 0
+        ? {
+            topRight: (
+              <Badge variant="destructive" size="xxs" data-testid="notification-count">
+                {badgeCount > MAX_BADGE_COUNT ? `${MAX_BADGE_COUNT}+` : badgeCount}
+              </Badge>
+            ),
+          }
+        : {})}
+    >
+      <Icon name="bell" className="sui-icon--sm" />
+    </Adorner>
+  );
+
   return (
     <Tooltip
       trigger="click"
@@ -53,10 +99,27 @@ export const NotificationsDropdown: React.FC = () => {
           <div className="notifications-panel__header">
             <span className="notifications-panel__title">Notifications</span>
           </div>
-          {notifications.length === 0 ? (
+          {notifications.length === 0 && !isAppealOn ? (
             <p className="notifications-panel__empty">No notifications yet</p>
           ) : (
             <ul className="notifications-panel__list">
+              {isAppealOn && (
+                <li className="notifications-panel__item notifications-panel__item--unread">
+                  <span className="notifications-panel__item-title">
+                    SikhiToTheMax needs your help.
+                  </span>
+                  <p className="notifications-panel__item-body">
+                    Please give before Dec 31, while your year-end seva is still doubled.
+                  </p>
+                  <div className="notifications-panel__item-actions">
+                    <DonationAppealActions
+                      onHelp={() =>
+                        clickEvent({ action: ACTIONS.TOP_NAV_CLICKED, label: 'donation_appeal' })
+                      }
+                    />
+                  </div>
+                </li>
+              )}
               {notifications.map((n) => (
                 <li
                   key={n.id}
@@ -79,11 +142,16 @@ export const NotificationsDropdown: React.FC = () => {
         </div>
       }
     >
-      <Adorner
-        className="header-notification-adorner"
-        placement="circle"
-        {...(unreadCount > 0 ? { bottomLeft: <Indicator color="red" /> } : {})}
-      >
+      {labeled ? (
+        <LabeledButton
+          title="Alerts"
+          aria-label="Notifications"
+          icon={bellIcon}
+          variant="frost"
+          shape="circle"
+          size="sm"
+        />
+      ) : (
         <PrimaryButton
           variant="link"
           shape="circle"
@@ -92,9 +160,9 @@ export const NotificationsDropdown: React.FC = () => {
           aria-label="Notifications"
           className="header-notification-btn"
         >
-          <Icon name="bell" className="sui-icon--sm" />
+          {bellIcon}
         </PrimaryButton>
-      </Adorner>
+      )}
     </Tooltip>
   );
 };

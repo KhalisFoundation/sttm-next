@@ -7,6 +7,7 @@ import SearchForm, { type SearchFormRenderProps } from '@/components/Search/Sear
 import SearchBarGroup from '@/components/Search/SearchBarGroup';
 import { Shortcuts } from './Shortcuts';
 import { NewDesignBanner } from './NewDesignBanner';
+import { DonationAppeal } from './DonationAppeal';
 import { HomepageBackgroundEffect } from '@/components/HomepageBackgroundFab';
 import type { HomepageBackgroundState } from '@/features/homepageBackground/homepageBackgroundSlice';
 import { SEARCH_TYPES } from '../../constants';
@@ -184,7 +185,20 @@ const Home: React.FC<HomeProps> = ({ history }) => {
                   />
                 )
               ) : (
-                <DoodleLogo className="logo-long" />
+                <div className="home-logo">
+                  <DoodleLogo className="logo-long" />
+                  <p className="home-logo__by">
+                    by{' '}
+                    <img
+                      src="/assets/images/khalis-mark.png"
+                      alt=""
+                      width={14}
+                      height={14}
+                      className="home-logo__mark"
+                    />{' '}
+                    <strong>Khalis</strong>
+                  </p>
+                </div>
               )}
 
               {showDoodle && doodleData && (
@@ -276,8 +290,12 @@ const Home: React.FC<HomeProps> = ({ history }) => {
             </form>
           </div>
 
-          <div className='apps-container'>
-            <Shortcuts />
+          <div className="home-below-search">
+            <div className='apps-container'>
+              <Shortcuts />
+            </div>
+
+            <DonationAppeal />
           </div>
           <HomepageBackgroundEffect />
           {/* Change-background feature hidden for now. */}

@@ -2,7 +2,7 @@
 .notifications-panel {
   display: flex;
   flex-direction: column;
-  min-width: 288px; // 24 × 12
+  min-width: min(288px, 84vw); // 24 × 12, less on a narrow phone
   max-width: 84vw;
 
   &__header {
@@ -40,6 +40,14 @@
     &:first-child {
       border-top: none;
     }
+  }
+
+  // An entry's buttons, such as the year-end appeal's "Help" and "Read More".
+  &__item-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sui-spacing-2); // 12
+    margin-top: var(--sui-spacing-2); // 12
   }
 
   &__item-head {
