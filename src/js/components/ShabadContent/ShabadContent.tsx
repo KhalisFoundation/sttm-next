@@ -87,7 +87,7 @@ const ShabadContent: React.FC<ShabadContentProps> = ({
 }) => {
   const router = useRouter();
   const pathname = usePathname();
-  const { setShabadData, setReviewEligibility, setTermAnnotationsPhase } = useShabadContext();
+  const { setShabadData, setReviewEligibility } = useShabadContext();
 
   // Original gurbani / pages are augmented with an `ai` translation
   // block once /api/ai-translations resolves. We hold the augmented
@@ -288,16 +288,11 @@ const ShabadContent: React.FC<ShabadContentProps> = ({
   // Term Annotations: underlines the phrases in Prof Sahib Singh's English
   // that need explaining, on a single shabad (not ang pages or banis).
   const shabadContentRef = useRef<HTMLDivElement>(null);
-  const termAnnotations = useTermAnnotations(
+  const termAnnotationsPopover = useTermAnnotations(
     info ? getShabadId(info) : undefined,
     shabadContentRef,
     type === 'shabad' && !isMultiPage && baniType === 'shabad',
   );
-  // The meta row shows how far the underlines have got.
-  useEffect(() => {
-    setTermAnnotationsPhase(termAnnotations.phase);
-  }, [termAnnotations.phase, setTermAnnotationsPhase]);
-  useEffect(() => () => setTermAnnotationsPhase(null), [setTermAnnotationsPhase]);
 
   // Display settings from Redux
   const splitView = useAppSelector((state) => state.splitView);
@@ -450,7 +445,7 @@ const ShabadContent: React.FC<ShabadContentProps> = ({
               )}
             </div>
             </DeepDiveFrame>
-            {termAnnotations.popover}
+            {termAnnotationsPopover}
             {/* Hide the standalone skeleton once the load-next button is on
                 screen — the button takes over the loading indicator. */}
             {(isWaitingForAi || (isLoadingContent && !(isMultiPage && pages && pages.length > 0))) && (
