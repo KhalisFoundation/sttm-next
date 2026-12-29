@@ -58,6 +58,9 @@
 // "Learn more": the full explanation with its sources.
 .term-explanation {
   width: min(600px, 92vw);
+  // The dialog renders straight into <body>, which sets no text colour. Without
+  // one here the text stays black on the dark theme.
+  color: var(--sui-semantic-foreground-default);
   // A long explanation (Mahan Kosh entries run to pages) scrolls inside the
   // dialog; the header with its close button stays in view.
   max-height: 85vh;
