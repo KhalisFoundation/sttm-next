@@ -8,11 +8,6 @@ jest.mock('next/navigation', () => ({
   usePathname: () => mockCurrentPathname,
 }));
 
-jest.mock('react-hotkeys', () => ({
-  configure: jest.fn(),
-  GlobalHotKeys: ({ children }: any) => <div data-testid="global-hotkeys">{children}</div>,
-}));
-
 jest.mock('@/components/Layout', () => {
   const Mock = ({ children, title }: any) => (
     <div data-testid="layout" data-title={title}>
@@ -30,19 +25,6 @@ jest.mock('@/pages/WebController', () => {
   Mock.displayName = 'MockWebControllerPage';
   return { __esModule: true, default: Mock };
 });
-
-jest.mock('@/components/AppSidebar', () => ({
-  AppSidebar: () => <div data-testid="app-sidebar" />,
-}));
-
-jest.mock('@/components/Notifier', () => ({
-  Notifier: () => <div data-testid="notifier" />,
-}));
-
-jest.mock('@/Shortcuts', () => ({
-  GlobalHandlers: {},
-  GlobalShortcuts: {},
-}));
 
 jest.mock('@/constants', () => ({ TEXTS: { CONTROLLER: 'Controller' } }));
 
@@ -67,15 +49,14 @@ describe('NextWebController', () => {
     expect(screen.getByTestId('web-controller')).toHaveAttribute('data-ns', '');
   });
 
-  it('renders the layout with the controller title and the sidebar/notifier', () => {
+  // The sidebar, notifier and shortcuts are the shared AppShell's now (see
+  // components/__tests__/AppShell.test.tsx).
+  it('renders the layout with the controller title', () => {
     mockCurrentPathname = '/en/ABC-DEF';
     render(<NextWebController />);
     expect(screen.getByTestId('layout')).toHaveAttribute(
       'data-title',
       'Controller - SikhiToTheMax'
     );
-    expect(screen.getByTestId('notifier')).toBeInTheDocument();
-    expect(screen.getByTestId('app-sidebar')).toBeInTheDocument();
-    expect(screen.getByTestId('global-hotkeys')).toBeInTheDocument();
   });
 });
