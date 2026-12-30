@@ -23,5 +23,14 @@ $app-sidebar-width: 188px;
 
   @include mobile {
     bottom: 84px;
+    // The short delay keeps a tap that brings the buttons back from also
+    // pressing one of them.
+    transition: bottom 0.2s ease, opacity 0.2s ease 0.1s, visibility 0s 0.1s;
+
+    &--reading {
+      opacity: 0;
+      visibility: hidden;
+      transition: bottom 0.2s ease, opacity 0.2s ease, visibility 0s 0.2s;
+    }
   }
 }

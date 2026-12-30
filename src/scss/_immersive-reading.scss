@@ -6,7 +6,8 @@
 //
 // The chrome that slides away: the mobile sticky header, the desktop settings
 // bar (pinned sticky here so its controls stay reachable while reading) and the
-// mobile bottom settings bar. Floating actions intentionally stay put.
+// mobile bottom settings bar. Floating actions hide on their own on
+// small screens, in any mode (see _floating-actions.scss).
 
 $immersive-ease: var(--sui-transitions-timing-ease, ease);
 

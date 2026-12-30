@@ -8,6 +8,7 @@ import {
   setPothiTocOpen,
 } from '@/features/actions';
 import { clickEvent, ACTIONS } from '@/util/analytics';
+import { useHiddenWhileReading } from '@/hooks/use-hidden-while-reading';
 import { rememberPageReadingPlace } from '@/components/Present/reading-position';
 
 type FullscreenDocument = Document & {
@@ -87,6 +88,9 @@ export const FloatingActions: React.FC<Props> = ({
   const isFullscreen = fullScreenMode || isNativeFullscreen;
   const [footerOffset, setFooterOffset] = useState(0);
   const isFooterVisibleRef = useRef(false);
+  // Only small screens act on this (see _floating-actions.scss): there the
+  // buttons sit on top of the text.
+  const isHiddenWhileReading = useHiddenWhileReading() && !isPothiTocOpen;
 
   useEffect(() => {
     const footer = document.querySelector('.footer') as HTMLElement | null;
@@ -187,7 +191,10 @@ export const FloatingActions: React.FC<Props> = ({
   };
 
   return (
-    <div className="floating-actions" style={footerOffset > 0 ? { bottom: footerOffset } : undefined}>
+    <div
+      className={`floating-actions${isHiddenWhileReading ? ' floating-actions--reading' : ''}`}
+      style={footerOffset > 0 ? { bottom: footerOffset } : undefined}
+    >
       {isShowPothiToc && (
         <PrimaryButton
           mode="icon"
