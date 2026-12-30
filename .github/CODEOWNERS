@@ -8,6 +8,7 @@
 /e2e/playwright.config.ts @Gauravjeetsingh @divyanshugarg36
 /e2e/package.json         @Gauravjeetsingh @divyanshugarg36
 /e2e/package-lock.json    @Gauravjeetsingh @divyanshugarg36
+/.github/workflows/e2e-core.yml @Gauravjeetsingh @divyanshugarg36
 
 # The rules agents follow, and the settings that enforce them.
 /AGENTS.md                @Gauravjeetsingh @divyanshugarg36
