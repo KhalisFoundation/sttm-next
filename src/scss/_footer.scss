@@ -115,7 +115,10 @@
     }
   }
 
-  @include fullscreen-mode {
+  // Hidden in the site's own fullscreen reading mode, like the header. Not
+  // `display-mode: fullscreen`: that also matches a fullscreen browser window
+  // (F11, the green button on a Mac), where the footer must stay.
+  .fullscreen-view & {
     display: none;
   }
 
