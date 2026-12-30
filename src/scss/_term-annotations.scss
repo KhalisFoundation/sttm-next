@@ -41,20 +41,6 @@
     font-style: italic;
   }
 
-  &__loading {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 0;
-    color: var(--sui-semantic-foreground-muted);
-  }
-
-  &__spinner {
-    flex-shrink: 0;
-    width: 16px;
-    height: 16px;
-  }
-
   &__learn-more {
     margin-top: 8px;
     padding: 0;
@@ -72,12 +58,22 @@
 // "Learn more": the full explanation with its sources.
 .term-explanation {
   width: min(600px, 92vw);
+  // The dialog renders straight into <body>, which sets no text colour. Without
+  // one here the text stays black on the dark theme.
+  color: var(--sui-semantic-foreground-default);
+  // A long explanation (Mahan Kosh entries run to pages) scrolls inside the
+  // dialog; the header with its close button stays in view.
+  max-height: 85vh;
+  max-height: 85dvh;
 
   .sui-dialog__header {
+    flex-shrink: 0;
     padding: var(--sui-spacing-3) var(--sui-spacing-3) var(--sui-spacing-1) var(--sui-spacing-4);
   }
 
   .sui-dialog__body {
+    min-height: 0;
+    overscroll-behavior: contain;
     padding: var(--sui-spacing-1) var(--sui-spacing-4) var(--sui-spacing-4);
   }
 
@@ -95,16 +91,6 @@
     gap: 12px;
   }
 
-  &__kind {
-    margin: 0;
-    color: var(--sui-semantic-foreground-muted);
-    font-size: var(--sui-typography-font-sizes-sm);
-  }
-
-  &__gurmukhi {
-    color: var(--sui-semantic-foreground-default);
-  }
-
   &__ai-note {
     margin: 0;
     color: var(--sui-semantic-foreground-muted);
@@ -118,106 +104,50 @@
     line-height: 1.5;
   }
 
-  &__sources {
+  &__quote,
+  &__verse {
+    margin: 0;
+    line-height: 1.6;
+  }
+
+  &__quote b {
+    font-weight: var(--sui-typography-font-weights-medium);
+  }
+
+  &__verse {
+    color: var(--sui-semantic-accent-default);
+  }
+
+  &__author {
+    margin: 0;
+    color: var(--sui-semantic-foreground-muted);
+    font-size: var(--sui-typography-font-sizes-sm);
+  }
+
+  &__source,
+  &__other {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  &__others {
     padding-top: 12px;
     border-top: 1px solid var(--sui-semantic-border-muted);
   }
 
-  &__sources-title {
-    margin: 0 0 8px;
-    font-size: var(--sui-typography-font-sizes-sm);
-    color: var(--sui-semantic-foreground-muted);
+  &__others-title {
+    margin: 0 0 12px;
+    font-size: var(--sui-typography-font-sizes-base);
+    font-weight: var(--sui-typography-font-weights-bold);
   }
 
-  &__source-list {
+  &__others-list {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 28px;
     margin: 0;
     padding: 0;
     list-style: none;
-  }
-
-  &__source-name {
-    display: block;
-    color: var(--sui-semantic-accent-default);
-    font-size: var(--sui-typography-font-sizes-sm);
-    font-weight: 600;
-  }
-
-  &__source-text {
-    margin: 4px 0 0;
-    line-height: 1.6;
-  }
-}
-
-
-// The loading indicator at the right of the shabad's meta row while its
-// phrase underlines load (TermAnnotationsProgress).
-.term-annotations-progress {
-  display: inline-flex;
-
-  &__button {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    margin: 0;
-    padding: 4px 6px;
-    border: 0;
-    border-radius: 999px;
-    background: none;
-    color: var(--sui-semantic-foreground-muted);
-    font: inherit;
-    font-size: var(--sui-typography-font-sizes-xs);
-    white-space: nowrap;
-    cursor: help;
-
-    &:hover {
-      color: var(--sui-semantic-foreground-default);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--sui-semantic-accent-default);
-      outline-offset: 2px;
-    }
-  }
-
-  &__ring {
-    flex-shrink: 0;
-    width: 16px;
-    height: 16px;
-    border: 2px solid color-mix(in srgb, var(--sui-semantic-accent-default) 20%, transparent);
-    border-top-color: var(--sui-semantic-accent-default);
-    border-radius: 50%;
-    animation: term-annotations-spin 0.9s linear infinite;
-
-    @media (prefers-reduced-motion: reduce) {
-      border-color: var(--sui-semantic-accent-default);
-      opacity: 0.6;
-      animation: none;
-    }
-  }
-
-  // Phones keep the ring alone; the label is still read out and is in the
-  // tooltip's words.
-  &__label {
-    @include mobile {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip: rect(0 0 0 0);
-      white-space: nowrap;
-    }
-  }
-
-  &__detail {
-    font-size: var(--sui-typography-font-sizes-sm);
-  }
-}
-
-@keyframes term-annotations-spin {
-  to {
-    transform: rotate(360deg);
   }
 }

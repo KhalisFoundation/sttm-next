@@ -188,7 +188,15 @@ const Home: React.FC<HomeProps> = ({ history }) => {
                 <div className="home-logo">
                   <DoodleLogo className="logo-long" />
                   <p className="home-logo__by">
-                    by <strong>Khalis</strong>
+                    by{' '}
+                    <img
+                      src="/assets/images/khalis-mark.png"
+                      alt=""
+                      width={14}
+                      height={14}
+                      className="home-logo__mark"
+                    />{' '}
+                    <strong>Khalis</strong>
                   </p>
                 </div>
               )}

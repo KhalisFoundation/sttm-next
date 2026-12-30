@@ -3,11 +3,6 @@ import React, { useCallback } from 'react';
 import { useAppSelector } from '@/features/store/hooks';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import {
-  isTermAnnotationsLoading,
-  TermAnnotationsProgress,
-} from '@/components/TermAnnotations/TermAnnotationsProgress';
-import type { AnnotationPhase } from '@/util/annotate-api';
 
 import {
   toAngURL,
@@ -48,8 +43,6 @@ interface MetaProps {
    * header. Only set for banis that have more than one length available.
    */
   showBaaniLengthSelector?: boolean;
-  /** How far the phrase underlines have got; a loading indicator shows at the right while they load. */
-  termAnnotationsPhase?: AnnotationPhase | null;
 }
 
 const Meta: React.FC<MetaProps> = ({
@@ -58,7 +51,6 @@ const Meta: React.FC<MetaProps> = ({
   nav = {},
   baniTitle,
   showBaaniLengthSelector = false,
-  termAnnotationsPhase = null,
 }) => {
   const router = useRouter();
   const isMobile = useIsMobile();
@@ -122,13 +114,9 @@ const Meta: React.FC<MetaProps> = ({
   const mobileActions = isMobile ? (
     <ShabadActions mode="menu" className="metadata__actions-menu" />
   ) : null;
-  const annotationsProgress = isTermAnnotationsLoading(termAnnotationsPhase) ? (
-    <TermAnnotationsProgress phase={termAnnotationsPhase} />
-  ) : null;
   const metaActions =
-    baaniLengthSelect || mobileActions || annotationsProgress ? (
+    baaniLengthSelect || mobileActions ? (
       <>
-        {annotationsProgress}
         {baaniLengthSelect}
         {mobileActions}
       </>

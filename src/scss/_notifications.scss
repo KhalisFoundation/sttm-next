@@ -42,15 +42,12 @@
     }
   }
 
-  // An entry that is a link, such as the year-end appeal.
-  &__item-link {
-    display: block;
-    text-decoration: none;
-
-    &:hover .notifications-panel__item-title,
-    &:focus-visible .notifications-panel__item-title {
-      text-decoration: underline;
-    }
+  // An entry's buttons, such as the year-end appeal's "Help" and "Read More".
+  &__item-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sui-spacing-2); // 12
+    margin-top: var(--sui-spacing-2); // 12
   }
 
   &__item-head {

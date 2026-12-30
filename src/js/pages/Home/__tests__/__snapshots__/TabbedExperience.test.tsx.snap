@@ -19,7 +19,16 @@ exports[`Home — snapshots snapshot: Ask Khalis AI tab active 1`] = `
         <p
           class="home-logo__by"
         >
-          by 
+          by
+           
+          <img
+            alt=""
+            class="home-logo__mark"
+            height="14"
+            src="/assets/images/khalis-mark.png"
+            width="14"
+          />
+           
           <strong>
             Khalis
           </strong>
@@ -166,7 +175,16 @@ exports[`Home — snapshots snapshot: Ask Khalis AI with filters selected 1`] = 
         <p
           class="home-logo__by"
         >
-          by 
+          by
+           
+          <img
+            alt=""
+            class="home-logo__mark"
+            height="14"
+            src="/assets/images/khalis-mark.png"
+            width="14"
+          />
+           
           <strong>
             Khalis
           </strong>
@@ -313,7 +331,16 @@ exports[`Home — snapshots snapshot: Ask Khalis AI with voice error state 1`] =
         <p
           class="home-logo__by"
         >
-          by 
+          by
+           
+          <img
+            alt=""
+            class="home-logo__mark"
+            height="14"
+            src="/assets/images/khalis-mark.png"
+            width="14"
+          />
+           
           <strong>
             Khalis
           </strong>
@@ -460,7 +487,16 @@ exports[`Home — snapshots snapshot: Search tab active 1`] = `
         <p
           class="home-logo__by"
         >
-          by 
+          by
+           
+          <img
+            alt=""
+            class="home-logo__mark"
+            height="14"
+            src="/assets/images/khalis-mark.png"
+            width="14"
+          />
+           
           <strong>
             Khalis
           </strong>
@@ -581,7 +617,16 @@ exports[`Home — snapshots snapshot: long question text layout 1`] = `
         <p
           class="home-logo__by"
         >
-          by 
+          by
+           
+          <img
+            alt=""
+            class="home-logo__mark"
+            height="14"
+            src="/assets/images/khalis-mark.png"
+            width="14"
+          />
+           
           <strong>
             Khalis
           </strong>

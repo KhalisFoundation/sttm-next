@@ -30,7 +30,6 @@ jest.mock('@/hooks', () => ({
   useShabadContext: () => ({
     setShabadData: jest.fn(),
     setReviewEligibility: jest.fn(),
-    setTermAnnotationsPhase: jest.fn(),
   }),
 }));
 
