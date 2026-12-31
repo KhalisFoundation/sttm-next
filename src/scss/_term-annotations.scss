@@ -1,0 +1,153 @@
+// Term Annotations: the phrases in Prof Sahib Singh's English a reader can't
+// read as plain English, underlined with the CSS Custom Highlight API (see
+// use-term-annotations.tsx), so the translation's DOM is never touched. A
+// highlight takes text-decoration and colour, not cursor; the hook sets the
+// pointer cursor on hover itself.
+::highlight(khalis-term) {
+  text-decoration: underline dotted;
+  text-decoration-color: var(--sui-semantic-accent-default);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.term-annotation-popover {
+  position: fixed;
+  z-index: 1000;
+  max-width: min(320px, calc(100vw - 24px));
+  padding: 12px 14px;
+  border: 1px solid var(--sui-semantic-border-muted);
+  border-radius: 10px;
+  background: var(--sui-semantic-background-surface);
+  color: var(--sui-semantic-foreground-default);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+  font-size: var(--sui-typography-font-sizes-sm);
+  line-height: 1.45;
+
+  &__label {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--sui-semantic-accent-default);
+    font-weight: 600;
+  }
+
+  &__explanation {
+    margin: 0;
+  }
+
+  &__ai-note {
+    margin: 6px 0 0;
+    color: var(--sui-semantic-foreground-muted);
+    font-size: var(--sui-typography-font-sizes-xs);
+    font-style: italic;
+  }
+
+  &__learn-more {
+    margin-top: 8px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--sui-semantic-accent-default);
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+}
+
+// "Learn more": the full explanation with its sources.
+.term-explanation {
+  width: min(600px, 92vw);
+  // The dialog renders straight into <body>, which sets no text colour. Without
+  // one here the text stays black on the dark theme.
+  color: var(--sui-semantic-foreground-default);
+  // A long explanation (Mahan Kosh entries run to pages) scrolls inside the
+  // dialog; the header with its close button stays in view.
+  max-height: 85vh;
+  max-height: 85dvh;
+
+  .sui-dialog__header {
+    flex-shrink: 0;
+    padding: var(--sui-spacing-3) var(--sui-spacing-3) var(--sui-spacing-1) var(--sui-spacing-4);
+  }
+
+  .sui-dialog__body {
+    min-height: 0;
+    overscroll-behavior: contain;
+    padding: var(--sui-spacing-1) var(--sui-spacing-4) var(--sui-spacing-4);
+  }
+
+  &__title {
+    margin: 0;
+    font-size: var(--sui-typography-font-sizes-lg);
+    font-weight: var(--sui-typography-font-weights-bold);
+    line-height: 1.3;
+    color: var(--sui-semantic-accent-default);
+  }
+
+  &__body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  &__ai-note {
+    margin: 0;
+    color: var(--sui-semantic-foreground-muted);
+    font-size: var(--sui-typography-font-sizes-sm);
+    font-style: italic;
+  }
+
+  &__text {
+    margin: 0;
+    font-size: var(--sui-typography-font-sizes-base);
+    line-height: 1.5;
+  }
+
+  &__quote,
+  &__verse {
+    margin: 0;
+    line-height: 1.6;
+  }
+
+  &__quote b {
+    font-weight: var(--sui-typography-font-weights-medium);
+  }
+
+  &__verse {
+    color: var(--sui-semantic-accent-default);
+  }
+
+  &__author {
+    margin: 0;
+    color: var(--sui-semantic-foreground-muted);
+    font-size: var(--sui-typography-font-sizes-sm);
+  }
+
+  &__source,
+  &__other {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  &__others {
+    padding-top: 12px;
+    border-top: 1px solid var(--sui-semantic-border-muted);
+  }
+
+  &__others-title {
+    margin: 0 0 12px;
+    font-size: var(--sui-typography-font-sizes-base);
+    font-weight: var(--sui-typography-font-weights-bold);
+  }
+
+  &__others-list {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+}

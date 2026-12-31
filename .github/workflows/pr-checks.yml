@@ -1,0 +1,46 @@
+# Checks every pull request into dev or main: the env sample, types, lint and
+# unit tests. Deploys stay in the AutoDeployTrigger workflows.
+name: PR checks
+
+on:
+  pull_request:
+    branches: [dev, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # Same install as the Dockerfile. NPM_TOKEN reads the private
+      # @khalisfoundation packages (.npmrc); it isn't available to PRs from forks.
+      - name: Install
+        run: npm install --legacy-peer-deps
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          CYPRESS_INSTALL_BINARY: 0
+
+      - name: .env.example matches the env schema
+        run: npm run env:example:check
+
+      - name: Types
+        run: npm run typecheck
+
+      - name: Lint
+        run: npx eslint src app common middleware.ts
+
+      - name: Unit tests
+        run: npx jest --ci --coverage=false

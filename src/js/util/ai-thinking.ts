@@ -24,7 +24,7 @@ export interface StageLabels {
   done: string;
 }
 
-export const AI_STAGE_LABELS: Record<string, StageLabels> = {
+const AI_STAGE_LABELS: Record<string, StageLabels> = {
   rewriting: { live: 'Understanding your question…', done: 'Understood the question' },
   searching: { live: 'Searching Gurbani for shabads…', done: 'Searched Gurbani' },
   selecting_sources: {

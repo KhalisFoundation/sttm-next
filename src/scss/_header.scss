@@ -1,8 +1,6 @@
 @import '../../node_modules/@khalisfoundation/sikhi-ui/src/theme/scss/mixins';
 /* stylelint-disable no-descending-specificity */
 
-#nav-bar {}
-
 .header {
   border-bottom: 1px solid var(--sui-semantic-border-muted);
   height: $header-height;
@@ -70,14 +68,6 @@
     }
   }
 
-  &-close-search-btn {
-    gap: 18px;
-
-    svg {
-      min-width: 30px;
-    }
-  }
-
   &-section {
     display: flex;
     align-items: center;
@@ -100,13 +90,6 @@
     }
   }
 
-  &-wrapper {
-    display: flex;
-    flex-wrap: wrap;
-    max-width: 100%;
-    align-items: center;
-  }
-
   .fullscreen-view & {
     display: none;
   }
@@ -114,11 +97,6 @@
   &-clean {
     background-color: transparent;
     border: none;
-
-    .header-title {
-      margin: 0;
-      visibility: hidden;
-    }
   }
 
 }
@@ -155,8 +133,6 @@
   }
 }
 
-.header-profile-btn {}
-
 .header-menu-btn {
   @include mobile {
     display: none;
@@ -167,151 +143,6 @@
 
     @include mobile {
       display: inline-flex;
-    }
-  }
-}
-
-.header-title a {
-  background-image: url(/assets/images/sttm_logo.png);
-  background-position: center;
-  background-repeat: no-repeat;
-  background-size: contain;
-  display: inline-block;
-  height: 48px;
-  overflow: hidden;
-  text-indent: 100%;
-  white-space: nowrap;
-  width: 100%;
-
-  &.doodle-link.bigger-image {
-    display: inline-block;
-    height: 88px;
-  }
-
-  &.doodle-link.icon {
-    display: none;
-  }
-}
-
-#search-options {
-  clear: both;
-  padding: 0.5rem 0 0;
-  width: 288px;
-
-  select {
-    cursor: pointer;
-    display: inline-block;
-    margin: 0;
-    margin-right: 1rem;
-    width: calc(20% - 0.5rem);
-
-    &:last-child {
-      margin-right: 0;
-    }
-  }
-}
-
-.submenu {
-  svg {
-    fill: $sttm-dark-grey;
-    padding-top: 5px;
-    transform: rotate(-90deg);
-    vertical-align: middle;
-  }
-}
-
-.search-container-wrapper {
-  align-items: center;
-  display: flex;
-  gap: 8px;
-  justify-content: center;
-}
-
-#search-container {
-  border-radius: 2px;
-  display: flex;
-  flex-wrap: wrap;
-  height: 48px;
-  justify-content: flex-end;
-  margin: 0;
-  border: 1px solid $sttm-lighter-grey;
-  border-radius: 5px;
-  background-color: rgba($sttm-white, 0.5);
-  position: relative;
-  transition: box-shadow 200ms cubic-bezier(0.4, 0, 0.2, 1);
-  width: 100%;
-
-  &.kb-active {
-    height: inherit;
-  }
-
-  .menu>li>&.kb-active {
-    @media screen and (min-width: 55.99em) {
-      height: 44px;
-    }
-  }
-
-  >#suggestions {
-    width: 100%;
-  }
-
-  .clear-search-toggle {
-    background-color: $sttm-pure-white;
-    width: 44px;
-
-    svg {
-      stroke: $sttm-grey;
-    }
-
-    &.active svg {
-      stroke: $sttm-orange;
-    }
-
-    &:hover svg,
-    &:focus svg,
-    &:active svg {
-      fill: $sttm-orange;
-      outline: none;
-    }
-  }
-
-  .clear-search-toggle {
-    width: 22px;
-  }
-
-  .auto-detect-gurmukhi-toggle {
-    align-self: center;
-    background-color: $sttm-pure-white;
-    border: 1px solid $sttm-lighter-grey;
-    border-radius: 4px;
-    font-size: 1rem;
-    height: 28px;
-    margin: 0 8px 0 8px;
-    padding: 4px 8px;
-    transition: all 0.2s ease;
-    width: auto;
-    z-index: 1;
-
-    .toggle-text {
-      color: $sttm-grey;
-    }
-
-    &.active {
-      background-color: var(--sui-semantic-accent-default);
-      border-color: $sttm-dark-blue;
-
-      .toggle-text {
-        color: $sttm-white;
-      }
-
-    }
-
-    &:hover {
-      border-color: $sttm-orange;
-
-      .toggle-text {
-        color: $sttm-orange;
-      }
     }
   }
 }
@@ -327,11 +158,6 @@
   margin: 0;
   padding: 0 24px;
   position: relative;
-
-  &[value='']+.clear-search-toggle {
-    pointer-events: none;
-    visibility: hidden;
-  }
 
 }
 
@@ -359,17 +185,6 @@
     opacity: 1;
     pointer-events: auto;
     transform: rotateX(0deg);
-  }
-
-  .keyboard-row-set {
-    display: inline-block;
-    width: 100%;
-  }
-
-  .keyboard-row:nth-child(2n-1) .keyboard-row-set:nth-child(1),
-  .keyboard-row:nth-child(2n) .keyboard-row-set:nth-child(2) {
-    background-color: $sttm-lighter-grey;
-
   }
 
   button {
@@ -412,22 +227,7 @@
       padding-left: 4px;
       text-align: left;
     }
-
-    &.matra-button {
-      background-color: $sttm-light-blue-30;
-    }
   }
-}
-
-.header-menu {
-  display: flex;
-  flex-direction: column;
-  margin-left: 8px;
-  width: 93%;
-}
-
-#responsive-menu {
-  width: 100%;
 }
 
 .search-form {
@@ -436,132 +236,29 @@
 }
 
 @include tablet {
-  .header-menu {
-    margin-left: 0;
-    width: 100%;
-  }
-
-  .header-title {
-    float: none;
-    margin: 5px 0 0;
-    text-align: center;
-    width: 100%;
-  }
-
-  .header-left .menu li {
-    display: block;
-  }
 
   .search-form {
     max-width: 100vw;
     padding: 0 12px;
   }
 
-  .header #search-container {
-    width: 100%;
-  }
-
   .header #search {
     max-width: none;
-  }
-
-  #search-options {
-    display: flex;
-    margin: 0;
-    padding: 0.5rem 8px 0;
-    width: 100%;
-
-    select {
-      width: 33.33%;
-    }
-  }
-}
-
-@include mobile-up {
-  .header .header-left {
-    width: 100%;
   }
 }
 
 // Not Mobile
 @include tablet-up {
-  .header-title a {
-    background-image: url(/assets/images/sttm_icon.png);
-    background-position: bottom;
-    margin-top: 5px;
-    width: 46px;
-
-    &.doodle-link.icon {
-      display: inline-block;
-    }
-
-    &.doodle-link.bigger-image {
-      display: none;
-    }
-  }
 
   .search-form {
     max-width: 100%;
   }
-
-  .header .header-left {
-    margin-left: 1rem;
-    width: auto;
-  }
-
-  .header #search-container {
-    max-width: 288px;
-  }
-
-  .menu {
-    .submenu>.submenu-items {
-      background-color: $sttm-white;
-      border: 1px solid $sttm-lighter-grey;
-      left: 0;
-      position: absolute;
-      top: 44px;
-      width: max-content;
-
-    }
-  }
-
-  #responsive-menu {
-    align-items: flex-start;
-    display: flex;
-    flex-grow: 1;
-    width: calc(100% - 10px);
-  }
-
-  .submenu {
-    .submenu-items {
-      display: none;
-    }
-
-    &.opened {
-      .submenu-items {
-        display: inline-block;
-      }
-
-      svg {
-        padding-bottom: 5px;
-        padding-top: 0;
-        transform: rotate(90deg);
-      }
-    }
-  }
 }
 
 @include tablet-up {
-  .header #search-container {
-    min-width: 465px;
-  }
 
   .header #search {
     max-width: 100%;
-  }
-
-  #search-options {
-    width: 100%;
   }
 }
 

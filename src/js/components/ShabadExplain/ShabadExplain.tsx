@@ -232,5 +232,3 @@ export const ShabadExplain: React.FC<{ explanation: ShabadExplanation }> = ({ ex
     )}
   </article>
 );
-
-export default ShabadExplain;

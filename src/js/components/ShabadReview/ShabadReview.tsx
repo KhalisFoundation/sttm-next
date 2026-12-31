@@ -66,14 +66,16 @@ const ShabadReview: React.FC<ShabadReviewProps> = ({ shabadId }) => {
 
   const postFeedback = async (payload: FeedbackData) => {
     try {
-      await fetch('/api/feedback', {
+      const res = await fetch('/api/feedback', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
-      }).then((res) => res.json());
+      });
+      if (!res.ok) throw new Error(`feedback not saved (${res.status})`);
       setSubmitted(true);
     } catch (error) {
       console.error('Error submitting feedback:', error);
+      showToast(TEXTS.SHABAD_RATING.SUBMIT_ERROR);
     }
   };
 

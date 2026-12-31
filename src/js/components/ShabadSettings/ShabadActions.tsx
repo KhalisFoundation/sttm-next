@@ -5,7 +5,7 @@ import { useDispatch } from 'react-redux';
 import { usePathname } from 'next/navigation';
 import { PrimaryButton, Icon, PopupMenu } from '@khalisfoundation/sikhi-ui';
 
-import { useShabadContext, useShabadFavouriteAction, useMultiView } from '@/hooks';
+import { useShabadContext, useShabadFavouriteAction, useMultiView, useSundarGutkaBaniActions } from '@/hooks';
 import { useExplainOpenShabad } from '@/hooks/use-explainable-shabad';
 import { setGurbaniVerses, setModalOpen, setFullScreenMode, closeSettingsPanel } from '@/features/actions';
 import { setStagedBani } from '@/features/pothi/pothiSlice';
@@ -59,6 +59,13 @@ export const ShabadActions: React.FC<ShabadActionsProps> = ({ mode = 'icons', cl
       addShabadToMultiView(multiViewShabad);
     }
   };
+
+  // A Sundar Gutka bani has no `gurbani` verses (it spans several angs), so
+  // the shabad actions above do nothing there. Add to Pothi and Multi View
+  // work on the bani instead, as in the settings panel's Actions.
+  const sgBani = useSundarGutkaBaniActions('shabad-actions');
+  const isBani = sgBani.baaniId != null;
+  const inMultiView = isBani ? sgBani.isInMultiView : isInMultiView;
 
   const handlePresent = () => {
     // Close the settings dialog (harmless no-op if it isn't open) before
@@ -156,8 +163,13 @@ export const ShabadActions: React.FC<ShabadActionsProps> = ({ mode = 'icons', cl
   // Extra actions that only appear in the popup (not the desktop icon row).
   // "Open Ang" is omitted on Sundar Gutka banis — they span multiple angs, so
   // there's no single ang to open.
+  const pothiAction: ActionItem = {
+    name: 'pothi',
+    label: 'Add to Pothi',
+    onClick: isBani ? sgBani.addToPothi : handleAddToPothi,
+  };
   const menuOnlyActions: ActionItem[] = [
-    { name: 'pothi', label: 'Add to Pothi', onClick: handleAddToPothi },
+    pothiAction,
     ...(isSundarGutka
       ? []
       : [{ name: 'book-home' as IconName, label: 'Open Ang', onClick: handleOpenAng }]),
@@ -170,11 +182,11 @@ export const ShabadActions: React.FC<ShabadActionsProps> = ({ mode = 'icons', cl
   // actions that don't get a dedicated icon there (unlike menuOnlyActions
   // above, this one drops "Report a Problem" and adds Multi View / Present).
   const overflowActions: ActionItem[] = [
-    { name: 'pothi', label: 'Add to Pothi', onClick: handleAddToPothi },
+    pothiAction,
     {
-      name: isInMultiView ? 'x-circle-solid' : 'plus-circle',
-      label: isInMultiView ? 'Remove from Multi View' : 'Add to Multi View',
-      onClick: handleMultiView,
+      name: inMultiView ? 'x-circle-solid' : 'plus-circle',
+      label: inMultiView ? 'Remove from Multi View' : 'Add to Multi View',
+      onClick: isBani ? sgBani.toggleMultiView : handleMultiView,
     },
     ...(isSundarGutka
       ? []

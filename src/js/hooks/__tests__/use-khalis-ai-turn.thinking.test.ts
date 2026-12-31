@@ -117,7 +117,7 @@ describe('useKhalisAiConversation — thinking trail', () => {
 
   it('leaves the trail empty for an explain turn, which streams no progress', async () => {
     const { result } = renderHook(() => useKhalisAiConversation());
-    act(() => result.current.explain(123, []));
+    act(() => result.current.explain(123, null));
     expect(result.current.turns[0].thinking).toEqual([]);
   });
 });

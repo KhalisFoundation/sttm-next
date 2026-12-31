@@ -14,7 +14,8 @@ import { useShabadContext, useShabadNavigation } from '@/hooks';
 import { toggleSettingsPanel, setFullScreenMode } from '@/features/actions';
 import { toggleFullScreenMode } from '@/util';
 import { ROUTES } from '@/routes';
-import { SG_BAANIS_LENGTH_TO_EXISTS_MAP, MAX_PRESENT_VERSES_PER_PAGE } from '@/constants';
+import { MAX_PRESENT_VERSES_PER_PAGE } from '@/constants';
+import { filterGurbaniOnSgBaaniLength } from '@/util/sundar-gutka/filter-by-baani-length';
 import {
   scrollPageToReadingPlace,
   scrollStageToPageReadingPlace,
@@ -30,17 +31,6 @@ const IDLE_DELAY_MS = 3000;
 // only pull a verse away from its own translations.
 const MAX_SPREAD_VERSES = 2;
 
-// Mirrors Baani's own (unexported) Sundar-Gutka bani-length filter, so the
-// verse count/index here always matches what Baani itself renders.
-function filterGurbaniOnSgBaaniLength<T extends Record<string, unknown>>(
-  gurbani: T[],
-  sgBaaniLength: string | null,
-): T[] {
-  const key = sgBaaniLength
-    ? (SG_BAANIS_LENGTH_TO_EXISTS_MAP as Record<string, string>)[sgBaaniLength]
-    : undefined;
-  return key ? gurbani.filter((verse) => !!verse[key]) : gurbani;
-}
 
 // Visible immediately, then hides after IDLE_DELAY_MS of no mouse movement
 // or key press; any movement/press shows it again and resets the timer.
@@ -399,6 +389,8 @@ export const Present: React.FC = () => {
                 info={shabad.info}
                 nav={shabad.nav}
                 type={shabadData.type}
+                // A bani in Multi View gets its Sundar Gutka name header.
+                baniTitle={shabad.isBani ? shabad.info?.unicode : undefined}
                 translationLanguages={translationLanguages}
                 transliterationLanguages={transliterationLanguages}
               />
@@ -478,5 +470,3 @@ export const Present: React.FC = () => {
     </div>
   );
 };
-
-export default Present;

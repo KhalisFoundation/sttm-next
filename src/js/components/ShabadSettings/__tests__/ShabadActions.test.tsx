@@ -11,6 +11,14 @@ const mockContext = {
 const mockClickEvent = jest.fn();
 const mockExplainOpenShabad = jest.fn();
 let mockCanExplain = true;
+// A Sundar Gutka bani's actions; `baaniId` undefined means a regular shabad.
+const mockBani = {
+  isSundarGutka: false,
+  baaniId: undefined as number | undefined,
+  isInMultiView: false,
+  toggleMultiView: jest.fn(),
+  addToPothi: jest.fn(),
+};
 
 jest.mock('react-redux', () => ({ useDispatch: () => jest.fn() }));
 jest.mock('next/navigation', () => ({ usePathname: () => '/shabad' }));
@@ -22,6 +30,7 @@ jest.mock('@/hooks', () => ({
     removeShabadFromMultiView: jest.fn(),
     isShabadInMultiView: () => false,
   }),
+  useSundarGutkaBaniActions: () => mockBani,
 }));
 jest.mock('@/hooks/use-explainable-shabad', () => ({
   useExplainOpenShabad: () => (mockCanExplain ? mockExplainOpenShabad : null),
@@ -111,5 +120,33 @@ describe('ShabadActions explain', () => {
     mockCanExplain = false;
     render(<ShabadActions mode="menu" />);
     expect(screen.queryByRole('button', { name: 'Explain this Shabad' })).not.toBeInTheDocument();
+  });
+});
+
+describe('ShabadActions on a Sundar Gutka bani', () => {
+  beforeEach(() => {
+    Object.assign(mockBani, { isSundarGutka: true, baaniId: 2, isInMultiView: false });
+    mockBani.toggleMultiView.mockClear();
+    mockBani.addToPothi.mockClear();
+  });
+  afterAll(() => Object.assign(mockBani, { isSundarGutka: false, baaniId: undefined }));
+
+  it('adds the bani to Multi View', () => {
+    render(<ShabadActions mode="icons" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Add to Multi View' }));
+    expect(mockBani.toggleMultiView).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers to remove the bani once it is in Multi View', () => {
+    mockBani.isInMultiView = true;
+    render(<ShabadActions mode="icons" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Remove from Multi View' }));
+    expect(mockBani.toggleMultiView).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['menu', 'icons'] as const)('adds the bani to a Pothi from the %s overflow', (mode) => {
+    render(<ShabadActions mode={mode} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Add to Pothi' }));
+    expect(mockBani.addToPothi).toHaveBeenCalledTimes(1);
   });
 });

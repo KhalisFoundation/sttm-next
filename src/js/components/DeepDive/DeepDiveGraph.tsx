@@ -763,5 +763,3 @@ export const DeepDiveGraph: React.FC<DeepDiveGraphProps> = ({
     </div>
   );
 };
-
-export default DeepDiveGraph;

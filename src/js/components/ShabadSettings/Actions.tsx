@@ -5,7 +5,7 @@ import { useDispatch } from 'react-redux';
 import { usePathname } from 'next/navigation';
 import { PrimaryButton, Icon, ScrollRow } from '@khalisfoundation/sikhi-ui';
 
-import { useShabadContext, useShabadFavouriteAction, useMultiView } from '@/hooks';
+import { useShabadContext, useShabadFavouriteAction, useMultiView, useSundarGutkaBaniActions } from '@/hooks';
 import {
   setGurbaniVerses,
   setModalOpen,
@@ -16,7 +16,6 @@ import { setStagedBani } from '@/features/pothi/pothiSlice';
 import {
   getAng,
   getSourceId,
-  getShabadId,
   toAngURL,
   shortenURL,
   copyToClipboard,
@@ -60,54 +59,35 @@ export const Actions: React.FC<ActionsProps> = ({ className }) => {
   const { isUserFavourite, handleFavourite } = useShabadFavouriteAction();
 
   // Multi View: add/remove the current shabad, keyed off its first verse.
-  const {
-    addShabadToMultiView,
-    removeShabadFromMultiView,
-    isShabadInMultiView,
-    addBaniToMultiView,
-    removeBaniFromMultiView,
-    isBaniInMultiView,
-  } = useMultiView();
+  const { addShabadToMultiView, removeShabadFromMultiView, isShabadInMultiView } = useMultiView();
   const multiViewShabad = gurbani[0] ? multiviewFormattedShabad(gurbani[0]) : null;
   const isInMultiView = !!multiViewShabad && isShabadInMultiView(multiViewShabad.verseId);
 
-  // On a Sundar Gutka bani page the shabad-based save actions don't apply (a
-  // bani spans multiple angs, with no single shabadId), but Add to Pothi /
-  // Multi View still work in their bani-based form. On a bani `getShabadId`
-  // resolves to the baniId (baniInfo.baniID) — the same identity path
-  // useShabadFavouriteAction uses; the title comes off the same baniInfo.
-  const sgBaaniId =
-    isSundarGutka && info ? Number(getShabadId(info)) || undefined : undefined;
-  // Use the unicode Gurmukhi title (baniInfo.unicode). `baniInfo.gurmukhi` is
-  // the legacy ASCII form (e.g. "Sbd hzwry") and renders as latin text, so it's
-  // only a last-resort fallback.
-  const sgTitle: string =
-    info?.unicode || info?.gurmukhiUni || info?.baniName || info?.gurmukhi || '';
-  const isSgBaniInMultiView = sgBaaniId != null && isBaniInMultiView(sgBaaniId);
+  // On a Sundar Gutka bani the shabad-based save actions don't apply; Add to
+  // Pothi and Multi View work on the bani instead.
+  const {
+    baaniId: sgBaaniId,
+    isInMultiView: isSgBaniInMultiView,
+    toggleMultiView: handleBaaniMultiView,
+    addToPothi: handleAddBaaniToPothi,
+  } = useSundarGutkaBaniActions('sundar-gutka-actions');
 
-  const handleAddBaaniToPothi = () => {
-    if (sgBaaniId == null) return;
-    dispatch(setStagedBani({ baaniId: sgBaaniId, title: sgTitle }));
-    clickEvent({ action: ACTIONS.ADD_TO_POTHI_CLICKED, label: `sundar-gutka-actions:bani:${sgBaaniId}` });
-    dispatch(setModalOpen('addToPothi'));
-  };
-
-  const handleBaaniMultiView = () => {
-    if (sgBaaniId == null) return;
-    if (isSgBaniInMultiView) {
-      removeBaniFromMultiView(sgBaaniId);
-    } else {
-      addBaniToMultiView({ baaniId: sgBaaniId, title: sgTitle, url: pathname ?? '' });
-    }
-  };
-
+  // Adding opens the Multi View panel, which sits under this dialog: close the
+  // dialog first so the panel is seen (as Present does), or adding looks like
+  // it did nothing.
   const handleMultiView = () => {
     if (!multiViewShabad) return;
     if (isInMultiView) {
       removeShabadFromMultiView(multiViewShabad.verseId);
     } else {
+      dispatch(closeSettingsPanel());
       addShabadToMultiView(multiViewShabad);
     }
+  };
+
+  const handleBaniMultiViewFromSettings = () => {
+    if (!isSgBaniInMultiView) dispatch(closeSettingsPanel());
+    handleBaaniMultiView();
   };
 
   const handleAddToPothi = () => {
@@ -169,7 +149,7 @@ export const Actions: React.FC<ActionsProps> = ({ className }) => {
             {
               name: isSgBaniInMultiView ? 'x-circle-solid' : 'plus-circle',
               label: isSgBaniInMultiView ? 'Remove from Multi View' : 'Add to Multi View',
-              onClick: handleBaaniMultiView,
+              onClick: handleBaniMultiViewFromSettings,
             },
           ]
         : [];

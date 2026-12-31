@@ -219,5 +219,3 @@ export const ShabadExplainSuggest: React.FC<ShabadExplainSuggestProps> = ({
     </div>
   );
 };
-
-export default ShabadExplainSuggest;

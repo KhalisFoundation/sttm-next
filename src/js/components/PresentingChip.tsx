@@ -68,5 +68,3 @@ export const PresentingChip: React.FC<PresentingChipProps> = ({
     </Box>
   );
 };
-
-export default PresentingChip;

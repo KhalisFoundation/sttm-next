@@ -200,5 +200,3 @@ export const KhalisAiFeedback: React.FC<KhalisAiFeedbackProps> = ({ turn }) => {
     </div>
   );
 };
-
-export default KhalisAiFeedback;

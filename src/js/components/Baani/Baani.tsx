@@ -55,7 +55,6 @@ import {
   AKHAR_FALLBACK_FONTS,
   PUNJABI_LANGUAGE,
   STEEK_LANGUAGES,
-  SG_BAANIS_LENGTH_TO_EXISTS_MAP,
 } from '@/constants';
 
 import { isShowSehajPaathModeRoute } from '@/util';
@@ -64,22 +63,11 @@ import { getLarivaarAssistColor } from '@/features/selectors';
 import { SET_MAHANKOSH_TOOLTIP_ACTIVE } from '@/features/actions';
 import { changeAng, prefetchAng, getActiveVerseId } from './utils';
 import { useVerseActions } from './use-verse-actions';
+import { filterGurbaniOnSgBaaniLength } from '@/util/sundar-gutka/filter-by-baani-length';
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
-
-function filterGurbaniOnSgBaaniLength<T extends Record<string, unknown>>(
-  gurbani: T[],
-  sgBaaniLength: string | null,
-): T[] {
-  const key = sgBaaniLength
-    ? SG_BAANIS_LENGTH_TO_EXISTS_MAP[
-        sgBaaniLength as keyof typeof SG_BAANIS_LENGTH_TO_EXISTS_MAP
-      ]
-    : undefined;
-  return key ? gurbani.filter((c) => !!c[key]) : gurbani;
-}
 
 // What deep dive mode shows with the Gurmukhi: Prof Sahib Singh's English
 // (`translation.ai.ss`, merged onto every verse by ShabadContent), the
@@ -498,7 +486,9 @@ const Baani: React.FC<BaaniProps> = (props) => {
           onWordHover: handleMahankoshWordHover,
           onWordClick: handleMahankoshWordClick,
           onWordLeave: handleMahankoshWordLeave,
-          tooltipAttrs: mahankoshTooltipAttrs,
+          // sikhi-ui spreads these onto each word (handlers and style too); its
+          // type only allows string attributes.
+          tooltipAttrs: mahankoshTooltipAttrs as unknown as (content: string) => Record<string, string>,
           selectedLine,
           selectedWordIndex,
           isDarkMode,

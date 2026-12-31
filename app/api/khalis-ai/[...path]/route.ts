@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 
+import { isAllowedOrigin } from '../../_lib/allowed-origins';
 import {
   QUOTA_ENABLED,
   resolveIdentity,
@@ -18,7 +19,8 @@ import {
 // The backend uses sameSite:strict cookies + a strict `Origin === WEB_ORIGIN`
 // check and ships no CORS headers, so the browser can't call it cross-origin.
 // This route is also the token-budget enforcement point for the new AI:
-// `POST chat/turn` is gated against the daily token budget in khalis-user-store
+// `POST chat/turn` and `POST chat/turn/<id>/regenerate` are gated against the
+// daily token budget in khalis-user-store
 // (`/quota/tokens`). It peeks before forwarding (same fail-closed-on-4xx /
 // fail-open-on-5xx semantics as the question quota), then deducts the turn's
 // whole-pipeline `chargeableTokens` — reported on the answer_complete terminal
@@ -40,13 +42,35 @@ const FORWARD_REQUEST_HEADERS = [
   'last-event-id',
 ];
 
+// Turns run the whole answer pipeline: asking one, and regenerating one
+// grounded in another shabad. Both are gated by the daily token budget.
+const TURN_PATH = /^chat\/turn(\/[^/]+\/regenerate)?$/;
+
+const jsonError = (status: number, error: string) =>
+  new Response(JSON.stringify({ error }), {
+    status,
+    headers: { 'content-type': 'application/json' },
+  });
+
 async function proxy(
   request: NextRequest,
   { params }: { params: Promise<{ path: string[] }> },
 ) {
   const { path } = await params;
+  // Only plain path segments: never `.`/`..` or anything that could climb out
+  // of /api/khalis-ai/v1/ on the backend.
+  if (path.some((segment) => !segment || segment === '.' || segment === '..' || /[/\\]/.test(segment))) {
+    return jsonError(400, 'bad_path');
+  }
+  // Calls that run models or change data come only from the site itself. The
+  // proxy sets the backend's Origin itself, so the backend's own Origin check
+  // can't do this. (Like the other paid routes: this stops other sites'
+  // pages, not scripts that fake the header.)
+  if (request.method !== 'GET' && !isAllowedOrigin(request)) {
+    return jsonError(403, 'origin_not_allowed');
+  }
   const pathStr = path.join('/');
-  const target = `${BACKEND}/api/khalis-ai/v1/${pathStr}${request.nextUrl.search}`;
+  const target = `${BACKEND}/api/khalis-ai/v1/${path.map(encodeURIComponent).join('/')}${request.nextUrl.search}`;
 
   // Read-only quota for the UI's "N left today" hint — handled here, not forwarded.
   if (QUOTA_ENABLED && request.method === 'GET' && pathStr === 'quota') {
@@ -69,7 +93,7 @@ async function proxy(
   // backend has served the turn (below). Resolving the identity once (shared by
   // peek, consume and the device cookie) keeps an anonymous first turn from
   // minting a different random device for peek vs consume.
-  const isTurn = request.method === 'POST' && pathStr === 'chat/turn';
+  const isTurn = request.method === 'POST' && TURN_PATH.test(pathStr);
   const identity = QUOTA_ENABLED && isTurn ? resolveIdentity(request) : null;
   let quotaSnapshot: QuotaResult | null = null;
 

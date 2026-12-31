@@ -14,8 +14,8 @@ yarn.lock
 cypress/screenshots/**/*.*
 cypress/videos/**/*.*
 .env
-.env.develop
-.env*.local
+.env.*
+!.env.example
 !.env.example
 venv-gyp/*
 
@@ -25,7 +25,10 @@ out/
 next-env.d.ts
 
 plans/
-.claude/
+# Personal Claude Code settings and skills stay local; the shared project
+# settings (permission rules every contributor gets) are committed.
+.claude/*
+!.claude/settings.json
 
 # local build output
 tsconfig.tsbuildinfo

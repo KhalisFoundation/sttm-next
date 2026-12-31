@@ -1,6 +1,6 @@
 import { getBooleanFromLocalStorage, saveToLocalStorage } from '@/util/localstorage';
 
-export const NEW_DESIGN_BANNER_DISMISSED_KEY = 'newDesignBannerDismissed';
+const NEW_DESIGN_BANNER_DISMISSED_KEY = 'newDesignBannerDismissed';
 
 // The "new design" banner (a popup on the home page) advertises the same
 // Give feedback / Go back to old version links that the footer also carries as

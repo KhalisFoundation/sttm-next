@@ -8,7 +8,7 @@
 
 // How many verses to stitch into the preview line (it's shown on one line and
 // ellipsised, so this is just an upper bound on what's stored).
-export const PREVIEW_VERSE_COUNT = 12;
+const PREVIEW_VERSE_COUNT = 12;
 
 // Hard cap on the stored snippet — kept under the server's 500-char preview
 // limit so a long shabad line can never make the sync PUT fail validation.

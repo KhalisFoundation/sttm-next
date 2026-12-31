@@ -37,9 +37,6 @@ const homepageBackgroundSlice = createSlice({
       state.type = 'default';
       state.value = '';
     },
-    hydrateHomepageBackground(_state, action: PayloadAction<HomepageBackgroundState>) {
-      return action.payload;
-    },
   },
 });
 
@@ -47,7 +44,6 @@ export const {
   setPredefinedHomepageBackground,
   setCustomHomepageBackground,
   clearHomepageBackground,
-  hydrateHomepageBackground,
 } = homepageBackgroundSlice.actions;
 
 export default homepageBackgroundSlice.reducer;

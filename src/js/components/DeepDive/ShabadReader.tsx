@@ -234,5 +234,3 @@ export const ShabadReader: React.FC<ShabadReaderProps> = ({
     </div>
   );
 };
-
-export default ShabadReader;

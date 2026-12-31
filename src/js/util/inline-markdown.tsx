@@ -45,7 +45,6 @@ export const inlineMarkdown = (text: string): React.ReactNode[] =>
       return part;
     });
 
-export default inlineMarkdown;
 
 /**
  * The paragraphs of a Markdown field that carries several — the explain

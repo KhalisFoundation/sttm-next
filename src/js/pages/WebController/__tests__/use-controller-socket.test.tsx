@@ -21,11 +21,15 @@ jest.mock('../../../util/analytics', () => ({
   },
 }));
 
+const mockShowToast = jest.fn();
+jest.mock('@/util', () => ({ showToast: (...args: unknown[]) => mockShowToast(...args) }));
+
 jest.mock('../../../constants', () => ({
   TEXTS: { SYNC_DISCONNECT: 'Disconnect?' },
 }));
 
 interface FakeSocket {
+  connected?: boolean;
   emit: jest.Mock;
   on: jest.Mock;
   disconnect: jest.Mock;
@@ -359,6 +363,35 @@ describe('useControllerSocket', () => {
     expect(fakeSocket.emit).not.toHaveBeenCalled();
   });
 
+  it('drops taps made while the socket is disconnected instead of sending them on reconnect', async () => {
+    (global as any).fetch = jest
+      .fn()
+      .mockResolvedValue({ json: () => Promise.resolve({ data: { namespaceString: 'abc-123' } }) });
+    const { result } = mountHook();
+    await act(async () => {
+      result.current.connect('ABC-123', '4321');
+    });
+    await waitFor(() => expect((window as any).io).toHaveBeenCalled());
+    act(() => {
+      fakeSocket.fire('data', { type: 'response-control', success: true });
+    });
+    fakeSocket.emit.mockClear();
+    mockShowToast.mockClear();
+
+    // The network drops: Socket.IO would queue these and send them all later.
+    fakeSocket.connected = false;
+    result.current.socket?.emit('data', { type: 'shabad', id: 1 });
+    result.current.socket?.emit('data', { type: 'shabad', id: 2 });
+    expect(fakeSocket.emit).not.toHaveBeenCalled();
+    // One message for a burst of taps, not one per tap.
+    expect(mockShowToast).toHaveBeenCalledTimes(1);
+
+    // Back online: taps go through again.
+    fakeSocket.connected = true;
+    result.current.socket?.emit('data', { type: 'shabad', id: 3 });
+    expect(fakeSocket.emit).toHaveBeenCalledWith('data', { type: 'shabad', id: 3 });
+  });
+
   it('disconnects when redux disconnectRequested is dispatched', async () => {
     (global as any).fetch = jest
       .fn()
@@ -384,15 +417,98 @@ describe('useControllerSocket', () => {
     expect(onDisconnect).toHaveBeenCalledTimes(1);
   });
 
-  it('flags error and stops loading when the join fetch rejects', async () => {
-    (global as any).fetch = jest.fn().mockRejectedValue(new Error('network'));
-    const { result } = mountHook();
+  // The join used to fail at the first network error; it now keeps trying for
+  // about two minutes (a restart, or a busy server), then fails the same way.
+  it('flags error and stops loading once the join fetch keeps rejecting', async () => {
+    jest.useFakeTimers();
+    try {
+      (global as any).fetch = jest.fn().mockRejectedValue(new Error('network'));
+      const { result } = mountHook();
+      await act(async () => {
+        result.current.connect('ABC-123', '4321');
+      });
+      await waitFor(() => expect(result.current.retrying).toBe(true));
+      expect(result.current.loading).toBe(true);
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(3 * 60_000);
+      });
+      expect(result.current.loading).toBe(false);
+      expect(result.current.retrying).toBe(false);
+      expect(result.current.connected).toBe(false);
+      expect(result.current.error).toBeInstanceOf(Error);
+      expect((global as any).fetch.mock.calls.length).toBeGreaterThan(5);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('tries again while the server is busy, then connects', async () => {
+    jest.useFakeTimers();
+    try {
+      (global as any).fetch = jest
+        .fn()
+        .mockResolvedValueOnce({ status: 429, json: () => Promise.reject(new Error('not json')) })
+        .mockResolvedValueOnce({ status: 502, json: () => Promise.reject(new Error('not json')) })
+        .mockResolvedValue({ status: 200, json: () => Promise.resolve({ data: { namespaceString: 'abc-123' } }) });
+      const { result } = mountHook();
+      await act(async () => {
+        result.current.connect('ABC-123', '4321');
+      });
+      await waitFor(() => expect(result.current.retrying).toBe(true));
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(10_000);
+      });
+      expect((window as any).io).toHaveBeenCalledWith('https://sync/abc-123', expect.objectContaining({ transports: ['websocket', 'polling'] }));
+      expect(result.current.retrying).toBe(false);
+      act(() => {
+        fakeSocket.fire('data', { type: 'response-control', success: true });
+      });
+      expect(result.current.connected).toBe(true);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('leaves the session when the server refuses the socket because it has ended', async () => {
+    (global as any).fetch = jest
+      .fn()
+      .mockResolvedValue({ json: () => Promise.resolve({ data: { namespaceString: 'abc-123' } }) });
+    const onDisconnect = jest.fn();
+    const { result } = mountHook({ onDisconnect });
     await act(async () => {
       result.current.connect('ABC-123', '4321');
     });
-    await waitFor(() => expect(result.current.loading).toBe(false));
+    await waitFor(() => expect((window as any).io).toHaveBeenCalled());
+    act(() => {
+      fakeSocket.fire('data', { type: 'response-control', success: true });
+    });
+    expect(result.current.connected).toBe(true);
+
+    // A dropped connection is retried by Socket.IO; only "ended" ends it.
+    act(() => {
+      fakeSocket.fire('connect_error', new Error('websocket error'));
+    });
+    expect(result.current.connected).toBe(true);
+    act(() => {
+      fakeSocket.fire('connect_error', new Error('Invalid namespace'));
+    });
     expect(result.current.connected).toBe(false);
-    expect(result.current.error).toBeInstanceOf(Error);
+    expect(fakeSocket.disconnect).toHaveBeenCalled();
+    expect(onDisconnect).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes the socket when the page is left', async () => {
+    (global as any).fetch = jest
+      .fn()
+      .mockResolvedValue({ json: () => Promise.resolve({ data: { namespaceString: 'abc-123' } }) });
+    const { result, unmount } = mountHook();
+    await act(async () => {
+      result.current.connect('ABC-123', '4321');
+    });
+    await waitFor(() => expect((window as any).io).toHaveBeenCalled());
+    expect(fakeSocket.disconnect).not.toHaveBeenCalled();
+    unmount();
+    expect(fakeSocket.disconnect).toHaveBeenCalled();
   });
 
   it('forwards .on() through the wrapped socket', async () => {
@@ -477,5 +593,44 @@ describe('useControllerSocket', () => {
     expect(result.current.namespaceString).toBe('');
     expect(result.current.socket).toBeNull();
     expect(onDisconnect).toHaveBeenCalledTimes(1);
+  });
+  it('opens no socket when the page is left while the join request is in flight', async () => {
+    let answerJoin: (value: unknown) => void = () => {};
+    (global as any).fetch = jest.fn().mockReturnValue(new Promise((resolve) => { answerJoin = resolve; }));
+    const { result, unmount } = mountHook();
+    act(() => {
+      result.current.connect('ABC-123', '4321');
+    });
+    unmount();
+    await act(async () => {
+      answerJoin({ json: () => Promise.resolve({ data: { namespaceString: 'abc-123' } }) });
+    });
+    expect((window as any).io).not.toHaveBeenCalled();
+    expect(fakeSocket.emit).not.toHaveBeenCalled();
+  });
+
+  it('opens no socket when the page is left while socket.io is still loading', async () => {
+    jest.useFakeTimers();
+    try {
+      const io = (window as any).io;
+      delete (window as any).io;
+      (global as any).fetch = jest
+        .fn()
+        .mockResolvedValue({ json: () => Promise.resolve({ data: { namespaceString: 'abc-123' } }) });
+      const { result, unmount } = mountHook();
+      await act(async () => {
+        result.current.connect('ABC-123', '4321');
+      });
+      unmount();
+      // socket.io finishes loading after the page is gone.
+      (window as any).io = io;
+      await act(async () => {
+        jest.advanceTimersByTime(1000);
+      });
+      expect(io).not.toHaveBeenCalled();
+      expect(fakeSocket.emit).not.toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

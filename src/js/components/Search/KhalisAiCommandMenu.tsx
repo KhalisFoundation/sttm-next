@@ -9,7 +9,7 @@ export interface KhalisAiCommand {
 
 // The slash commands the chat answers from their own endpoints (see
 // parseFindCommand / parseExplainCommand in hooks/use-khalis-ai-turn).
-export const KHALIS_AI_COMMANDS: KhalisAiCommand[] = [
+const KHALIS_AI_COMMANDS: KhalisAiCommand[] = [
   { name: 'find', description: 'Find a Shabad from words or a description you remember' },
   { name: 'explain', description: 'Explain the open Shabad, or any Shabad by its ID' },
 ];

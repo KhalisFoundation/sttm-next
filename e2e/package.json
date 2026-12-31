@@ -1,0 +1,12 @@
+{
+  "name": "sttm-next-e2e",
+  "private": true,
+  "description": "Browser tests that drive the running app. Kept apart from the app's dependencies, so installing them needs no private packages.",
+  "scripts": {
+    "test": "playwright test",
+    "test:core": "playwright test core/"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1"
+  }
+}

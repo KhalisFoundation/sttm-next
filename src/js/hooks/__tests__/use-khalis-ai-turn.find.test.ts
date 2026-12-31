@@ -35,7 +35,7 @@ const FOUND = [
 describe('useKhalisAiConversation — /find turns', () => {
   beforeEach(() => {
     mockAskTurn.mockClear();
-    mockFindShabads.mockReset().mockResolvedValue(FOUND);
+    mockFindShabads.mockReset().mockResolvedValue({ shabads: FOUND, answer: null });
     window.localStorage.clear();
     window.localStorage.setItem(TOKEN_KEY, 'test-token');
   });
@@ -69,8 +69,21 @@ describe('useKhalisAiConversation — /find turns', () => {
     });
   });
 
+  it('keeps the answer sentence of a find that asked about the Shabad', async () => {
+    const answer = 'This Shabad is in Raag Gauree. It is by Guru Arjan Dev Ji and on Ang 268 of Sri Guru Granth Sahib Ji.';
+    mockFindShabads.mockResolvedValue({ shabads: FOUND, answer });
+    const { result } = renderHook(() => useKhalisAiConversation());
+    act(() => result.current.ask('/find what raag is tu thakur tum peh ardas in'));
+    await waitFor(() => expect(result.current.turns[0].status).toBe('answered'));
+    expect(result.current.turns[0]).toMatchObject({
+      findAnswer: answer,
+      foundShabads: FOUND,
+      selectedShabadId: '906',
+    });
+  });
+
   it('ends as no match, with a hint, when nothing matched', async () => {
-    mockFindShabads.mockResolvedValue([]);
+    mockFindShabads.mockResolvedValue({ shabads: [], answer: null });
     const { result } = renderHook(() => useKhalisAiConversation());
     act(() => result.current.ask('/find something nobody wrote'));
     await waitFor(() => expect(result.current.turns[0].status).toBe('no_match'));

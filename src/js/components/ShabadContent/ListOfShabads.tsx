@@ -7,12 +7,15 @@ import Meta from '@/components/Meta';
 import ProgressBar from '@/components/ProgressBar';
 import Baani from '@/components/Baani';
 import { useShabadContext } from '@/hooks';
+import { SG_MULTIPLE_VERSION_BAANIS } from '@/constants';
 
 import { ViewerShortcuts, ViewerShortcutHanders } from '../../Shortcuts';
 
 type ShabadContentType = 'shabad' | 'ang' | 'hukamnama' | 'sync';
 
 interface ListOfShabadsProps {
+  // Each shabad as the API gives it. Multi View can mix in banis, marked
+  // `isBani`, with the bani's info in `shabadInfo` and its verses ready to read.
   shabads: any[];
   highlights: string;
   type: ShabadContentType;
@@ -92,6 +95,7 @@ const ListOfShabads: React.FC<ListOfShabadsProps> = ({
         info: shabad?.shabadInfo,
         nav: shabad?.navigation,
         verses: shabad?.verses ?? [],
+        isBani: !!shabad?.isBani,
       })),
     });
     return () => setShabadData(null);
@@ -106,8 +110,8 @@ const ListOfShabads: React.FC<ListOfShabadsProps> = ({
       handlers={ViewerShortcutHanders}
     >
       <>
-        {shabads.map(({ shabadInfo: info, navigation: nav, verses: gurbani }, index) => {
-          const highlight = parseInt(highlightsArray[index], 10);
+        {shabads.map(({ shabadInfo: info, navigation: nav, verses: gurbani, isBani }, index) => {
+          const highlight = isBani ? undefined : parseInt(highlightsArray[index], 10);
           return (
             <React.Fragment key={index}>
               {/* Separate consecutive shabads so each is easy to tell apart. */}
@@ -121,6 +125,12 @@ const ListOfShabads: React.FC<ListOfShabadsProps> = ({
                   info={info}
                   nav={nav}
                   type={type}
+                  // A bani gets its Sundar Gutka header: its name, and the
+                  // length picker for banis that come in several lengths.
+                  baniTitle={isBani ? info?.unicode : undefined}
+                  showBaaniLengthSelector={
+                    !!isBani && SG_MULTIPLE_VERSION_BAANIS.some((id) => String(id) === String(info?.baniID))
+                  }
                   translationLanguages={translationLanguages}
                   transliterationLanguages={transliterationLanguages}
                 />
@@ -133,7 +143,8 @@ const ListOfShabads: React.FC<ListOfShabadsProps> = ({
                     gurbani={gurbani}
                     highlight={highlight}
                     sgBaaniLength={sgBaaniLength}
-                    isSundarGutkaRoute={false}
+                    // A bani reads as on its Sundar Gutka page (its length setting).
+                    isSundarGutkaRoute={!!isBani}
                     isParagraphMode={false}
                     isReadingMode={readingMode}
                   />

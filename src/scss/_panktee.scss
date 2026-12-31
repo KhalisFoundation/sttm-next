@@ -1,24 +1,9 @@
 .display {
   // App-specific highlight theming (base provided by library)
 
-
   .akhar {
     display: inline-block;
     transition: all 0.25s;
-  }
-
-  &.split-view {
-    .split-view-baani {
-      display: block;
-
-      .line {
-        margin-bottom: auto;
-      }
-
-      .split-view-baani-wrapper {
-        margin-top: 1em;
-      }
-    }
   }
 
   &.translation-english .translation.english,
@@ -31,17 +16,4 @@
   &.larivaar .akhar {
     padding-right: 0;
   }
-
-  &.larivaar.larivaar_assist {
-
-    .gurlipi .akhar:nth-of-type(2n),
-    .unicode .akhar:nth-of-type(2n) {
-      color: $sttm-orange;
-    }
-  }
-}
-
-.padChedDiv {
-  display: inline-block;
-  white-space: pre;
 }

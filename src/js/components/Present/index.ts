@@ -1,1 +1,1 @@
-export { Present, default } from './Present';
+export { Present } from './Present';

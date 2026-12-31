@@ -45,5 +45,3 @@ export const SyncPlayer: React.FC<SyncPlayerProps> = ({ namespaceString, onStop 
     />
   );
 };
-
-export default SyncPlayer;

@@ -4,17 +4,10 @@
     -webkit-print-color-adjust: exact !important;
   }
 
-  #responsive-menu,
-  #search-options,
-  #controls-wrapper,
-  #controls-menu,
   footer,
-  .breadcrumb,
   .shabad-nav,
-  .pagniation,
   .related-shabads,
   .sui-toast-stack,
-  .fab,
   .shabad .line:hover .share,
   .sync-fullscreen-toggle,
   .header-section--right,
@@ -24,10 +17,6 @@
   .rail-side-panel,
   .sui-side-nav,
   .sui-dialog,
-  // Phone layout: the header's buttons, the bottom settings bar, the shabad's
-  // "⋮" menu and the slide-in panels. The closed panels are only moved past
-  // the edge of the screen, and Safari prints a page wider than the phone, so
-  // without this the menu lands on the printed page.
   .shabad-header__right,
   .settings-bottom-bar,
   .metadata__actions-menu,
@@ -36,8 +25,6 @@
   .search-side-panel,
   .multiple-shabads-display__overlay,
   .multiple-shabads-display__panel,
-  // The "Help improve the new English Translations" call to action is for
-  // readers on screen, not for the printed shabad.
   .review-translations-banner,
   #progressbar-root {
     display: none !important;
@@ -72,8 +59,7 @@
     padding-left: 0;
   }
 
-  .translation,
-  .gurlipi {
+  .translation {
     color: #8a8a8a !important;
   }
 

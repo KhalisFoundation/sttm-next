@@ -56,5 +56,3 @@ export const ExplainShabadChip: React.FC = () => {
     </div>
   );
 };
-
-export default ExplainShabadChip;

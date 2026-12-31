@@ -7,7 +7,6 @@
 "colours",
 "auto-scroll-control",
 "floating-controls",
-"error-page",
 "floating-actions",
 "footer",
 "fonts",
@@ -27,7 +26,6 @@
 "translation-sources",
 "sharing",
 "sync",
-"spinner",
 "sundar-gutka",
 "help",
 "controller",
@@ -36,7 +34,6 @@
 "granth-index",
 "vishraam",
 "mahankosh",
-"ui-controls",
 "multiple-shabads",
 "favourite-shabads",
 "favourite-modal",
@@ -51,10 +48,9 @@
 "controller-shortcut-add-dialog",
 "controller-guru-names-dialog",
 "announcement-composer",
-"announcement-display",
-"shabad-audio-player",
 "shabad-review",
 "shabad-explain",
+"term-annotations",
 "deep-dive",
 "about",
 "terms-of-service",
@@ -63,8 +59,6 @@
 "user-settings-modal",
 "notifications";
 @import 'smartbanner';
-@import 'overrides/react-date-picker';
-@import 'overrides/react-tooltip';
 @import 'overrides/search-bar-filters';
 
 html,
@@ -102,22 +96,18 @@ select {
   border-radius: 2px;
 }
 
-/* youtube responsive */
-.videoWrapper {
-  height: 0;
-  padding-bottom: 56.25%;
-
-  /* 16:9 */
-  padding-top: 25px;
-  position: relative;
-}
-
-.videoWrapper iframe {
-  height: 100%;
-  left: 0;
+// Text for screen readers only, such as the Khalis AI "Answer ready."
+// announcement. It stays in the page for them but takes no space on screen.
+.sr-only {
+  border: 0;
+  clip: rect(0 0 0 0);
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  padding: 0;
   position: absolute;
-  top: 0;
-  width: 100%;
+  white-space: nowrap;
+  width: 1px;
 }
 
 .wrapper {
@@ -184,44 +174,6 @@ select {
   }
 }
 
-.fab {
-  animation: grow ease-in-out 0.25s;
-  cursor: pointer;
-  height: 18px;
-  transform: translateY(-2px);
-
-  & svg {
-    fill: $sttm-white;
-    transition: all 0.2s ease-in;
-  }
-
-  @keyframes grow {
-    from {
-      transform: scale(0);
-    }
-
-    to {
-      transform: scale(1);
-    }
-  }
-}
-
-
-.scroll-to-top:hover svg {
-  fill: $sttm-orange;
-}
-
-.logo-center {
-  margin-top: 10px;
-
-  a img {
-    display: block;
-    margin-left: auto;
-    margin-right: auto;
-    width: 150px;
-  }
-}
-
 .fullscreen-view #freshworks-container {
   display: none;
 }
@@ -234,37 +186,6 @@ select {
   }
 }
 
-.hide-mobile {
-  @media screen and (max-width: 480px) {
-    display: none;
-  }
-}
-
-.hide-tablet {
-  @media screen and (max-width: 700px) {
-    display: none;
-  }
-}
-
-.hide-desktop {
-  @media screen and (max-width: 1000px) {
-    display: none;
-  }
-}
-
-.angNo {
-  background-color: var(--sui-semantic-accent-default);
-  border-radius: 5px;
-  color: $sttm-white;
-  padding: 5px;
-
-  &:hover {
-    background-color: $sttm-orange;
-    color: $sttm-white;
-    transition: 0.2s;
-  }
-}
-
 .load-next-ang {
   align-items: center;
   display: flex;
@@ -273,34 +194,8 @@ select {
   margin-bottom: 24px;
 }
 
-.smartbanner-show {
-  margin-top: 80px;
-}
-
-.mahankoshTooltipWrapper {
-  background-color: $sttm-dark-blue !important;
-}
-
-.mahankoshTooltipGurbaniWord {
-  color: $sttm-orange;
-  font-size: 2em;
-}
-
-.mahankoshTooltipSource {
-  font-size: 0.6em;
-  font-style: italic;
-}
-
-.__react_component_tooltip.show {
-  opacity: 0.9 !important;
-}
-
 .donate-button {
   font-weight: 700;
-}
-
-.transparent-color {
-  color: transparent !important;
 }
 
 .apps-container {
@@ -317,46 +212,9 @@ select {
   }
 }
 
-.apps-item {
-  flex-grow: 1;
-  margin: 0 25px 10px;
-  text-align: center;
-}
-
-.fp-buttons {
-  font-size: 0.9rem;
-  line-height: normal;
-  margin-top: 15px;
-
-  &-text {
-    font-size: 0.9rem;
-    max-width: 140px;
-    text-align: center;
-  }
-}
-
-.sehaj-paath {
-  background-color: $sttm-dark-orange;
-}
-
-.apps-text {
-  color: $sttm-white !important;
-}
-
-.apps-icon {
-  fill: $sttm-white;
-  max-height: 60px;
-}
-
 // .apps-icon-container {
 //   margin: auto;
 //   width: 40px;
-// }
-
-.settingsTooltipWrapper {
-  background-color: $sttm-dark-blue !important;
-  max-width: 60%;
-}
 
 .logo-long {
   margin: 0 auto 16px auto;
@@ -437,7 +295,6 @@ select {
     margin-bottom: 24px;
   }
 }
-
 
 // This is for the Freshworks Widget
 #launcher-frame {

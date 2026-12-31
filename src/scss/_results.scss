@@ -1,41 +1,7 @@
-.gurbani-word {
-  position: relative;
-
-  & .vishraam-icon {
-    fill: $sttm-white;
-    width: 8px;
-
-    &-wrapper {
-      align-items: center;
-      border-radius: 50%;
-      bottom: 90%;
-      display: flex;
-      justify-content: center;
-      left: -8px;
-      padding: 4px;
-      position: absolute;
-    }
-  }
-}
-
-.larivaar-assist-word,
-.larivaar-assist-word span {
-  color: #f39c1d !important;
-}
-
-.search-results {
-  margin: 0.5rem 0;
-}
-
 /* stylelint-disable no-descending-specificity */
 li.search-result {
   list-style: none;
   position: relative;
-
-  .sui-shabad-card {
-    padding-left: 0;
-    padding-right: 0;
-  }
 
   .sui-gurbani-display {
     color: var(--sui-semantic-accent-default);
@@ -52,38 +18,13 @@ li.search-result {
     display: block;
   }
 
-  .shabad-detail {
-    flex-basis: 100%;
-
-    .shabad-title {
-      &:hover * {
-        color: $sttm-orange;
-      }
-    }
-
-    .comments {
-      color: $sttm-orange;
-      font-style: italic;
-      word-break: break-word;
-    }
-  }
-
-
   .english-translation-search &,
   .main-letter-search & {
-    .gurbani-display {
-      color: var(--sui-semantic-accent-default);
-    }
 
     .search-highlight-word {
       color: $sttm-black;
       font-size: 0.95em;
     }
-  }
-
-  .show-all-results {
-    color: var(--sui-semantic-accent-default);
-    text-align: center;
   }
 
   .meta a {
@@ -95,29 +36,6 @@ li.search-result {
     }
   }
 
-  .search-result-icon-wrap {
-    align-items: center;
-    display: flex;
-
-    @-moz-document url-prefix() {
-      svg {
-        margin-top: 2px;
-      }
-    }
-
-    .search-result-icon {
-      fill: $sttm-dark-grey;
-      height: 0.75em;
-      width: 0.75em;
-    }
-
-    .raag-title {
-      color: $sttm-dark-grey;
-      cursor: grab;
-      padding: 0 6px;
-    }
-  }
-
   p {
     margin-bottom: 0;
   }
@@ -126,125 +44,6 @@ li.search-result {
     color: green;
     display: block;
     word-wrap: break-word;
-  }
-
-  .preview-shabad-visible {
-    opacity: 0.93;
-    transition: opacity 0.25s linear;
-    visibility: visible;
-    z-index: 10;
-  }
-
-  .preview-shabad-hidden {
-    opacity: 0;
-    transition: visibility 0s 0.25s, opacity 0.25s linear;
-    visibility: hidden;
-  }
-
-  .favourite-shabad-wrap {
-    display: inline-flex;
-    flex-basis: 40px;
-    flex-direction: row;
-
-    .icons,
-    .labels {
-      align-items: flex-start;
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-    }
-
-    .labels {
-      color: $sttm-black;
-      width: 13rem;
-
-      .remove-fav-title,
-      .multiview-title {
-        // padding-bottom: 0.5rem;
-        width: max-content;
-
-      }
-
-      @media screen and (max-width: 37.5em) {
-        display: none;
-      }
-    }
-
-    .remove-fav-button {
-      // padding-bottom: 0.5rem;
-
-      svg {
-        height: 1.5em;
-        width: 1.5em;
-      }
-    }
-
-    .date-time-icon {
-      height: 1.5em;
-      width: 1.5em;
-    }
-
-    .date-time {
-      font-size: 15px;
-      font-weight: 600;
-      width: max-content;
-    }
-  }
-}
-
-.larivaar:hover {
-  .larivaar-word {
-    color: #f39c1d;
-
-    .display-visraams & {
-      color: inherit;
-
-      &.search-highlight-word {
-        color: var(--sui-semantic-accent-default);
-      }
-    }
-  }
-}
-
-.load-more {
-  border-bottom: 1px solid $sttm-lighter-grey;
-  display: flex;
-  justify-content: space-between;
-  list-style: none;
-  padding: 0.5rem 1rem;
-  text-align: center;
-
-  &:empty {
-    display: none;
-  }
-
-}
-
-.answer-box {
-  margin: 1rem 0;
-  padding: 1rem;
-  background-color: #f8f9fa;
-  border-radius: 4px;
-  border-left: 4px solid #007bff;
-  width: calc(100% - 5rem);
-  margin: auto;
-
-  p {
-    &::first-letter {
-      text-transform: uppercase;
-    }
-  }
-
-  .question {
-    font-weight: 600;
-    font-size: 1.2em;
-  }
-
-  .answer {
-    margin: 0;
-    font-size: 1.1em;
-    line-height: 1.5;
-    color: #333;
   }
 }
 

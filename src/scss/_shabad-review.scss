@@ -10,7 +10,7 @@
   max-width: var(--shabad-column-width, 746px);
   border-radius: var(--sui-radii-lg);
   border: 1px solid var(--sui-semantic-accent-muted);
-  background-color: var(--sui-semantic-background-subtle, rgba(255, 255, 255, 0.04));
+  background-color: var(--sui-semantic-background-surface-alt, rgba(255, 255, 255, 0.04));
   text-align: center;
   font-family: var(--sui-typography-fonts-primary);
 
@@ -305,7 +305,7 @@
     padding: var(--sui-spacing-2);
     border-radius: var(--sui-radii-md);
     border: 1px solid var(--sui-semantic-border-default, rgba(0, 0, 0, 0.12));
-    background-color: var(--sui-semantic-background-subtle, transparent);
+    background-color: var(--sui-semantic-background-surface-alt, transparent);
     font-family: inherit;
     font-size: var(--sui-typography-font-sizes-sm);
     color: var(--sui-semantic-foreground-default);
@@ -450,7 +450,7 @@
     padding: var(--sui-spacing-2);
     border-radius: var(--sui-radii-md);
     border: 1px solid var(--sui-semantic-border-default, rgba(0, 0, 0, 0.12));
-    background-color: var(--sui-semantic-background-subtle, transparent);
+    background-color: var(--sui-semantic-background-surface-alt, transparent);
     font-family: inherit;
     font-size: var(--sui-typography-font-sizes-sm);
     color: var(--sui-semantic-foreground-default);
@@ -485,7 +485,7 @@
   padding: var(--sui-spacing-2);
   border-radius: var(--sui-radii-md);
   border: 1px solid var(--sui-semantic-border-default, rgba(0, 0, 0, 0.12));
-  background-color: var(--sui-semantic-background-subtle, transparent);
+  background-color: var(--sui-semantic-background-surface-alt, transparent);
   font-family: inherit;
   font-size: var(--sui-typography-font-sizes-sm);
   line-height: 1.5;

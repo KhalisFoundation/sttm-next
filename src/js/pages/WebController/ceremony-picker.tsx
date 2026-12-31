@@ -67,7 +67,10 @@ export const CeremonyPicker: React.FC<CeremonyPickerProps> = ({
               className="bani-list__item ceremony-picker__item"
               onClick={() => handleClick(ceremony)}
             >
-              <span>{ceremony.gurmukhiUni}</span>
+              {/* A button for the keyboard; its click reaches the row's handler. */}
+              <button type="button" className="bani-list__row-button">
+                {ceremony.gurmukhiUni}
+              </button>
               {isAkhand && (
                 <button
                   type="button"

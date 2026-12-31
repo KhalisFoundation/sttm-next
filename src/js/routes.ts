@@ -18,6 +18,7 @@ export const ROUTES = {
   TERMS: '/terms-of-service',
   POTHI: '/pothi',
   MY_POTHI: '/mypothi',
+  MULTI_VIEW: '/multi-view',
   PUBLIC_POTHI: '/public/pothi',
   FAVOURITES: '/user/favourite-shabads',
 } as const;

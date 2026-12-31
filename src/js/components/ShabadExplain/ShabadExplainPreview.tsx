@@ -54,5 +54,3 @@ export const ShabadExplainPreview: React.FC<{
     </div>
   );
 };
-
-export default ShabadExplainPreview;

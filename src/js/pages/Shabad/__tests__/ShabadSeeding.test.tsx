@@ -3,7 +3,7 @@ import { render } from '@testing-library/react';
 
 // The Khalis AI chat as the page sees it through context; each test sets the
 // thread and the hydration flag, then re-renders the page as the URL changes.
-let mockConversation: Array<{ question: string; status?: string }> = [];
+let mockConversation: Array<{ question: string; status?: string; selectedShabadId?: string }> = [];
 let mockHydrated = true;
 const mockStartConversation = jest.fn();
 const mockSetRephrasedTranslationLoading = jest.fn();

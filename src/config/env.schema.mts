@@ -39,6 +39,12 @@ export const schema: EnvSchema = {
     desc: 'Origin header sent to the AI backend (must equal its WEB_ORIGIN). Required.',
   },
 
+  NEXT_PUBLIC_TERM_ANNOTATIONS: {
+    type: 'bool',
+    default: false,
+    desc: 'Set true to underline and explain phrases in Prof Sahib Singh\'s English on the shabad page (Khalis AI /annotate).',
+  },
+
   // --- Daily question quota (khalis-user-store) ---
   KHALIS_USER_STORE_API: {
     type: 'url',

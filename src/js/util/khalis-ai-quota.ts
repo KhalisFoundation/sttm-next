@@ -20,7 +20,7 @@ const IP_HASH_SECRET =
 
 export const QUOTA_ENABLED = process.env.KHALIS_AI_QUOTA_ENABLED !== 'false';
 
-export const DEVICE_COOKIE = 'kai_device';
+const DEVICE_COOKIE = 'kai_device';
 const DEVICE_COOKIE_MAX_AGE = 365 * 24 * 60 * 60; // 1 year
 
 export interface QuotaResult {

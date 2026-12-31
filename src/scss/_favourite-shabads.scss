@@ -3,16 +3,11 @@
 .favourite-shabads {
   padding: 0 24px;
 
-  &--row {
-    display: flex;
-  }
-
   &-list {
     margin: 0;
     padding: 0;
 
-    .favourite-shabads-no-select,
-    .favourite-shabads-loading {
+    .favourite-shabads-no-select {
       text-align: center;
       font-family: var(--sui-typography-fonts-primary);
       font-size: var(--sui-typography-font-sizes-sm);

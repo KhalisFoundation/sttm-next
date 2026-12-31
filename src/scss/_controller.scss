@@ -112,6 +112,32 @@
       color: var(--sui-semantic-background-page, #fff);
     }
   }
+
+  // A row's text as a real button, so the row can be reached and used from
+  // the keyboard. The row (<li>) keeps the click handler and the look; the
+  // button takes on the row's layout and adds only a focus ring.
+  &__row-button {
+    appearance: none;
+    background: none;
+    border: 0;
+    margin: 0;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    text-align: inherit;
+    cursor: inherit;
+    display: inherit;
+    align-items: inherit;
+    gap: inherit;
+    flex: 1 1 auto;
+    min-width: 0;
+    border-radius: var(--sui-radii-sm);
+
+    &:focus-visible {
+      outline: 2px solid var(--sui-semantic-border-focus);
+      outline-offset: 4px;
+    }
+  }
 }
 
 .controller-pane {
@@ -745,12 +771,6 @@ $controller-bottom-tabs-height: 60px;
         gap: 12px;
       }
     }
-  }
-
-  &-shabad {
-    width: fit-content;
-    margin: 0 auto;
-    text-align: center;
   }
 
   &-loading {

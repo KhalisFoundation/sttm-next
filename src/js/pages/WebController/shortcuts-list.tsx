@@ -458,10 +458,13 @@ const ShortcutsList: React.FC<ShortcutsListProps> = ({
                 className="bani-list__item controller-guru-names-dialog__item"
                 onClick={() => announceGuru(index)}
               >
-                <Badge variant="secondary" size="xs" shape="pill">
-                  {guruIndexLabel(index)}
-                </Badge>
-                <span>{guruLangTab === 1 ? guru.gurmukhiUni : guru.english}</span>
+                {/* A button for the keyboard; its click reaches the row's handler. */}
+                <button type="button" className="bani-list__row-button">
+                  <Badge variant="secondary" size="xs" shape="pill">
+                    {guruIndexLabel(index)}
+                  </Badge>
+                  <span>{guruLangTab === 1 ? guru.gurmukhiUni : guru.english}</span>
+                </button>
               </li>
             ))}
           </ul>

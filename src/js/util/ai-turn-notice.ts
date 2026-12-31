@@ -78,3 +78,11 @@ export function emptyTurnOffersSupport(turn: EmptyTurn): boolean {
   if (turn.status !== 'refused') return false;
   return !turn.code || turn.code === 'OUT_OF_SCOPE' || !(turn.code in REFUSAL_MESSAGES);
 }
+
+/** What screen readers hear when the newest turn settles: that the answer is
+ *  ready, or the message shown in its place. Nothing while it is running. */
+export function turnAnnouncement(turn?: EmptyTurn): string {
+  if (!turn || turn.status === 'loading' || turn.status === 'idle') return '';
+  if (turn.status === 'answered') return 'Answer ready.';
+  return emptyTurnMessage(turn) ?? '';
+}

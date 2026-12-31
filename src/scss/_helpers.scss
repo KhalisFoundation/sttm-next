@@ -9,22 +9,8 @@
   font-family: anmol_lipi !important;
 }
 
-.gurbani-display {
-  font-size: 1.4em;
-}
-
-@media screen and (min-width: 46em) {
-  .gurbani-display {
-    font-size: 1.6em;
-  }
-}
-
 .hidden {
   display: none;
-}
-
-.text-center {
-  text-align: center;
 }
 
 .no-select {
@@ -41,68 +27,15 @@
   margin: 0;
 }
 
-.show-on-desktop {
-  @media screen and (max-width: 45.9em) {
-    display: none !important;
-  }
-}
-
-.show-on-mobile {
-  display: none !important;
-
-  @media screen and (max-width: 45.999999em) {
-    display: inline !important;
-  }
-}
-
 /* Flex Helper Classes */
 .flex {
   display: flex;
-}
-
-.flex.flex-direction-column {
-  flex-direction: column;
-}
-
-.flex.justify-center {
-  justify-content: center;
-}
-
-.flex.justify-start {
-  justify-content: flex-start;
-}
-
-.flex.flex-end {
-  justify-content: flex-end;
-}
-
-.flex.align-center {
-  align-items: center;
-}
-
-.flex.align-start {
-  align-items: flex-start;
 }
 
 .flex.wrap {
   flex-wrap: wrap;
 }
 
-.flex.space-around {
-  justify-content: space-around;
-}
-
 .flex.space-between {
   justify-content: space-between;
-}
-
-.sr-only {
-  border: 0;
-  clip: rect(1px 1px 1px 1px);
-  clip: rect(1px, 1px, 1px, 1px);
-  height: 1px;
-  overflow: hidden;
-  padding: 0;
-  position: absolute;
-  width: 1px;
 }

@@ -112,5 +112,3 @@ export const DeepDive: React.FC<DeepDiveProps> = ({
     </div>
   );
 };
-
-export default DeepDive;

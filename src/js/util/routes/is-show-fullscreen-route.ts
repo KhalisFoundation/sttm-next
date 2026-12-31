@@ -6,6 +6,7 @@ export const isShowFullscreenRoute = (pathname: string) => {
   const segment = pathname.split('/')[1] ?? '';
   return (
     segment === 'shabad' ||
+    segment === 'multi-view' ||
     segment === 'hukamnama' ||
     segment === 'ang' ||
     (segment === 'sundar-gutka' && pathname !== '/sundar-gutka')

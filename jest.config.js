@@ -16,7 +16,8 @@ module.exports = {
   moduleNameMapper: {
     '^next/link$': '<rootDir>/jest/mocks/next-link.js',
   },
-  testPathIgnorePatterns: ['/node_modules/', '<rootDir>/cypress/*'],
+  // e2e/ holds Playwright browser tests; they run with `npm run e2e`, not Jest.
+  testPathIgnorePatterns: ['/node_modules/', '<rootDir>/cypress/*', '<rootDir>/e2e/'],
   preset: 'ts-jest',
   testEnvironment: 'jsdom',
   setupFiles: ['<rootDir>/jest/setupTest.js'],

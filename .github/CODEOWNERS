@@ -1,0 +1,18 @@
+# Files only maintainers may change. With branch protection set to "Require
+# review from Code Owners", a pull request touching any of these needs one of
+# the owners below to approve it, whoever (or whatever) wrote the change.
+# See AGENTS.md.
+
+# Core user-journey tests and what decides how they run.
+/e2e/core/                @Gauravjeetsingh @divyanshugarg36
+/e2e/playwright.config.ts @Gauravjeetsingh @divyanshugarg36
+/e2e/package.json         @Gauravjeetsingh @divyanshugarg36
+/e2e/package-lock.json    @Gauravjeetsingh @divyanshugarg36
+
+# The rules agents follow, and the settings that enforce them.
+/AGENTS.md                @Gauravjeetsingh @divyanshugarg36
+/CLAUDE.md                @Gauravjeetsingh @divyanshugarg36
+/.claude/settings.json    @Gauravjeetsingh @divyanshugarg36
+
+# This file.
+/.github/CODEOWNERS       @Gauravjeetsingh @divyanshugarg36

@@ -12,7 +12,7 @@ let mockPageLoaderResult: { data?: unknown; loading: boolean } = {
 };
 let mockIsRephrasedTranslationLoading = false;
 let mockCurrentTurn: any = null;
-const mockBuildApiUrl = jest.fn(() => '/v2/shabads/1');
+const mockBuildApiUrl = jest.fn<string, [unknown]>(() => '/v2/shabads/1');
 const mockRouterReplace = jest.fn();
 
 jest.mock('next/navigation', () => ({

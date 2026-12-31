@@ -92,10 +92,13 @@ export const HistoryList: React.FC<HistoryListProps> = ({
             className="bani-list__item history-list__item"
             onClick={() => handleOpen(entry)}
           >
-            <Badge variant={TYPE_VARIANT[entry.type]} size="xs" shape="pill">
-              {TYPE_LABEL[entry.type]}
-            </Badge>
-            <span className="gurbani-font">{entry.label}</span>
+            {/* A button for the keyboard; its click reaches the row's handler. */}
+            <button type="button" className="bani-list__row-button">
+              <Badge variant={TYPE_VARIANT[entry.type]} size="xs" shape="pill">
+                {TYPE_LABEL[entry.type]}
+              </Badge>
+              <span className="gurbani-font">{entry.label}</span>
+            </button>
           </li>
         ))}
       </ul>

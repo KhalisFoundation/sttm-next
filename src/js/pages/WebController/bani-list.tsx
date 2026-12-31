@@ -67,7 +67,11 @@ export const BaniList: React.FC<BaniListProps> = ({
               data-bani-id={bani.ID}
               onClick={() => handleBaniClick(bani.ID)}
             >
-              {bani.gurmukhiUni}
+              {/* The row's text as a button, so it can be reached from the
+                  keyboard; its click reaches the row's handler. */}
+              <button type="button" className="bani-list__row-button">
+                {bani.gurmukhiUni}
+              </button>
             </li>
           ))}
         </ul>

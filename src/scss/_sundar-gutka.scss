@@ -205,17 +205,6 @@
     }
   }
 
-  &__gurmukhi {
-    font-size: var(--sui-typography-font-sizes-base);
-    line-height: var(--sui-typography-line-heights-base);
-  }
-
-  &__transliteration {
-    font-size: var(--sui-typography-font-sizes-xs);
-    color: var(--sui-semantic-foreground-disabled);
-    text-transform: capitalize;
-  }
-
   &__tabs {
     display: flex;
     flex-direction: column;
@@ -391,12 +380,6 @@
     text-transform: uppercase;
   }
 
-  &__actions {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
   &__cards {
     display: flex;
     flex-wrap: wrap;
@@ -434,15 +417,6 @@
 
   &__add-card {
     opacity: 0.5;
-  }
-
-  &__empty {
-    padding: 24px;
-    text-align: center;
-    color: var(--sui-semantic-foreground-disabled);
-    font-size: var(--sui-typography-font-sizes-sm);
-    border: 1px dashed var(--sui-semantic-border-muted);
-    border-radius: var(--sui-radii-lg);
   }
 }
 
@@ -491,7 +465,6 @@
   gap: 12px;
   padding: 12px;
 }
-
 
 .sg-folder__picker-list {
   display: flex;

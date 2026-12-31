@@ -275,5 +275,3 @@ export const ShabadExplainEditor: React.FC<ShabadExplainEditorProps> = ({
     </div>
   );
 };
-
-export default ShabadExplainEditor;

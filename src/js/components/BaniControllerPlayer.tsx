@@ -52,5 +52,3 @@ export const BaniControllerPlayer: React.FC<BaniControllerPlayerProps> = ({
     />
   );
 };
-
-export default BaniControllerPlayer;

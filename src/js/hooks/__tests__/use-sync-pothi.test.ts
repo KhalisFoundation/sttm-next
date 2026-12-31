@@ -27,6 +27,7 @@ const pFolder = (
 ): PothiFolder => ({ id, name, source: 'mypothi', items, createdAt: 1, updatedAt: 2, ...extra });
 const state = (folders: PothiFolder[], rest: Partial<PothiState> = {}): PothiState => ({
   folders,
+  stagedBani: null,
   ...rest,
 });
 

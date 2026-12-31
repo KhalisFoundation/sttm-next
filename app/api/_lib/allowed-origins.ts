@@ -5,7 +5,7 @@ import { NextRequest } from 'next/server';
  * list lives in one place (adding a deployment domain is a one-line change).
  * The `_lib` folder is a Next.js private folder, so it is excluded from routing.
  */
-export const allowedOrigins =
+const allowedOrigins =
   // APP_ENV, not NODE_ENV: NODE_ENV is `production` for every `next build`
   // (dev deployment included) and is inlined at build time. APP_ENV is `dev`
   // in development and unset in production.
@@ -19,7 +19,6 @@ export const allowedOrigins =
         'https://dev.sikhitothemax.org',
         'https://www.dev.sikhitothemax.org',
         'https://sttm-next.vercel.app',
-        'https://next.sikhitothemax.org',
       ]
     : [
         'https://www.sikhitothemax.org',
@@ -28,7 +27,6 @@ export const allowedOrigins =
         'https://dev.sikhitothemax.org',
         'https://www.dev.sikhitothemax.org',
         'https://sttm-next.vercel.app',
-        'https://next.sikhitothemax.org',
       ];
 
 /**

@@ -39,7 +39,7 @@ export interface VerseBlockOptions {
 // `unicode` subfield, then `gurmukhi`. If neither is present we return
 // an empty string rather than letting `Object.prototype.toString` give
 // us "[object Object]".
-export function readUnicodeField(value: unknown): string {
+function readUnicodeField(value: unknown): string {
   if (value == null) return '';
   if (typeof value === 'string') return value;
   if (typeof value === 'object') {

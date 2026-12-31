@@ -94,7 +94,6 @@ table {
 
 // Create a root stacking context for React
 #root,
-#__next,
 #app-root {
   isolation: isolate;
 }

@@ -40,5 +40,3 @@ export const AnnouncementComposer: React.FC<AnnouncementComposerProps> = ({ onPr
     </div>
   );
 };
-
-export default AnnouncementComposer;

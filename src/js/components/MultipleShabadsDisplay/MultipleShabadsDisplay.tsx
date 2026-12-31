@@ -1,10 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useRouter } from 'next/navigation';
 import { ReactSortable } from 'react-sortablejs';
 import { PrimaryButton, Icon, Divider, Dialog, CloseButton } from '@khalisfoundation/sikhi-ui';
 
-import { toMultipleShabadsURL } from '@/util/url/to-multiple-shabad-url';
+import { toMultiViewURL } from '@/util/url/to-multi-view-url';
 import { TEXTS } from '@/constants';
 import {
   clearMultipleShabads,
@@ -48,7 +48,16 @@ const MultipleShabadsDisplay: React.FC = () => {
   const [isSaveOpen, setIsSaveOpen] = useState(false);
   const [saveName, setSaveName] = useState('');
 
-  useEscapeKeyEventHandler(() => dispatch(setMultiViewPanel(false)));
+  useEscapeKeyEventHandler(() => {
+    if (showMultiViewPanel) dispatch(setMultiViewPanel(false));
+  });
+
+  // Closed, the panel only slides off screen; inert keeps its buttons out of
+  // the Tab order and away from screen readers until it opens.
+  const rootRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    rootRef.current?.toggleAttribute('inert', !showMultiViewPanel);
+  }, [showMultiViewPanel]);
 
   const handleClose = () => dispatch(setMultiViewPanel(false));
 
@@ -64,18 +73,10 @@ const MultipleShabadsDisplay: React.FC = () => {
     setHistory([]);
   };
 
-  // The /shabad route only renders shabads — banis are excluded here.
-  // Display button label flips to "Display Shabads" when both kinds
-  // are present so it's clear to the user.
-  const shabadEntries = sortableState.filter((s) => !isBaniItem(s));
-  const baniEntries = sortableState.filter(isBaniItem);
-
+  // Shows everything in the list, in its order: shabads alone on the shabad
+  // page, and with banis on the Multi View page.
   const handleDisplay = () => {
-    const shabadData = shabadEntries.map((shabad) => [
-      'shabadId' in shabad ? shabad.shabadId : undefined,
-      shabad.id,
-    ]);
-    router.push(toMultipleShabadsURL({ shabadData }));
+    router.push(toMultiViewURL(sortableState));
     // Close the panel once it's redirected — its job is done.
     dispatch(setMultiViewPanel(false));
   };
@@ -130,17 +131,17 @@ const MultipleShabadsDisplay: React.FC = () => {
   }, [multipleShabads]);
 
   const canUndo = history.length > multipleShabads.length;
-  const canDisplay = shabadEntries.length > 0;
+  const canDisplay = sortableState.length > 0;
   const canSave = sortableState.length > 0;
   const isEmpty = multipleShabads.length === 0;
-  const displayLabel = baniEntries.length > 0 ? 'Display Shabads' : 'Display';
 
   return (
     <div
+      ref={rootRef}
       className="multiple-shabads-display"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="multi-view-heading"
+      role={showMultiViewPanel ? 'dialog' : undefined}
+      aria-modal={showMultiViewPanel ? true : undefined}
+      aria-labelledby={showMultiViewPanel ? 'multi-view-heading' : undefined}
       data-testid="multi-view"
     >
       <div
@@ -267,7 +268,7 @@ const MultipleShabadsDisplay: React.FC = () => {
               disabled={!canDisplay}
               onClick={handleDisplay}
             >
-              {displayLabel}
+              Display
             </PrimaryButton>
           </div>
         </footer>

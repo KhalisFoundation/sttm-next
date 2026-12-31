@@ -23,9 +23,6 @@ const shortcutsSlice = createSlice({
   name: 'shortcuts',
   initialState,
   reducers: {
-    setEnabledIds(state, action: PayloadAction<string[]>) {
-      state.enabledIds = action.payload;
-    },
     addEnabledId(state, action: PayloadAction<string>) {
       if (!state.enabledIds.includes(action.payload)) {
         state.enabledIds.push(action.payload);
@@ -81,7 +78,6 @@ const shortcutsSlice = createSlice({
 });
 
 export const {
-  setEnabledIds,
   addEnabledId,
   removeEnabledId,
   reorderEnabledIds,

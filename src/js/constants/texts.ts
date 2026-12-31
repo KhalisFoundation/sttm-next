@@ -25,6 +25,7 @@ export const TEXTS = {
   CONTROLLER_DESC: 'Whether at Gurudwara, Live Telecast or at home, you can control it remotely.',
   CONTROLLER_ERROR: (type: string = 'code/pin') =>
     `We aren't able to connect to the desktop with the entered ${type}. Make sure it's correct or try again later.`,
+  CONTROLLER_OFFLINE_TAP: `Not connected to the desktop, so that wasn't sent. Reconnecting…`,
   SYNC_CODE_LABEL: 'Enter your 6 letter code',
   SYNC_CODE_EXAMPLE: (example: string) => `For example ${example}`,
   SYNC_CODE_LETTERS_ONLY: 'The code has letters only, no numbers.',
@@ -35,6 +36,8 @@ export const TEXTS = {
   SYNC_NOTIFICATION: (code: string) =>
     `You're now connected to ${code}. Tap to dismiss.`,
   SYNC_WAITING_FOR_SHABAD: 'Please wait for Shabads to show up here',
+  SYNC_RETRYING: `The sync server is busy. Connecting again…`,
+  SYNC_ENDED: `This session has ended. Enter the new code shown on the desktop.`,
   SYNC_DISCONNECT: `Are you sure you want to disconnect now? You can re-connect by entering the same code later.`,
   OFFLINE: `It seems you aren't connected to internet`,
   OFFLINE_DESCRIPTION: `Unfortunately we don't support offline mode at present. Please connect to the internet to use our website and search Gurbani.`,
@@ -48,6 +51,8 @@ export const TEXTS = {
   HUKAMNAMA: 'Daily Hukamnama',
   HUKAMNAMA_HEADING: 'Daily Hukamnama Sri Harmandir Sahib, Amritsar',
   ANG_NOT_FOUND: `Sorry, we couldn't find the requested ang (page).`,
+  BAANI_NOT_FOUND: `Sorry, we couldn't find this bani.`,
+  BAANI_NOT_FOUND_DESCRIPTION: 'Check the link, or pick the bani again from the list.',
   ANG_NOT_FOUND_DESCRIPTION: (ang: string, source: string) =>
     `Ang (page) "${ang}" was not found in "${source}". Make sure ang (page) ${ang} is actually present in the selected source. If you still cannot find your shabad, head over to `,
   NO_RESULTS_FOUND: `Sorry, we couldn't find results for your query`,
@@ -62,9 +67,6 @@ export const TEXTS = {
   OPEN_PAGE: 'Open Page',
   PREVIOUS_PAGE: 'Previous Page',
   NEXT_PAGE: 'Next Page',
-  PAGE_NOT_FOUND_MESSAGE: 'These are not the Singhs you are looking for.',
-  URL_NOT_FOUND: (url: string) =>
-    `The requested URL "${url}" was not found on this server.`,
   EMPTY_QUERY: `Oh no! You can't just search for nothing.`,
   EMPTY_QUERY_DESCRIPTION:
     'Please enter your query in the search bar above to give us a chance to serve you.',
@@ -136,6 +138,7 @@ export const TEXTS = {
     APPROPRIATENESS: 'Spirtual/Interpretive Appropriateness',
     FEEDBACK: 'Additional comments (optional)',
     MISSING_RATING_ERROR: 'Please rate all categories before submitting.',
+    SUBMIT_ERROR: "Sorry, we couldn't save your review. Please try again.",
     SUBMIT_FEEDBACK: 'Submit Feedback',
   },
   VERSE_REVIEW_OPTIONS: {

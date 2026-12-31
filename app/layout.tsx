@@ -68,14 +68,6 @@ export default function RootLayout({
           rel="stylesheet"
         /> */}
         <link
-          href="https://fonts.googleapis.com/css?family=Muli:300&display=swap"
-          rel="stylesheet"
-        />
-        <link
-          href="https://fonts.googleapis.com/css?family=Lato&display=swap"
-          rel="stylesheet"
-        />
-        <link
           href="https://fonts.googleapis.com/css2?family=Baloo+Paaji+2:wght@400;500;600;700;800&display=swap"
           rel="stylesheet"
         />

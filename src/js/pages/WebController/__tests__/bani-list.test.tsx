@@ -89,6 +89,20 @@ describe('BaniList', () => {
     expect(screen.queryByTestId('search-input')).not.toBeInTheDocument();
   });
 
+  it('opens a bani from the keyboard', () => {
+    useSundarGutka.mockReturnValue({ baanies: BANIES, isLoading: false });
+    const emit = jest.fn();
+    const onBaniSelect = jest.fn();
+    render(<BaniList socket={{ emit }} controllerPin={9999} onBaniSelect={onBaniSelect} />);
+    const row = screen.getByRole('button', { name: 'ਜਾਪੁ ਸਾਹਿਬੁ' });
+    row.focus();
+    expect(row).toHaveFocus();
+    // A button turns Enter into a click, which reaches the row's handler.
+    fireEvent.click(row);
+    expect(onBaniSelect).toHaveBeenCalledWith(2);
+    expect(emit).toHaveBeenCalledWith('data', expect.objectContaining({ type: 'bani', baniId: 2 }));
+  });
+
   it('emits the bani event and calls onBaniSelect when a row is clicked', () => {
     useSundarGutka.mockReturnValue({ baanies: BANIES, isLoading: false });
     const emit = jest.fn();

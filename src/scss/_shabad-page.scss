@@ -128,7 +128,6 @@ body.khalis-ai-fullscreen {
   }
 }
 
-
 .shabad-content-viewer {
   // Column so multi-shabad URLs (e.g. /shabad?id=a,b,c) stack each shabad
   // top-to-bottom instead of laying them out as columns side-by-side.
@@ -289,24 +288,6 @@ blockquote {
   padding: 0 1.25rem 0 0;
 }
 
-.center-align {
-  text-align: center;
-}
-
-.search-results blockquote {
-  font-size: 0.85em;
-  margin: 0 auto;
-}
-
-.gurlipi {
-  display: inline-block;
-}
-
-.gurlipi-reading-mode {
-  display: inline;
-  font-size: 0.9em;
-}
-
 .shabad-nav {
   a {
     color: $sttm-orange;
@@ -430,13 +411,6 @@ blockquote {
   width: 100%;
 
   .line {
-    .gurbani-display {
-      transition: font-size 0.25s cubic-bezier(0.68, -0.55, 0.27, 1.55);
-
-      span {
-        transition: color 0.25s ease-in;
-      }
-    }
 
     .share {
       background-color: $sttm-transparent-white;
@@ -445,11 +419,6 @@ blockquote {
       position: absolute;
       right: 0;
       top: 0;
-
-      &.showShare {
-        align-items: center;
-        display: flex;
-      }
 
       a {
         color: $sttm-pure-black;
@@ -468,210 +437,12 @@ blockquote {
           fill: $twitter-blue;
         }
       }
-
-      .facebook:hover {
-        >svg {
-          fill: $facebook-blue;
-        }
-      }
-    }
-  }
-
-  .split-view-baani {
-    &-line {
-      &.paragraph-mode>* {
-        display: inline;
-      }
-    }
-
-    &-paragraph {
-      margin-bottom: 4px;
-      position: relative;
-
-      &.paragraph-mode * {
-        display: inline;
-
-        .share {
-          display: none;
-        }
-      }
-    }
-
-    &-translation {
-      margin-bottom: 4px;
-
-      &.paragraph-mode * {
-        display: inline;
-
-        &.translation {
-          margin: 0;
-          margin-right: 4px;
-          padding: 0;
-        }
-      }
-    }
-
-    &-transliteration {
-      margin-bottom: 4px;
-
-      &.paragraph-mode * {
-        display: inline;
-
-        & .transliteration {
-          margin-right: 4px;
-        }
-      }
-    }
-
-    &-steek {
-      font-family: gurmukhi_normal, sans-serif;
-      margin-bottom: 4px;
-
-      &.paragraph-mode * {
-        display: inline;
-
-        & .steek {
-          margin-right: 4px;
-        }
-      }
-    }
-
-    &-wrapper {
-      &.paragraph-mode {
-        margin-bottom: 16px;
-      }
-    }
-  }
-
-  .reading-mode-baani {
-    &-transliteration {
-      display: inline;
-
-      & .reading-mode-transliteration {
-        display: inline;
-      }
-    }
-
-    &-translation {
-      display: inline;
-
-      & .reading-mode-translation {
-        display: inline;
-      }
-    }
-
-    &-steek {
-      display: inline;
-      font-family: gurmukhi_normal, sans-serif;
-
-      & .reading-mode-steek {
-        display: inline;
-
-        & .gurlipi {
-          display: inline;
-        }
-      }
-    }
-  }
-
-  .mixed-view-baani {
-    &-paragraph {
-      margin-bottom: 4px;
-      position: relative;
-
-      &.paragraph-mode * {
-        display: inline;
-
-        .share {
-          display: none;
-        }
-      }
-    }
-
-    &-translation {
-      margin-bottom: 4px;
-
-      &.paragraph-mode * {
-        display: inline;
-
-        & .translation {
-          margin: 0;
-          margin-right: 4px;
-          padding: 0;
-        }
-      }
-    }
-
-    &-transliteration {
-      margin-bottom: 4px;
-
-      &.paragraph-mode * {
-        display: inline;
-
-        & .transliteration {
-          margin-right: 4px;
-        }
-      }
-
-      &-shahmukhi {
-        display: flex;
-        justify-content: flex-end;
-        width: 100%;
-      }
-    }
-
-    &-steek {
-      font-family: gurmukhi_normal, sans-serif;
-      margin-bottom: 4px;
-
-      &-sahib {
-        border-left: 5px double $sttm-lilac;
-        margin-left: 5px;
-        padding-left: 10px;
-      }
-
-      &.paragraph-mode * {
-        display: inline;
-
-        & .transliteration {
-          margin-right: 4px;
-        }
-      }
-    }
-
-    &-wrapper {
-      margin-top: 15px;
-      position: relative;
-
-      &.paragraph-mode {
-        margin-bottom: 16px;
-
-        & div[class^="mixed-view-baani-translation-"],
-        & div[class^="mixed-view-baani-transliteration-"] {
-          display: block;
-          margin-bottom: 4px;
-        }
-      }
-    }
-  }
-
-  .full-screen-baani {
-    padding: 60px 10px;
-
-    .line {
-      div {
-        padding-bottom: 10px;
-      }
     }
   }
 }
 
 @media screen and (max-width: 450px) {
   .meta {
-    &-hukamnama {
-      display: initial;
-      font-size: 0.9rem;
-    }
 
     h4 {
       font-size: 1.1rem;
@@ -719,7 +490,6 @@ blockquote {
     right: 3em;
   }
 
-
 }
 
 // Divider between consecutive shabads on multi-shabad URLs
@@ -752,8 +522,4 @@ blockquote {
     color: var(--sui-semantic-foreground-muted);
     white-space: nowrap;
   }
-}
-
-.react-date-picker__button {
-  padding: 4px 6px 4px 0 !important;
 }

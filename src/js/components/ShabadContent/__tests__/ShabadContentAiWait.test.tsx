@@ -27,7 +27,10 @@ jest.mock('@/pages/Shabad/ShabadSkeleton', () =>
   });
 jest.mock('../../../Shortcuts', () => ({ ViewerShortcuts: {}, ViewerShortcutHanders: {} }));
 jest.mock('@/hooks', () => ({
-  useShabadContext: () => ({ setShabadData: jest.fn(), setReviewEligibility: jest.fn() }),
+  useShabadContext: () => ({
+    setShabadData: jest.fn(),
+    setReviewEligibility: jest.fn(),
+  }),
 }));
 
 // Shows the AI English text each verse has, so a test can tell whether the

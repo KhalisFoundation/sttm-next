@@ -821,18 +821,6 @@
   }
 }
 
-// Section headings — same treatment as the Display / Meanings panel headings.
-.reading-mode-settings__heading,
-.audio-controls-settings__heading,
-.others-settings__heading {
-  margin: 0 0 12px;
-  font-family: var(--sui-typography-fonts-primary);
-  font-size: var(--sui-typography-font-sizes-sm);
-  font-weight: var(--sui-typography-font-weights-medium);
-  line-height: 1;
-  color: var(--sui-semantic-accent-default);
-}
-
 // In these panels the toggles span the row (label left, toggle pinned right).
 .reading-mode-settings,
 .audio-controls-settings,
@@ -1169,12 +1157,6 @@
     flex-shrink: 0;
     border: none;
     border-radius: var(--sui-radii-full);
-
-    // Selection is shown by the cloudy fill, so drop the focus ring that the
-    // pill picks up on tap.
-    &:focus-visible {
-      outline: none;
-    }
 
     // Unselected (plain) pill text — nearest token to #525252.
     &.sui-button--plain {
