@@ -270,7 +270,12 @@ const SearchBarGroup: React.FC<SearchBarGroupProps> = ({
       error={voiceError ?? undefined}
       onMicClick={() => clickEvent({ action: ACTIONS.VOICE_INPUT_STARTED, label: 'search_tab' })}
       placeholder={!useEnglish && placeholder ? unicode(placeholder) : placeholder}
-      inputProps={!useEnglish && query ? { value: unicode(query) } : undefined}
+      inputProps={{
+        // iOS capitalizes the first letter by default. That's wrong for
+        // romanized text, and in Gurmukhi typing a capital is another letter.
+        autoCapitalize: 'none',
+        ...(!useEnglish && query ? { value: unicode(query) } : {}),
+      }}
       onChange={handleChange}
       onSearch={handleSearch}
       onTranscriptionResult={handleTranscriptionResult}
