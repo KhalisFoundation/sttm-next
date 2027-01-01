@@ -1,5 +1,5 @@
 import React from 'react';
-import { UnicodeText, PrimaryButton, Icon } from '@khalisfoundation/sikhi-ui';
+import { PrimaryButton, Icon } from '@khalisfoundation/sikhi-ui';
 import { KhalisAiEmptyTurn } from '../KhalisAiEmptyTurn';
 import { KhalisAiSupportNotice } from '../KhalisAiSupportNotice';
 import { KhalisAiExplainProgress } from '@/components/KhalisAiExplainProgress';
@@ -16,6 +16,7 @@ import { KhalisAiFeedback } from '../KhalisAiFeedback';
 import { KhalisAiRateLimitNotice } from '../KhalisAiRateLimitNotice';
 import { AIAnswerCard } from './AIAnswerCard';
 import { AIShabadCard } from './AIShabadCard';
+import { AITurnQuestion } from './AITurnQuestion';
 import { FindResults } from './FindResults';
 
 /**
@@ -77,17 +78,7 @@ export const AITurn: React.FC<{ turn: ConversationTurn; busy: boolean }> = ({ tu
 
   return (
     <div className="khalis-ai-chat__turn">
-      <div className="khalis-ai-chat__message khalis-ai-chat__message--user">
-        {/* An explain turn for the shabad open on the page reads by its verse
-            rather than its numeric id. */}
-        {turn.explainVerse ? (
-          <>
-            /explain <UnicodeText>{turn.explainVerse}</UnicodeText>
-          </>
-        ) : (
-          turn.question
-        )}
-      </div>
+      <AITurnQuestion turn={turn} />
       <div className="khalis-ai-chat__message khalis-ai-chat__message--assistant">
         {/* The turn's status while it streams (bouncing dots and the current
             stage, with the trail growing a step at a time behind it) and,

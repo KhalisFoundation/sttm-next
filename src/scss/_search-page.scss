@@ -61,6 +61,31 @@
   min-height: calc(2lh + 24px);
 }
 
+// Under the text, a row of its own for the box's controls: the command
+// dropdown at the start and the send button at the end. The design system
+// lays its chat bar out as one row, controls beside the text, which left the
+// dropdown floating mid-box. (Both classes are on the bar's root, so this
+// outranks the library's own layout.)
+.ask-khalis-ai.sui-search-bar--chat {
+  .sui-search-bar__input-wrapper {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .sui-search-bar__action-row {
+    padding: 0 var(--sui-spacing-2) var(--sui-spacing-2); // 12
+  }
+}
+
+// The command dropdown (/ask, /find, /explain), rendered into the start of
+// that row. Sized to its text, not the row.
+.ask-khalis-ai__command {
+  .sui-simple-select {
+    width: auto;
+    font-weight: var(--sui-typography-font-weights-medium);
+  }
+}
+
 // The composer's send button shows an enter key (↵) in place of the design
 // system's paper plane: pressing Enter is how a question is sent, and the
 // button says so. The design system has no enter glyph and its SearchBar

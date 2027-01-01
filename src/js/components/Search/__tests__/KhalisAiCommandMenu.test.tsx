@@ -40,7 +40,8 @@ const optionNames = () =>
 
 describe('matchingCommands', () => {
   it.each([
-    ['/', ['find', 'explain']],
+    ['/', ['ask', 'find', 'explain']],
+    ['/a', ['ask']],
     ['/f', ['find']],
     ['/EX', ['explain']],
     ['/find', ['find']],
@@ -59,7 +60,7 @@ describe('AskKhalisAI slash commands', () => {
     render(<AskKhalisAI onSubmit={jest.fn()} />);
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
     type('/');
-    expect(optionNames()).toEqual(['/find', '/explain']);
+    expect(optionNames()).toEqual(['/ask', '/find', '/explain']);
     expect(screen.getByTestId('ask-input')).toHaveAttribute('aria-expanded', 'true');
   });
 
@@ -69,15 +70,20 @@ describe('AskKhalisAI slash commands', () => {
     expect(optionNames()).toEqual(['/explain']);
   });
 
-  it('fills in the highlighted command on Enter, without sending', () => {
+  it('picks the highlighted command on Enter, without sending', () => {
     const onSubmit = jest.fn();
     render(<AskKhalisAI onSubmit={onSubmit} />);
     type('/');
     press('ArrowDown');
     press('Enter');
-    expect(screen.getByTestId('ask-input')).toHaveValue('/explain ');
+    // The slash is cleared and the command is picked: what is typed next is
+    // sent as that command.
+    expect(screen.getByTestId('ask-input')).toHaveValue('');
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
+    type('tu thakur');
+    press('Enter');
+    expect(onSubmit).toHaveBeenCalledWith('/find tu thakur');
   });
 
   it('wraps around with the arrow keys', () => {
@@ -87,11 +93,15 @@ describe('AskKhalisAI slash commands', () => {
     expect(screen.getByRole('option', { selected: true })).toHaveTextContent('/explain');
   });
 
-  it('fills in a command that is clicked', () => {
-    render(<AskKhalisAI onSubmit={jest.fn()} />);
+  it('picks a command that is clicked', () => {
+    const onSubmit = jest.fn();
+    render(<AskKhalisAI onSubmit={onSubmit} />);
     type('/');
-    fireEvent.click(screen.getAllByRole('option')[0]);
-    expect(screen.getByTestId('ask-input')).toHaveValue('/find ');
+    fireEvent.click(screen.getByRole('option', { name: /\/explain/ }));
+    expect(screen.getByTestId('ask-input')).toHaveValue('');
+    type('23');
+    press('Enter');
+    expect(onSubmit).toHaveBeenCalledWith('/explain 23');
   });
 
   it('closes on Escape until the text changes', () => {

@@ -1,7 +1,67 @@
-// The slash commands typed into the Khalis AI composer (/explain, /find), and
-// the messages and codes for the ways they end without an answer.
+// The commands of the Khalis AI composer (/ask, /find, /explain): picked from
+// its dropdown or typed as a slash command. Also the messages and codes for
+// the ways they end without an answer.
 
 import type { ConversationTurn } from '@/util/khalis-ai-turn-types';
+
+/** What the composer can be asked to do. `ask` is a grounded question and the
+ *  default; the other two are answered by their own endpoints. */
+export const KHALIS_AI_COMMAND_NAMES = ['ask', 'find', 'explain'] as const;
+export type KhalisAiCommandName = (typeof KHALIS_AI_COMMAND_NAMES)[number];
+
+// A command typed by hand at the start of the text, with whatever follows it.
+const TYPED_COMMAND = /^\/(ask|find|explain)(?:\s+([\s\S]*))?$/iu;
+
+interface CommandAndText {
+  command: KhalisAiCommandName;
+  text: string;
+}
+
+/** Text split into its command and what follows it, with `fallback` as the
+ *  command when none is typed. */
+function splitWith(fallback: KhalisAiCommandName, typed: string): CommandAndText {
+  const trimmed = typed.trim();
+  const match = TYPED_COMMAND.exec(trimmed);
+  if (!match) return { command: fallback, text: trimmed };
+  return {
+    command: match[1].toLowerCase() as KhalisAiCommandName,
+    text: match[2]?.trim() ?? '',
+  };
+}
+
+/** A stored turn's question, split into its command and the text after it.
+ *  A question with no command is an `ask`. */
+export const splitCommand = (question: string): CommandAndText => splitWith('ask', question);
+
+/**
+ * The question to send for what was typed with `selected` picked in the
+ * composer's dropdown. A command typed by hand wins over the dropdown. An ask
+ * is sent as plain text (the chat backend knows no `/ask`); find and explain
+ * are sent as the slash commands the turn hook already routes.
+ */
+export function composeQuestion(selected: KhalisAiCommandName, typed: string): string {
+  const { command, text } = splitWith(selected, typed);
+  if (command === 'ask') return text;
+  return text ? `/${command} ${text}` : `/${command}`;
+}
+
+/** Placeholder examples for each command, shown in the empty composer. */
+export const ASK_EXAMPLE = 'How can I become a better Sikh?';
+export const FIND_EXAMPLES = [
+  'Find me a shabad by Guru Arjan Dev Ji about Guru Ramdas Ji',
+  'Jo mange __ apne te, soyi soyi deve',
+  'A shabad that says Waheguru is within everyone and everything',
+];
+/** Explain takes a Shabad ID. In a chat with a shabad open beside it, sending
+ *  it empty explains that one. */
+export const EXPLAIN_EXAMPLE = 'A Shabad ID, for example 23';
+export const EXPLAIN_EXAMPLE_IN_CHAT = 'A Shabad ID, for example 23. Leave empty for the open Shabad';
+
+/** Another find example than the one showing, picked at random. */
+export function nextFindExample(current: number, random: () => number = Math.random): number {
+  const step = 1 + Math.floor(random() * (FIND_EXAMPLES.length - 1));
+  return (current + step) % FIND_EXAMPLES.length;
+}
 
 /** The message shown for an explain turn — a slash command, so the thread reads
  *  as though the user typed it. */
